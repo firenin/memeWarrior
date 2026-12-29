@@ -1,10 +1,11 @@
 // 화면과 무관한 순수 함수. 브라우저, 서버 함수, 테스트가 함께 쓴다.
-import { RATES, SSR_PITY } from './rates.js';
+import { RATES, PITY } from './rates.js';
 export { RATES };
-export const RANKS = ['N', 'R', 'SR', 'SSR'];
+export const RANKS = Object.keys(RATES); // 낮은 등급부터. 이름과 순서는 게임별 rates.js가 정한다
+export const TOP = RANKS.at(-1);
 
 // 뽑기권: 새 카드가 들어오는 네 시간대마다 충전된다. 선물로 받은 것은 최대치를 넘어도 그대로 둔다.
-export const TICKETS = { join: 30, charge: 10, max: 20, shards: 10, pity: SSR_PITY };
+export const TICKETS = { join: 30, charge: 10, max: 20, shards: 10, pity: PITY };
 const SLOT = 6 * 3600, KST = 9 * 3600;
 export const chargeSlot = (seconds) => Math.floor((seconds + KST) / SLOT); // 한국 시간 0·6·12·18시에 1씩 커진다
 export const nextCharge = (seconds) => ((chargeSlot(seconds) + 1) % 4) * 6; // 다음 충전 시각(시)
@@ -12,7 +13,7 @@ export const nextCharge = (seconds) => ((chargeSlot(seconds) + 1) % 4) * 6; // �
 // 등급을 먼저 정하고, 그 등급 안에서 고르게 뽑는다.
 export function draw(cards, rng = Math.random, sure = null) {
   let roll = rng() * 100;
-  const rank = sure ?? RANKS.find((r) => (roll -= RATES[r]) < 0) ?? 'N';
+  const rank = sure ?? RANKS.find((r) => (roll -= RATES[r]) < 0) ?? RANKS[0];
   const pool = cards.filter((c) => c.rank === rank);
   return pool[Math.floor(rng() * pool.length)];
 }

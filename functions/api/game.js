@@ -1,6 +1,6 @@
 // 닉네임 등록, 뽑기, 모두의 콜렉션. 최초 기록을 속일 수 없도록 뽑기는 서버에서 한다.
 import data from '../../data/memes.json' with { type: 'json' };
-import { TICKETS, VOTE_GAP, WISHES, chargeSlot, dayOf, draw, hourOf, hourStart, plain, tally, versionOf, withChanges } from '../../core.js';
+import { TICKETS, TOP, VOTE_GAP, WISHES, chargeSlot, dayOf, draw, hourOf, hourStart, plain, tally, versionOf, withChanges } from '../../core.js';
 import { GAME } from '../../game.js';
 import { checkNick } from '../../nickname.js';
 
@@ -162,8 +162,8 @@ async function pull(db, id, amount = 1) {
   const { nick } = spent.results[0];
   let pity = spent.results[0].pity - amount;
   const drawn = Array.from({ length: amount }, () => {
-    const card = draw(cards, Math.random, ++pity > TICKETS.pity ? 'SSR' : null);
-    if (card.rank === 'SSR') pity = 0;
+    const card = draw(cards, Math.random, ++pity > TICKETS.pity ? TOP : null);
+    if (card.rank === TOP) pity = 0;
     return card;
   });
   const times = {}; // 카드마다 이번에 나온 수
@@ -176,7 +176,7 @@ async function pull(db, id, amount = 1) {
   ]);
   // 중복이면 조각 하나, 다 모이면 바로 뽑기권 한 장으로 바뀐다. 가진 수가 이번에 나온 수와 같으면 한 장은 새 카드다
   writes.push(db.prepare('UPDATE players SET tickets = tickets + CAST((shards + d.dup) / ?3 AS INTEGER), shards = (shards + d.dup) % ?3 FROM (SELECT SUM(j.value - (o.count = j.value)) AS dup FROM json_each(?2) AS j JOIN owned AS o ON o.player = ?1 AND o.card = j.key) AS d WHERE id = ?1').bind(id, JSON.stringify(times), TICKETS.shards));
-  const best = drawn.filter((c) => c.rank === 'SSR');
+  const best = drawn.filter((c) => c.rank === TOP);
   for (const card of best) writes.push(db.prepare('INSERT INTO feed (nick, card) VALUES (?, ?)').bind(nick, card.id));
   if (best.length) writes.push(db.prepare('UPDATE players SET pity = ? WHERE id = ?').bind(pity, id));
   let state;

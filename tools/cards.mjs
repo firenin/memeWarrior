@@ -1,14 +1,15 @@
 // 카드 목록을 고치는 유일한 도구. 등급 변경은 반드시 이것으로 해야 티어 기록이 남는다.
-//   node tools/cards.mjs rank <id> <N|R|SR|SSR> [YYYY-MM-DD]   등급 변경
+//   node tools/cards.mjs rank <id> <등급> [YYYY-MM-DD]   등급 변경
 //   node tools/cards.mjs add <새카드.json> [YYYY-MM-DD]         새 카드 추가 (배열, id가 겹치면 거절)
 //   node tools/cards.mjs check [id...]                           영상, 썸네일, 움짤이 살아 있는지 확인
 // 끝에 --game gif 또는 --game song을 붙이면 다른 게임의 카드 목록을 다룬다.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { RANKS, slotOf } from '../core.js';
+import { slotOf } from '../core.js';
 
 const argv = process.argv.slice(2), at = argv.indexOf('--game');
 const game = at < 0 ? 'meme' : argv.splice(at, 2)[1];
 const FILE = new URL({ meme: '../data/memes.json', gif: '../games/gif/memes.json', song: '../games/song/memes.json' }[game] ?? fail(`없는 게임: ${game}`), import.meta.url);
+const { RATES } = await import(game === 'song' ? '../games/song/rates.js' : '../rates.js'), RANKS = Object.keys(RATES);
 const SAME = game === 'gif' ? ['id', 'gif', 'by'] : ['id', 'video']; // 겹치면 안 되는 항목
 const KEYS = ['no', 'id', 'rank', 'name', 'by', 'birth', 'year', 'peak', 'about', 'video', 'gif', 'tiny', 'credit', 'source', 'focus', 'vertical', 'animation', 'animationFocus', 'animationCredit', 'animationSource', 'slot', 'history', 'start'];
 const { cards } = JSON.parse(readFileSync(FILE, 'utf8'));

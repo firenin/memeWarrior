@@ -1,7 +1,8 @@
 // 자동 업데이트가 만든 카드 목록이 정해진 범위 안에서만 바뀌었는지 검사한다.
 //   node tools/guard.mjs <이전 memes.json> <새 memes.json> [meme|gif|song]
 import { readFileSync } from 'node:fs';
-import { RANKS } from '../core.js';
+import { RATES } from '../rates.js';
+import { RATES as SONG } from '../games/song/rates.js';
 
 const TENOR = /^https:\/\/media\d*\.tenor\.com\/[\w\-./%]+\.gif$/, YOUTUBE = /^[\w-]{11}$/;
 // 새 카드가 게임마다 갖춰야 할 것. 웹에서 읽은 내용이 섞여 들어와도 정해진 곳의 사진만 쓰게 한다
@@ -9,13 +10,14 @@ const SHAPES = {
   meme: (c) => YOUTUBE.test(c.video),
   // 움짤 게임은 만 20세가 넘은 사람만 넣는다
   gif: (c) => TENOR.test(c.gif) && TENOR.test(c.tiny) && /^https:\/\/tenor\.com\/[\w\-./%]+$/.test(c.source) && /^\d+% \d+%$/.test(c.focus) && Number.isInteger(c.birth) && c.birth > 1920 && c.birth <= new Date().getFullYear() - 20 && c.rank !== 'SSR',
-  song: (c) => YOUTUBE.test(c.video) && Number.isInteger(c.year) && c.year >= 1985 && c.year <= 2015 && c.focus >= 0 && c.focus <= 100 && c.rank !== 'SSR',
+  song: (c) => YOUTUBE.test(c.video) && Number.isInteger(c.year) && c.year >= 1985 && c.year <= 2015 && c.focus >= 0 && c.focus <= 100 && c.rank in SONG && c.rank !== 'S',
 };
 const fixed = ({ rank, history, ...rest }) => JSON.stringify(Object.entries(rest).sort());
 
 export function problems(before, after, game = 'meme') {
   const found = [], now = new Map(after.map((c) => [c.id, c])), old = new Set(before.map((c) => c.id));
   const added = after.filter((c) => !old.has(c.id));
+  const RANKS = Object.keys(game === 'song' ? SONG : RATES);
   let moved = 0;
   for (const card of before) {
     const next = now.get(card.id);

@@ -1,3 +1,3 @@
-// songWarrior의 기본 등급 확률과 SSR 확정 보장. 합계 100(%).
-export const RATES = { N: 79.6, R: 18.9, SR: 1, SSR: 0.5 };
-export const SSR_PITY = 200; // 200회 연속 미획득 시 다음 뽑기 확정
+// 솔솔노래의 등급(낮은 등급부터)과 기본 확률, 최고 등급 확정 보장. 합계 100(%).
+export const RATES = { D: 25, C: 25, B: 25, A: 15, S: 10 };
+export const PITY = 19; // S가 19회 연속 안 나오면 다음 뽑기 확정

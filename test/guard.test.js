@@ -23,8 +23,8 @@ test('움짤 게임은 Tenor 움짤과 성인만, 노래 게임은 유튜브 영
   assert.equal(add('gif', gif), 0);
   for (const bad of [{ gif: 'https://evil.test/a.gif' }, { tiny: 'https://media.tenor.com.evil.test/a.gif' }, { source: 'javascript:alert(1)' }, { birth: new Date().getFullYear() - 19 }, { birth: undefined }, { rank: 'SSR' }, { focus: '1' }, { by: '<b>' }]) assert.equal(add('gif', { ...gif, ...bad }), 1, JSON.stringify(bad));
   assert.equal(problems([{ ...card('a', 1), ...gif, by: '사람' }], [{ ...card('a', 1), ...gif, by: '사람' }, { ...card('b', 2), ...gif, by: '사람' }], 'gif').length, 1); // 같은 사람
-  assert.equal(add('song', { year: 2003, focus: 50 }), 0);
-  for (const bad of [{ year: 2020 }, { video: 'x' }, { rank: 'SSR' }]) assert.equal(add('song', { year: 2003, focus: 50, ...bad }), 1, JSON.stringify(bad));
+  assert.equal(add('song', { rank: 'D', year: 2003, focus: 50 }), 0);
+  for (const bad of [{ year: 2020 }, { video: 'x' }, { rank: 'S' }, { rank: 'R' }]) assert.equal(add('song', { rank: 'D', year: 2003, focus: 50, ...bad }), 1, JSON.stringify(bad));
   const old = { ...card('a', 1), by: '가수', year: 2003, focus: 50 };
   assert.equal(problems([old], [{ ...old, about: '바뀐 설명' }], 'song').length, 1);
 });

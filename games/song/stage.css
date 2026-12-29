@@ -97,7 +97,7 @@ dialog::backdrop { background: #493f38b8; backdrop-filter: blur(2px); }
 footer { width: 100%; max-width: none; margin: 0; padding: 18px 22px; border: 1px solid #a5ada9; border-top: 1px dashed #d1c7bb; border-radius: 0 0 9px 9px; background: #faf9f6; color: #b1a08c; font-size: 9px; line-height: 1.9; }
 
 .stage { min-height: min(590px, 74dvh); gap: 25px; padding: 72px 12px 32px; color: #d3c8e4; border: 1px solid #51415e; border-radius: 14px; background: repeating-linear-gradient(transparent 0 3px, #0000000c 3px 4px), radial-gradient(ellipse at 50% 55%, #40344960, transparent 65%), #211c2d; box-shadow: inset 0 0 40px #08051040, 0 0 0 5px #92809c1a; }
-.stage.N { --light: #cbdac5; } .stage.R { --light: #a7d7ef; } .stage.SR { --light: #d5b1ff; } .stage.SSR { --light: #f3e2a1; }
+.stage.D, .stage.C { --light: #cbdac5; } .stage.B { --light: #a7d7ef; } .stage.A { --light: #d5b1ff; } .stage.S { --light: #f3e2a1; }
 .stage-object { position: relative; width: min(310px, 72vw); perspective: 900px; animation: song-tape-in var(--time) cubic-bezier(.3, 0, .3, 1) both; }
 .stage-object .reel { animation: song-disc .6s linear infinite; }
 .stage-object svg { filter: drop-shadow(0 14px 14px #0005); }
@@ -120,9 +120,9 @@ footer { width: 100%; max-width: none; margin: 0; padding: 18px 22px; border: 1p
 .mix-phases span { animation: song-phase var(--time) ease both; }
 .mix-phases span:nth-child(2) { animation-name: song-phase-two; }
 .mix-phases span:nth-child(3) { color: var(--light); animation-name: song-phase-three; }
-.stage.SSR .mix-head::after { content: 'GOLD EDITION'; position: absolute; top: 30px; left: 50%; translate: -50% 0; padding: 5px 10px; border: 1px solid #f3e2a155; color: #e6d39c; font-size: 9px; letter-spacing: 3px; animation: song-gold var(--time) ease both; }
-.stage.SSR .ssr-rays { opacity: .55; }
-.stage.SSR .ssr-sparks i { background: #eae4ba; }
+.stage.S .mix-head::after { content: 'GOLD EDITION'; position: absolute; top: 30px; left: 50%; translate: -50% 0; padding: 5px 10px; border: 1px solid #f3e2a155; color: #e6d39c; font-size: 9px; letter-spacing: 3px; animation: song-gold var(--time) ease both; }
+.stage.S .ssr-rays { opacity: .55; }
+.stage.S .ssr-sparks i { background: #eae4ba; }
 @keyframes song-disc { to { transform: rotate(360deg); } }
 @keyframes song-meter { from { transform: scaleY(.3); opacity: .5; } to { transform: scaleY(1); opacity: 1; } }
 @keyframes song-nudge { to { transform: translateY(-8px); } }
@@ -139,7 +139,7 @@ footer { width: 100%; max-width: none; margin: 0; padding: 18px 22px; border: 1p
 
 /* 미니홈피의 작은 팝업 창처럼 열리는 뽑기. */
 .stage { color: #9c856c; border: 1px solid #c7b49c; border-radius: 5px; background: repeating-linear-gradient(transparent 0 22px, #eae3d726 22px 23px), #fffaf0; box-shadow: inset 0 0 35px #efdfc422, 0 0 0 5px #f4e2c12b; }
-.stage.N { --light: #bdd4a1; } .stage.R { --light: #a3d8e3; } .stage.SR { --light: #d6b5e1; } .stage.SSR { --light: #f3cf7b; }
+.stage.D, .stage.C { --light: #bdd4a1; } .stage.B { --light: #a3d8e3; } .stage.A { --light: #d6b5e1; } .stage.S { --light: #f3cf7b; }
 .stage-message { color: #aa7d50; font-family: Dotum, "돋움", sans-serif; font-size: clamp(16px, 4.5vw, 22px); letter-spacing: -.5px; }
 .mix-head { top: 0; left: 0; right: 0; padding: 14px 17px; border-bottom: 1px solid #c9d7d2; background: #edf5f1; color: #78a1a0; font: 9px/1.5 var(--song-mono); letter-spacing: 1px; }
 .mix-head b { color: #83a28a; }
@@ -148,10 +148,10 @@ footer { width: 100%; max-width: none; margin: 0; padding: 18px 22px; border: 1p
 .mix-meter i { background: #c4ac84; }
 .mix-phases { color: #baac96; }
 .mix-phases span:nth-child(3) { color: #d78b43; }
-.stage.SSR .mix-head::after { top: 61px; color: #c18a32; border-color: #dfbc7880; background: #fff7da; }
-.stage.SSR .stage-message { color: #c58934; }
-.stage.SSR .ssr-rays { opacity: .35; }
-.stage.SSR .ssr-sparks i { background: #d4a74f; }
+.stage.S .mix-head::after { top: 61px; color: #c18a32; border-color: #dfbc7880; background: #fff7da; }
+.stage.S .stage-message { color: #c58934; }
+.stage.S .ssr-rays { opacity: .35; }
+.stage.S .ssr-sparks i { background: #d4a74f; }
 @media (min-width: 1100px) {
   #view-gacha { max-width: none; grid-template-columns: 190px minmax(0, 1fr) 190px; grid-template-rows: auto 1fr; gap: 16px 20px; }
   #view-gacha .pull-box { grid-area: 1 / 2 / 3 / 3; align-self: start; }
@@ -260,7 +260,7 @@ nav button { min-height: 60px; font-family: inherit; font-size: 16px; }
 .stage-message { font-family: inherit; font-size: 23px; }
 .mix-head { gap: 10px; font-size: 13px; letter-spacing: 0; }
 .mix-phases { gap: 16px; font-size: 13px; letter-spacing: 0; }
-.stage.SSR .mix-head::after { font-size: 13px; letter-spacing: 1px; }
+.stage.S .mix-head::after { font-size: 13px; letter-spacing: 1px; }
 footer { color: #806f5b; font-size: 14px; line-height: 1.9; }
 @media (min-width: 1100px) {
   #view-gacha { grid-template-columns: 220px minmax(0, 1fr) 220px; }
@@ -628,3 +628,10 @@ footer p { margin: 0; word-break: keep-all; }
 
 .brand-word em { margin-left: 4px; color: #4d929c; font: 700 .62em/1 "Noto Sans KR", sans-serif; letter-spacing: -.5px; white-space: nowrap; }
 .slots .card .first strong { color: #4a4037; font-weight: 700; }
+
+/* 등급 색은 티어표처럼 S 빨강, A 주황, B 노랑, C 연두, D 하늘 */
+.S { --tier: #ff8f8a; } .A { --tier: #ffc07f; } .B { --tier: #ffe07f; } .C { --tier: #bfe58f; } .D { --tier: #a9d3ec; }
+.card:is(.S, .A, .B, .C, .D) .rank, .recent-head .rank:is(.S, .A, .B, .C, .D), .tiers b:is(.S, .A, .B, .C, .D) { background: var(--tier); color: #3b322b; }
+.stage.S { --time: 2.6s; }
+.ten .card.S { border-color: #ff8f8a; box-shadow: 0 0 0 3px #ff8f8a33, 0 0 22px #ff8f8a88; }
+@media (max-width: 560px) { #dex-ranks { display: grid; grid-template-columns: repeat(3, 1fr); } }

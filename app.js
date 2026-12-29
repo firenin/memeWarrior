@@ -1,4 +1,4 @@
-import { RANKS, TICKETS, VOTE_GAP, WISHES, dayOf, nextCharge, plain, recentCards, tierHistory, versionOf, withChanges, withObject } from './core.js';
+import { RANKS, TICKETS, TOP, VOTE_GAP, WISHES, dayOf, nextCharge, plain, recentCards, tierHistory, versionOf, withChanges, withObject } from './core.js';
 import { GAME } from './game.js';
 import { checkNick } from './nickname.js';
 import { createSoundPlayer } from './sound.js';
@@ -217,7 +217,7 @@ function voteNode(card) {
     });
     note.textContent = text;
   };
-  for (const [arrow, label, dir, end] of [['▲', '붐업', 1, 'SSR'], ['▼', '붐다운', -1, 'N']]) {
+  for (const [arrow, label, dir, end] of [['▲', '붐업', 1, TOP], ['▼', '붐다운', -1, RANKS[0]]]) {
     const button = el('button', dir > 0 ? 'up' : 'down'), icon = el('i', '', arrow);
     icon.setAttribute('aria-hidden', 'true');
     button.append(icon, el('span', '', label), el('b'));
@@ -253,7 +253,7 @@ function showOne(card, { tag = '', caption = '', before = [], reveal = true, ssr
     link.rel = 'noopener noreferrer';
     source.append(' ', link);
   }
-  const title = el('p', 'ssr-title', 'SSR 획득!');
+  const title = el('p', 'ssr-title', `${TOP} 획득!`);
   title.setAttribute('role', 'status');
   let below = [tierNode(card), source];
   const record = recordOf(card);
@@ -340,7 +340,7 @@ async function playSong(found) {
 // 뽑는 순간의 연출. 모양은 게임마다 다르고(stage.css), 끝날 때의 빛 색으로 등급을 살짝 알려 준다
 function showStage(rank, done) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
-  const ssr = rank === 'SSR', stage = el('div', `stage ${rank}`);
+  const ssr = rank === TOP, stage = el('div', `stage ${rank}`);
   if (ssr) {
     const sparks = el('span', 'ssr-sparks');
     for (let i = 0; i < 24; i++) {
@@ -534,7 +534,7 @@ function showTen(results, { sound = false } = {}) {
     close,
   ]);
   if (sound) {
-    void sounds.play(found[0].info.rank === 'SSR' ? 'ssr' : 'reveal');
+    void sounds.play(found[0].info.rank === TOP ? 'ssr' : 'reveal');
     if (GAME.song && sounds.enabled) void playSong(found.map((r) => r.info));
   }
 }
@@ -563,7 +563,7 @@ async function doPull(amount = 1) {
     if (!card) return location.reload(); // 카드 목록이 새로 바뀌었다
     const options = { tag: tagOf({ isNew, isFirst }), caption: isFirst ? (GAME.votes ? '' : '이 카드를 가장 먼저 뽑았어요!') : isNew ? '' : next.shards ? `중복 조각 +1 (${next.shards}/${TICKETS.shards})` : '중복 조각을 다 모아 뽑기권 1장을 받았어요!', before: next.tickets ? [[`한 번 더 뽑기 (${next.tickets}장)`, () => doPull()]] : [], sound: true };
     const cardView = cardNode(card, { tag: options.tag }); // 연출이 도는 동안 사진을 미리 불러온다
-    showStage(card.rank, () => showOne(card, { ...options, cardView, ssr: card.rank === 'SSR' }));
+    showStage(card.rank, () => showOne(card, { ...options, cardView, ssr: card.rank === TOP }));
     apply(next);
   } catch (error) {
     console.error(error);
@@ -657,7 +657,7 @@ function renderTickets() {
   $('ticket-more').replaceChildren(
     el('span', 'ticket-shards', `중복 조각 ${shards}/${TICKETS.shards}`),
     el('span', 'ticket-divider', ' · '),
-    el('span', 'ticket-pity', `${Math.max(1, TICKETS.pity + 1 - pity)}번 안에 SSR 확정`),
+    el('span', 'ticket-pity', `${Math.max(1, TICKETS.pity + 1 - pity)}번 안에 ${TOP} 확정`),
   );
   $('ask').hidden = tickets > 0 || request === 'wait';
   $('ask-note').textContent = tickets > 0 ? '' : request === 'wait' ? '요청했어요. 관리자의 승인을 기다리고 있어요.' : request === 'no' ? '지난 요청은 승인되지 않았어요.' : '';

@@ -1,5 +1,6 @@
 {
   "text": {
+    "<option value=\"rank\">등급순</option>": "<option value=\"rank\" selected>등급순</option>",
     "memeWarrior | 2026 올해의 이슈 카드 뽑기": "SolSolSong 솔솔노래 | 추억의 노래 카드 뽑기",
     "2026년을 떠들썩하게 한 올해의 이슈를 카드로 뽑아 모아 보세요.": "80~90년대생이 듣고 자란 노래를 카드로 뽑아 모아 보세요.",
     "<h1>memeWarrior</h1>": "<h1><span class=\"brand-disc\" aria-hidden=\"true\"></span><span class=\"brand-word\">SolSol<span>Song</span> <em>솔솔노래</em><small>음악으로 이어지는 우리의 작은 방</small></span></h1>\n  <p class=\"sound-note\"><b>♫ 노래가 나와요</b> <span>10곡을 뽑으면 그중 한 곡이 하이라이트부터 재생돼요.</span></p>",

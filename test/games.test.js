@@ -8,7 +8,8 @@ for (const [key, media] of [['gif', 'gif'], ['song', 'video']]) {
   test(`${key} 게임의 카드가 빠짐없이 채워져 있다`, { skip: !existsSync(file) }, async () => {
     const { cards } = JSON.parse(readFileSync(file, 'utf8'));
     const { GAME } = await import(`../games/${key}/game.js`);
-    for (const r of core.RANKS) assert.ok(cards.some((c) => c.rank === r), r);
+    const { RATES } = await import(key === 'song' ? '../games/song/rates.js' : '../rates.js');
+    for (const r of Object.keys(RATES)) assert.ok(cards.some((c) => c.rank === r), r);
     for (const field of ['id', media]) assert.equal(new Set(cards.map((c) => c[field])).size, cards.length, field);
     assert.deepEqual(cards.map((c) => c.no).sort((a, b) => a - b), cards.map((_, i) => i + 1));
     for (const c of cards) {
