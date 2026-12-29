@@ -62,7 +62,7 @@ function showNotice() {
 }
 
 const recordOf = (card) => state.cards.find((c) => c.id === card.id);
-const ownersOf = (card) => `최초 발견: ${recordOf(card).first}. 지금까지 ${recordOf(card).owners.toLocaleString()}명이 가졌어요.`;
+const ownersOf = ({ first, owners }) => `최초 보유자 ${first}${owners > 1 ? ` 외 ${(owners - 1).toLocaleString()}명` : ''}`;
 
 function renderStats() {
   const pulls = state.cards.reduce((sum, c) => sum + c.pulls, 0);
@@ -140,7 +140,7 @@ function openDialog(nodes, actions) {
   $('dialog-actions').firstChild.focus({ preventScroll: true });
 }
 const close = ['닫기', () => $('dialog').close()];
-const tagOf = ({ isNew, isFirst }) => (isFirst ? '최초 발견' : isNew ? '새 카드' : '중복');
+const tagOf = ({ isNew, isFirst }) => (isFirst ? '최초 보유' : isNew ? '새 카드' : '중복');
 
 async function share(card, button) {
   const text = `[${card.rank}] ${card.name}\n${card.about}\nmemeWarrior에서 뽑음`;
@@ -285,8 +285,8 @@ function dexNode(card) {
     return node;
   }
   const node = cardNode(card, { as: count ? 'button' : 'div', tag: count > 1 ? `${count}장` : count ? '' : '미보유', lazy: true });
-  node.lastChild.append(el('span', 'first', `최초 발견: ${record.first}`));
-  if (count) node.onclick = () => showOne(card, { caption: ownersOf(card), reveal: false });
+  node.lastChild.append(el('span', 'first', ownersOf(record)));
+  if (count) node.onclick = () => showOne(card, { caption: `${ownersOf(recordOf(card))} ·`, reveal: false });
   else node.classList.add('missing');
   return node;
 }
@@ -298,7 +298,10 @@ function render() {
   renderStats();
   // 바뀐 것이 있을 때만 다시 그려 읽던 위치와 초점을 지킨다
   const key = JSON.stringify([state.owned, state.cards.map((c) => [c.id, c.first])]);
-  if (key === drawnDex) return;
+  if (key === drawnDex) {
+    cards.forEach((card, i) => { const line = $('dex').children[i].querySelector('.first'); if (line) line.textContent = ownersOf(recordOf(card)); });
+    return;
+  }
   drawnDex = key;
   $('dex').replaceChildren(...cards.map(dexNode));
 }
