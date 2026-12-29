@@ -1,0 +1,114 @@
+name: 이슈 업데이트
+on:
+  schedule:
+    - cron: '0 3,9,15,21 * * *' # 한국 시간 12시, 18시, 0시, 6시
+  workflow_dispatch:
+
+concurrency: # 코덱스 로그인 정보는 한 번에 한 곳에서만 써야 한다
+  group: update
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # 웹을 읽는 단계. 배포 토큰과 저장소 쓰기 권한이 없다.
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 26 }
+      - run: npm install -g @openai/codex@0.180.0
+      - name: 로그인 정보 준비
+        id: seed
+        env:
+          SEED: ${{ secrets.CODEX_AUTH_JSON }}
+        run: |
+          mkdir -p ~/.codex && chmod 700 ~/.codex
+          printf '%s' "$SEED" > ~/.codex/auth.json && chmod 600 ~/.codex/auth.json
+          echo "hash=$(sha256sum ~/.codex/auth.json | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      # 코덱스가 갱신한 로그인 정보는 암호화해서 다음 실행에 넘긴다. 비밀값을 새로 넣으면 이름이 달라져 새것을 쓴다.
+      - uses: actions/cache/restore@v6
+        with:
+          path: codex-auth.enc
+          key: codex-auth-${{ steps.seed.outputs.hash }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: codex-auth-${{ steps.seed.outputs.hash }}-
+      - name: 지난 실행의 로그인 정보 이어 쓰기
+        env:
+          KEY: ${{ secrets.AUTH_CACHE_KEY }}
+        run: |
+          if [ -f codex-auth.enc ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -pass env:KEY -in codex-auth.enc -out ~/.codex/auth.json
+            rm codex-auth.enc && echo '이어 쓴다'
+          fi
+      - name: 코덱스 샌드박스 허용
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - name: 이슈 조사
+        run: >
+          codex exec --sandbox workspace-write --web-search live --ephemeral
+          -c cli_auth_credentials_store=file
+          -c sandbox_workspace_write.network_access=true
+          -o "$RUNNER_TEMP/report.md" - < .github/update-prompt.md
+      - name: 로그인 정보 암호화
+        if: always()
+        env:
+          KEY: ${{ secrets.AUTH_CACHE_KEY }}
+        run: openssl enc -aes-256-cbc -pbkdf2 -pass env:KEY -in ~/.codex/auth.json -out codex-auth.enc
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: codex-auth.enc
+          key: codex-auth-${{ steps.seed.outputs.hash }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - run: cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with: { name: cards, path: data/memes.json, retention-days: 7 }
+
+  # 검사하고 올리는 단계. 앞 단계에서 카드 목록 파일만 받는다.
+  publish:
+    needs: research
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - uses: actions/setup-node@v7
+        with: { node-version: 26 }
+      - uses: actions/download-artifact@v8
+        with: { name: cards, path: new }
+      - name: 검사
+        id: check
+        run: |
+          mv new/memes.json "$RUNNER_TEMP/new.json" && rmdir new
+          node tools/guard.mjs data/memes.json "$RUNNER_TEMP/new.json"
+          cp "$RUNNER_TEMP/new.json" data/memes.json
+          if git diff --quiet; then echo '바뀐 카드가 없다'; exit 0; fi
+          npm test
+          echo 'changed=1' >> "$GITHUB_OUTPUT"
+      - name: 커밋과 푸시
+        if: steps.check.outputs.changed
+        run: |
+          git config user.name firenin
+          git config user.email 28840901+firenin@users.noreply.github.com
+          git commit -m "이슈 업데이트 $(TZ=Asia/Seoul date '+%Y-%m-%d %H시')" -- data/memes.json
+          git push origin main
+      # 카드가 그대로여도 배포해서, 지난번 배포가 실패했다면 여기서 바로잡는다
+      - name: 배포
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npm run build
+          npx --yes wrangler@4 pages deploy --branch main
+      - name: 실제 사이트 확인
+        run: |
+          for i in $(seq 12); do
+            sleep 5
+            curl -fsS https://memewarrior.pages.dev/data/memes.json -o "$RUNNER_TEMP/live.json" && cmp -s "$RUNNER_TEMP/live.json" data/memes.json && echo '사이트와 같다' && exit 0
+          done
+          echo '사이트가 새 카드 목록으로 바뀌지 않았다' && exit 1
