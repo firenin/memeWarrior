@@ -1,0 +1,8 @@
+name = "memewarrior"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-17"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "memewarrior-stats"
+database_id = "abc03269-0a14-4934-b054-317a3b450e82"

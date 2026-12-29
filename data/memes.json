@@ -1,0 +1,18 @@
+{
+  "season": "2026년 화제의 연예인",
+  "cards": [
+    {"id": "santa", "rank": "SSR", "name": "산타 카리나", "peak": "2026-12", "about": "11월 28일 에스파 팬미팅에 산타로 등장했다. 직캠 하나가 1,448만 회를 넘겼다.", "video": "opd8AlCapHI", "credit": "buchaCAM", "vertical": true},
+    {"id": "bestie", "rank": "SSR", "name": "연애의 조건 베스티", "peak": "2026-12", "about": "13년 전 노래로 역주행. ‘유 퀴즈’ 출연 뒤 출연자 화제성 1위에 올랐다.", "video": "THJKxDbLYYw", "credit": "KBS Kpop", "focus": 50},
+    {"id": "jisoo", "rank": "SR", "name": "라우럴 지수", "peak": "2026-11", "about": "11월 8일 인기가요에서 외친 “Louder!”가 ‘라우럴’로 퍼졌다.", "video": "CEeI4XUeUFo", "credit": "SBSKPOP X INKIGAYO", "focus": 52},
+    {"id": "rescene", "rank": "SR", "name": "거제 야호 리센느", "peak": "2026-07", "about": "“거제 야호~” 한마디로 뜨고 거제시 홍보대사까지 됐다.", "video": "p4ji9qNb6Q4", "credit": "TV-People", "focus": 38},
+    {"id": "younghee", "rank": "SR", "name": "KBS 대상 김영희", "peak": "2026-12", "about": "12월 26일 ‘말자쇼’로 생애 첫 연예대상 대상을 받았다.", "video": "LtC7GRjJ0QY", "credit": "KBS Entertain", "focus": 70},
+    {"id": "tws", "rank": "SR", "name": "연애의 조건 투어스", "peak": "2026-12", "about": "12월 12일 도쿄 커버 무대. 직캠이 이틀 만에 2,500만 회에 육박했다.", "video": "P7s6NgMyWJw", "credit": "PoPPy", "focus": 50},
+    {"id": "bogum", "rank": "R", "name": "보검 매직컬 박보검", "peak": "2026-12", "about": "바닷마을 미용실 원장으로 12월 3주차 출연자 화제성 1위.", "video": "QplEL8OEq94", "credit": "tvN Joy", "focus": 100},
+    {"id": "yunho", "rank": "R", "name": "Rising Sun 유노윤호", "peak": "2026-12", "about": "12월 24일 SBS 가요대전에서 투어스 지훈·경민과 함께한 무대.", "video": "oXjtt9j_3bE", "credit": "SBSKPOP X INKIGAYO", "focus": 62},
+    {"id": "yujung", "rank": "R", "name": "100일의 거짓말 김유정", "peak": "2026-11", "about": "3주 연속 드라마 출연자 화제성 1위. 최종회 시청률은 14.3%.", "video": "AIJLtBLgHg8", "credit": "tvN DRAMA", "focus": 45},
+    {"id": "friends", "rank": "R", "name": "그냥사람친구 한지민·이서진", "peak": "2026-12", "about": "20년 지기의 티격태격으로 화제성 2위와 5위에 나란히 올랐다.", "video": "L85NvD8CpWA", "credit": "tvN D ENT", "focus": 64},
+    {"id": "h2h", "rank": "N", "name": "RUDE! 하츠투하츠", "peak": "2026-12", "about": "뮤직비디오 1억 뷰. 12월에는 시상식 객석까지 따라 춘 챌린지가 됐다.", "video": "F7sGJVUrkjQ", "credit": "SMTOWN", "focus": 52},
+    {"id": "ateez", "rank": "N", "name": "BAD 에이티즈", "peak": "2026-12", "about": "방탄소년단까지 콘서트에서 따라 춘 BAD 챌린지의 주인공.", "video": "p67W66bny94", "credit": "KQ ENTERTAINMENT", "focus": 45},
+    {"id": "wonyoung", "rank": "N", "name": "냉부 장원영", "peak": "2026-09", "about": "좋은 것에 ‘장원영’을 붙여 부르는 유행의 주인공.", "video": "3AVTa2FS6Ls", "credit": "JTBC Voyage", "focus": 100}
+  ]
+}

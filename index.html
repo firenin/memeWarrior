@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>memeWarrior | 화제의 연예인 카드 뽑기</title>
+<meta name="description" content="2026년을 달군 연예인들의 화제의 순간을 카드로 뽑아 모아 보세요. 무료이고 가입도 필요 없어요.">
+<meta name="theme-color" content="#b9ecd0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='7' width='24' height='18' rx='3' fill='%23ff4f38'/%3E%3Cpath d='M4 9l12 9 12-9' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1>memeWarrior</h1>
+  <nav aria-label="화면">
+    <button id="tab-gacha" aria-current="page">뽑기</button>
+    <button id="tab-dex">도감 <span id="progress">0/13</span></button>
+  </nav>
+</header>
+
+<main id="view-gacha">
+  <div class="intro">
+    <p id="season"></p>
+    <h2>누가 제일 핫했어?</h2>
+    <p>올해를 달군 연예인들의 그 순간을<br>카드로 뽑아 모아 보세요.</p>
+  </div>
+  <button class="envelope" id="envelope" aria-label="봉투 열기, 1장 뽑기">
+    <svg viewBox="0 0 300 200" aria-hidden="true" stroke="#14231c" stroke-width="5" stroke-linejoin="round">
+      <rect x="6" y="6" width="288" height="188" rx="12" fill="#ff4f38"/>
+      <path d="M8 190l104-86M292 190l-104-86" fill="none"/>
+      <path d="M8 12l142 112L292 12z" fill="#ff7a64"/>
+      <circle cx="150" cy="118" r="30" fill="#ffc828"/>
+      <text x="150" y="132" text-anchor="middle" stroke="none" fill="#14231c" font-size="38">?</text>
+    </svg>
+  </button>
+  <div class="actions">
+    <button class="primary" id="pull1" disabled>1장 뽑기</button>
+    <button id="pull10" disabled>10장 뽑기</button>
+    <button id="daily" disabled>오늘의 카드</button>
+  </div>
+  <p class="odds" id="odds"></p>
+  <p id="error" role="alert"></p>
+  <section class="stats" id="stats" hidden>
+    <h2>모두의 기록</h2>
+    <p id="stats-total"></p>
+    <ol id="stats-list"></ol>
+  </section>
+</main>
+
+<main id="view-dex" hidden>
+  <div class="dex-head">
+    <h2>카드 도감</h2>
+    <p>카드를 누르면 크게 볼 수 있어요.</p>
+  </div>
+  <div id="dex" class="slots"></div>
+  <button class="quiet" id="reset">기록 초기화</button>
+</main>
+
+<footer>인터넷 유행을 다룬 비공식 무료 팬 게임이며, 카드에 나오는 인물이나 브랜드와 제휴하지 않았습니다. 내 카드는 이 브라우저에만 저장되고, 어떤 카드가 나왔는지만 이름 없이 집계합니다.</footer>
+
+<dialog id="dialog" aria-label="카드">
+  <div id="dialog-body"></div>
+  <div class="dialog-actions" id="dialog-actions"></div>
+</dialog>
+</body>
+</html>
