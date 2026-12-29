@@ -1,0 +1,8 @@
+name = "gifwarrior"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-17"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gifwarrior-stats"
+database_id = "0f9feeaa-e9a5-41aa-b111-11ab7eceb500"

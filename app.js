@@ -1,4 +1,5 @@
 import { RANKS, recentCards, tierHistory, versionOf, withObject } from './core.js';
+import { GAME } from './game.js';
 import { checkNick } from './nickname.js';
 import { createSoundPlayer } from './sound.js';
 
@@ -86,23 +87,20 @@ const ownersOf = ({ first, owners }) => `최초 보유자 ${first}${owners > 1 ?
 function cardNode(card, { tag = '', as = 'div', lazy = false } = {}) {
   const node = el(as, `card ${card.rank}`);
   const pic = el('span', 'pic');
-  const photo = el('img', card.vertical ? 'vertical' : '');
-  const sizes = ['maxresdefault', 'sddefault', 'hqdefault'];
-  const animate = card.rank === 'SSR' && card.animation; // 움짤은 카드 내용이라 ‘동작 줄이기’에서도 보여준다
-  const sources = [...(animate ? [card.animation] : []), ...sizes.map((size) => `https://i.ytimg.com/vi/${card.video}/${size}.jpg`)];
-  let size = 0;
+  const photo = el('img'), photos = GAME.photos(card, { small: lazy });
+  let tried = 0;
   const loadPhoto = () => {
-    const animated = animate && size === 0;
-    photo.className = card.vertical && !animated ? 'vertical' : '';
-    photo.style.objectPosition = animated ? (card.animationFocus ?? '50% 50%') : `${card.focus ?? 50}% 50%`;
-    photo.src = sources[size];
+    const { src, focus, vertical } = photos[tried];
+    photo.className = vertical ? 'vertical' : '';
+    photo.style.objectPosition = focus;
+    photo.src = src;
   };
-  photo.alt = `${card.name} 이슈`;
+  photo.alt = GAME.alt(card);
   photo.loading = lazy ? 'lazy' : 'eager';
   photo.decoding = 'async';
   photo.draggable = false;
   const nextPhoto = () => {
-    if (++size < sources.length) loadPhoto();
+    if (++tried < photos.length) loadPhoto();
     else {
       photo.remove();
       pic.prepend(el('span', 'photo-missing', '사진을 불러오지 못했어요'));
@@ -116,7 +114,7 @@ function cardNode(card, { tag = '', as = 'div', lazy = false } = {}) {
   pic.append(el('span', 'rank', card.rank));
   if (tag) pic.append(el('span', 'tag', tag));
   const text = el('span', 'text');
-  text.append(el('span', 'no', numberOf(card)), el('b', '', card.name), el('span', 'peak', `${card.peak.replace('-0', '년 ').replace('-', '년 ')}월 이슈`), el('span', 'about', card.about));
+  text.append(el('span', 'no', numberOf(card)), el('b', '', card.name), el('span', 'peak', GAME.line(card)), el('span', 'about', card.about));
   node.append(pic, text);
   return node;
 }
@@ -148,7 +146,7 @@ const close = ['닫기', () => $('dialog').close()];
 const tagOf = ({ isNew, isFirst }) => (isFirst ? '최초 보유' : isNew ? '새 카드' : '중복');
 
 async function share(card, button) {
-  const text = `[${card.rank}] ${card.name}\n${card.about}\nmemeWarrior에서 뽑음`;
+  const text = `[${card.rank}] ${card.name}\n${card.about}\n${GAME.title}에서 뽑음`;
   const url = location.origin + location.pathname;
   try {
     if (navigator.share) await navigator.share({ text, url });
@@ -177,10 +175,11 @@ function tierNode(card) {
 function showOne(card, { tag = '', caption = '', before = [], reveal = true, ssr = false, cardView = null, sound = false, mine = true } = {}) {
   const box = el('div', reveal ? 'single reveal' : 'single');
   box.append(cardView ?? cardNode(card, { tag }));
-  const source = el('p', 'caption', [caption, `사진 출처: 유튜브 ${card.credit}`].filter(Boolean).join(' '));
-  if (card.rank === 'SSR' && card.animationSource) {
-    const link = el('a', '', `움짤 출처: ${card.animationCredit}`);
-    link.href = card.animationSource;
+  const source = el('p', 'caption', caption);
+  for (const { text, url } of GAME.credits(card)) {
+    if (!url) { source.append(` ${text}`); continue; }
+    const link = el('a', '', text);
+    link.href = url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     source.append(' ', link);
@@ -189,7 +188,7 @@ function showOne(card, { tag = '', caption = '', before = [], reveal = true, ssr
   title.setAttribute('role', 'status');
   openDialog([...(ssr ? [title] : []), box, tierNode(card), source], [
     ...before,
-    ['원본 영상', () => window.open(`https://www.youtube.com/watch?v=${card.video}`, '_blank', 'noopener')],
+    [GAME.link(card)[0], () => window.open(GAME.link(card)[1], '_blank', 'noopener')],
     ...(mine ? [['공유하기', (button) => share(card, button)]] : []),
     close,
   ]);
@@ -333,9 +332,9 @@ function dexCards() {
     if (dexRank.value && card.rank !== dexRank.value) return false;
     if (have && have !== (mine ? 'mine' : known ? 'missing' : 'locked')) return false;
     if (!query) return true;
-    if (/^\d+$/.test(number)) return card.no === Number(number) || (known && card.name.includes(query));
-    return known && card.name.toLowerCase().replace(/\s/g, '').includes(query); // 아무도 못 뽑은 카드의 이름은 알려 주지 않는다
-  }).sort((a, b) => (sort === 'rank' ? RANKS.indexOf(b.rank) - RANKS.indexOf(a.rank) : sort === 'peak' ? b.peak.localeCompare(a.peak) : 0) || a.no - b.no);
+    if (/^\d+$/.test(number)) return card.no === Number(number) || (known && GAME.searchText(card).includes(query));
+    return known && GAME.searchText(card).toLowerCase().replace(/\s/g, '').includes(query); // 아무도 못 뽑은 카드의 이름은 알려 주지 않는다
+  }).sort((a, b) => (sort === 'rank' ? RANKS.indexOf(b.rank) - RANKS.indexOf(a.rank) : sort === 'peak' ? GAME.sort(a, b) : 0) || a.no - b.no);
 }
 
 function renderRanks() {

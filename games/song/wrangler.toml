@@ -1,0 +1,8 @@
+name = "songwarrior90"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-17"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "songwarrior-stats"
+database_id = "843960c8-b357-406d-91b1-4163dca198d6"
