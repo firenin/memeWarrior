@@ -611,3 +611,7 @@ footer p { margin: 0; word-break: keep-all; }
 .foot-mail span { margin-right: 4px; color: #588c95; font-weight: 700; }
 @media (max-width: 1000px) { footer { flex-direction: column; align-items: stretch; } .foot-mail { padding-top: 6px; border-top: 1px dotted #c6cabe; } }
 @media (max-width: 760px) { footer { padding: 16px 14px; } }
+
+/* 큰 제목은 길이가 저마다 다르다. 흐르는 글은 남는 자리를 쓰고, 자리가 없으면 아랫줄로 내려간다 */
+.intro h1, .intro h2 { flex: none; max-width: 100%; }
+@media (max-width: 760px) { .home-main .intro { flex-wrap: wrap; row-gap: 2px; } .intro .flow { flex: 1 1 90px; } }
