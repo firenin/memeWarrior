@@ -12,7 +12,7 @@
 - SSR 7장은 모두 `animation`에 지정한 GIF 직접 주소를 썸네일로 쓴다. `animationFocus`로 구도를 조정하고 `animationCredit`·`animationSource`로 출처를 표시한다. 움짤을 불러오지 못하면 유튜브 정지 썸네일을 쓴다. 기기의 ‘동작 줄이기’ 설정에서도 움짤은 보여주고 봉투 연출만 생략한다. SR·R·N은 정지 이미지다. 원본 영상 링크는 기존 유튜브 영상으로 유지한다.
 - 확률: `core.js` 맨 위
 - 소리: `sounds/`에 파일을 넣고 `sound.js`의 `SOUND_SOURCES`에 적는다. 지금은 SSR 카드가 나타날 때(`ssr`)만 쓰고, `open`·`charge`·`reveal`은 비어 있다.
-- 메인의 ‘최근 추가된 이슈’는 `history`의 첫 날짜가 가장 최근인 5장을 자동으로 보여준다.
+- 메인의 ‘최근 추가된 이슈’는 `history`의 첫 날짜가 가장 최근인 6장을 자동으로 보여준다.
 - 카드 번호: `no`는 한 번 붙으면 티어가 바뀌어도 그대로다. 새 카드는 `tools/cards.mjs add`가 다음 번호를 붙인다.
 - 티어 기록: 카드마다 `history`에 등급이 바뀐 날짜가 쌓이고 카드 창에 보인다. 카드 추가와 등급 변경은 `node tools/cards.mjs`로만 한다. 순서와 기준은 [UPDATE.md](UPDATE.md).
 - 관리자: `node tools/admin.mjs status`로 유저와 뽑기 수를 보고, `reset records --yes`(기록만) 또는 `reset all --yes`(닉네임까지)로 서버를 초기화한다. 지우기 전에 `backups/`에 백업한다.

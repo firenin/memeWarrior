@@ -18,7 +18,7 @@ export function versionOf(cards) {
 }
 
 // 최근에 들어온 카드부터. 같은 날이면 번호가 큰 쪽이 나중에 들어온 카드다.
-export function recentCards(cards, count = 5) {
+export function recentCards(cards, count = 6) {
   return cards.toSorted((a, b) => b.history[0].date.localeCompare(a.history[0].date) || b.no - a.no).slice(0, count);
 }
 

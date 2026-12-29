@@ -384,13 +384,16 @@ function show(view) {
 }
 
 function renderRecent() {
-  $('recent-list').replaceChildren(...recentCards(cards).map((card) => {
+  const items = recentCards(cards).map((card) => {
     const [, month, day] = card.history[0].date.split('-').map(Number);
     const item = el('li'), head = el('div', 'recent-head');
     head.append(el('span', `rank ${card.rank}`, card.rank), el('b', '', card.name));
     item.append(head, el('p', '', card.about), el('span', 'recent-meta', `${numberOf(card)} · ${month}월 ${day}일 추가`));
     return item;
-  }));
+  });
+  // 넓은 화면에서는 봉투 왼쪽과 오른쪽에 나뉘어 붙는다
+  $('recent-left').replaceChildren(...items.slice(0, 3));
+  $('recent-right').replaceChildren(...items.slice(3));
   $('recent').hidden = false;
 }
 

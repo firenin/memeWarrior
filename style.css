@@ -21,7 +21,8 @@ nav button[aria-current] { background: var(--ink); color: #fff; }
 #progress { font-variant-numeric: tabular-nums; }
 main { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 16px 16px 48px; }
 
-#view-gacha { display: grid; justify-items: center; align-content: center; gap: 24px; text-align: center; }
+#view-gacha { display: grid; align-content: center; gap: 24px; }
+.pull-box { display: grid; justify-items: center; gap: 24px; min-width: 0; text-align: center; }
 .intro h2 { font-size: clamp(48px, 12vw, 92px); margin: 4px 0 12px; }
 .envelope { background: none !important; border: 0; padding: 0; width: min(300px, 74vw); transition: transform .2s; }
 .envelope svg { display: block; width: 100%; }
@@ -31,11 +32,12 @@ main { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 16px 16
 .actions .primary { background: var(--ink); color: #fff; }
 .actions .primary:hover:not(:disabled) { background: #2c4a3c; }
 #error:empty, #me:empty { display: none; }
-.recent { width: 100%; max-width: 640px; margin-top: 24px; text-align: left; }
-.recent h2 { font-size: 28px; margin: 0 0 12px; }
-.recent ol { list-style: none; margin: 0; padding: 0; background: #fff; border: 3px solid var(--ink); border-radius: 12px; }
-.recent li { padding: 14px 16px; }
-.recent li + li { border-top: 2px solid var(--mint); }
+.recent { min-width: 0; }
+.recent h2 { font-size: 24px; margin: 0 0 10px; }
+/* 좁은 화면: 옆으로 넘기는 한 줄. 넓은 화면: 아래 @media에서 봉투 양옆으로 나뉜다 */
+.recent-lists { display: flex; gap: 10px; margin: 0 -16px; padding: 0 16px 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 16px; }
+.recent ol { display: contents; list-style: none; }
+.recent li { flex: 0 0 250px; scroll-snap-align: start; padding: 12px 14px; background: #fff; border: 3px solid var(--ink); border-radius: 12px; }
 .recent-head { display: flex; align-items: center; gap: 8px; font-size: 17px; line-height: 1.35; }
 .recent-head .rank { flex: none; padding: 3px 6px; font: 400 15px/1 var(--title); border: 2px solid var(--ink); border-radius: 5px; }
 .recent-head .R { background: var(--sky); }
@@ -152,6 +154,17 @@ dialog::backdrop { background: rgb(12 30 22 / .96); }
 footer { padding: 18px 16px 24px; text-align: center; font-size: 13px; }
 footer a { color: inherit; display: inline-block; padding: 8px 4px; }
 
+@media (min-width: 1100px) {
+  #view-gacha { max-width: 1320px; grid-template-columns: 270px minmax(0, 1fr) 270px; grid-template-rows: auto auto; gap: 10px 24px; }
+  #view-gacha .pull-box { grid-area: 1 / 2 / 3 / 3; align-self: center; }
+  .intro h2 { font-size: clamp(60px, 5.7vw, 84px); }
+  .recent, .recent-lists { display: contents; }
+  .recent[hidden] { display: none; }
+  .recent h2 { grid-area: 1 / 1; margin: 0; }
+  .recent ol { display: grid; align-content: start; gap: 12px; margin: 0; padding: 0; }
+  #recent-left { grid-area: 2 / 1; }
+  #recent-right { grid-area: 2 / 3; }
+}
 @media (max-width: 720px) {
   .dex-head { margin-bottom: 14px; }
   .dex-head h2 { font-size: 34px; }

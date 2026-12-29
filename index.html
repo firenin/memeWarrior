@@ -21,6 +21,7 @@
 </header>
 
 <main id="view-gacha">
+  <div class="pull-box">
   <div class="intro">
     <h2>2026 올해의 이슈</h2>
     <p>올해를 떠들썩하게 한 이슈를<br>카드로 뽑아 모아 보세요.</p>
@@ -40,9 +41,10 @@
   </div>
   <p id="me"></p>
   <p id="error" role="alert"></p>
+  </div>
   <section class="recent" id="recent" aria-labelledby="recent-title" hidden>
     <h2 id="recent-title">최근 추가된 이슈</h2>
-    <ol id="recent-list"></ol>
+    <div class="recent-lists" tabindex="0" role="group" aria-labelledby="recent-title"><ol id="recent-left"></ol><ol id="recent-right"></ol></div>
   </section>
 </main>
 
