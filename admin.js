@@ -53,7 +53,24 @@ function requestNode(r) {
   }
   return item;
 }
-function draw({ waiting, done, players }) {
+// 상태만 바꾼다. 카드를 넣는 일은 따로 한다
+function wishNode(w) {
+  const item = el('li'), answers = el('div', '', 'answers');
+  item.append(el('b', `${w.title} - ${w.artist}`), el('time', `${w.nick} · ${when(w.at)}`));
+  if (w.memo) item.append(el('div', w.memo));
+  for (const [label, status] of w.status === 'wait' ? [['추가했어요', 'ok'], ['추가하지 않기', 'no']] : [['되돌리기', 'wait']]) {
+    const button = el('button', label);
+    button.onclick = () => run({ wish: w.n, status }, `${w.title}: ${status === 'ok' ? '추가함' : status === 'no' ? '추가하지 않음' : '다시 확인 중'}으로 표시했어요.`);
+    answers.append(button);
+  }
+  if (w.status !== 'wait') item.append(el('div', w.status === 'ok' ? '추가함' : '추가하지 않음'));
+  item.append(answers);
+  return item;
+}
+function draw({ waiting, done, players, wishes }) {
+  $('wish-box').hidden = !GAME.wishes;
+  $('wish-count').textContent = `(${wishes.filter((w) => w.status === 'wait').length})`;
+  $('wishes').replaceChildren(...(wishes.length ? wishes.map(wishNode) : [el('li', '아직 요청이 없어요.', 'none')]));
   $('login').hidden = true;
   $('panel').hidden = $('logout').hidden = false;
   $('waiting-count').textContent = `(${waiting.length})`;

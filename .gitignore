@@ -3,3 +3,4 @@ dist/
 node_modules/
 backups/
 out/
+.audio-work/

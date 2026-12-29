@@ -10,12 +10,13 @@ async function refuse(request, env) {
 }
 
 async function view(db) {
-  const [waiting, done, players] = (await db.batch([
+  const [waiting, done, players, wishes] = (await db.batch([
     db.prepare("SELECT r.n, p.nick, r.message, r.at FROM requests r JOIN players p ON p.id = r.player WHERE r.status = 'wait' ORDER BY r.n DESC LIMIT 100"),
     db.prepare("SELECT r.n, p.nick, r.message, r.at, r.status, r.given FROM requests r JOIN players p ON p.id = r.player WHERE r.status <> 'wait' ORDER BY r.n DESC LIMIT 20"),
     db.prepare('SELECT nick, tickets, seen, (SELECT COUNT(*) FROM owned WHERE player = players.id) AS kinds, (SELECT TOTAL(count) FROM owned WHERE player = players.id) AS pulls FROM players ORDER BY seen DESC, rowid DESC LIMIT 300'),
+    db.prepare("SELECT w.n, p.nick, w.title, w.artist, w.memo, w.at, w.status FROM wishes w JOIN players p ON p.id = w.player ORDER BY w.status = 'wait' DESC, w.n DESC LIMIT 100"),
   ])).map((r) => r.results);
-  return json({ waiting, done, players });
+  return json({ waiting, done, players, wishes });
 }
 
 export async function onRequestGet({ request, env }) {
@@ -29,6 +30,10 @@ export async function onRequestPost({ request, env }) {
   const db = env.DB;
   let body;
   try { body = await request.json(); } catch { body = null; }
+  if (Number.isInteger(body?.wish) && ['ok', 'no', 'wait'].includes(body.status)) {
+    await db.prepare('UPDATE wishes SET status = ? WHERE n = ?').bind(body.status, body.wish).run();
+    return view(db);
+  }
   const amount = body?.amount;
   if (!Number.isInteger(amount) || amount < 0 || amount > 100) return json({ error: 'amount' }, 400);
   const add = 'UPDATE players SET tickets = tickets + ?1, gifted = gifted + ?1';

@@ -1,5 +1,10 @@
 // 실제 효과음 주소는 여기서 관리한다. 비어 있는 항목은 재생하지 않는다.
-export const SOUND_SOURCES = { ssr: 'sounds/ssr.mp3' };
+export const SOUND_SOURCES = {
+  open: 'sounds/gacha-open.mp3',
+  charge: 'sounds/gacha-charge.mp3',
+  reveal: 'sounds/gacha-reveal.mp3',
+  ssr: 'sounds/gacha-reveal.mp3',
+};
 
 export function createSoundPlayer(sources = SOUND_SOURCES) {
   const KEY = 'memewarrior-sound';
@@ -24,7 +29,7 @@ export function createSoundPlayer(sources = SOUND_SOURCES) {
         if (!AudioContext) return Promise.resolve();
         context = new AudioContext();
         master = context.createGain();
-        master.gain.value = .8;
+        master.gain.value = .6;
         master.connect(context.destination);
       }
       ready = context.resume().catch(() => {});

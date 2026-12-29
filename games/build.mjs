@@ -1,6 +1,6 @@
 // 같은 코드로 만드는 다른 게임. node games/build.mjs gif|song → out/<이름>/에 바로 실행·배포할 수 있는 폴더를 만든다.
 //   확인: PORT=5180 node out/gif/serve.mjs    배포: out/<이름>/에서 npx wrangler pages deploy --branch main
-import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 const key = process.argv[2];
 if (!['gif', 'song'].includes(key)) throw new Error('gif 또는 song');
@@ -8,6 +8,7 @@ const from = `games/${key}`, out = `out/${key}`;
 rmSync(out, { recursive: true, force: true });
 for (const path of ['app.js', 'admin.html', 'admin.css', 'admin.js', 'core.js', 'nickname.js', 'sound.js', 'sounds', 'functions', 'migrations', 'dev-db.js', 'serve.mjs', '_headers', 'package.json', 'build.mjs']) cpSync(path, `${out}/${path}`, { recursive: true });
 for (const path of ['game.js', 'stage.css', 'wrangler.toml']) cpSync(`${from}/${path}`, `${out}/${path}`);
+cpSync(existsSync(`${from}/rates.js`) ? `${from}/rates.js` : 'rates.js', `${out}/rates.js`);
 cpSync(`${from}/memes.json`, `${out}/data/memes.json`);
 
 const { text, css } = JSON.parse(readFileSync(`${from}/page.json`, 'utf8'));

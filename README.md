@@ -10,9 +10,14 @@
 - 카드 목록: `data/memes.json`. 사진은 `video`(유튜브 영상 id)의 썸네일을 유튜브에서 불러온다. `focus`는 얼굴의 가로 위치(%), 세로 영상은 `vertical: true`, `credit`은 업로더 이름이다.
 - 썸네일은 최대 해상도 → 표준 해상도 → 고품질 순서로 재시도한다.
 - SSR 7장은 모두 `animation`에 지정한 GIF 직접 주소를 썸네일로 쓴다. `animationFocus`로 구도를 조정하고 `animationCredit`·`animationSource`로 출처를 표시한다. 움짤을 불러오지 못하면 유튜브 정지 썸네일을 쓴다. 기기의 ‘동작 줄이기’ 설정에서도 움짤은 보여주고 봉투 연출만 생략한다. SR·R·N은 정지 이미지다. 원본 영상 링크는 기존 유튜브 영상으로 유지한다.
-- 확률: `core.js` 맨 위
-- 소리: `sounds/`에 파일을 넣고 `sound.js`의 `SOUND_SOURCES`에 적는다. 지금은 SSR 카드가 나타날 때(`ssr`)만 쓰고, `open`·`charge`·`reveal`은 비어 있다.
+- 확률과 SSR 보장: `rates.js`가 기본값(N 55%·R 30%·SR 12%·SSR 3%, SSR 60회 연속 미획득 시 다음 뽑기 확정)이고, 송워리어는 `games/song/rates.js`의 N 80%·R 18.9%·SR 1%·SSR 0.1%, SSR 1,000회 연속 미획득 시 다음 뽑기 확정을 쓴다. 게임별 빌드가 해당 설정 파일을 서버와 화면에 함께 배포한다.
+- 소리: `sound.js`의 `SOUND_SOURCES`에서 관리한다. `open`은 뽑기 연출 시작, `charge`는 SSR 준비, `reveal`은 일반 카드 공개, `ssr`은 SSR 공개에 맞춰 재생한다. 효과음 3종은 Sound로 만든 오리지널이며, SSR은 준비음과 공통 공개음을 조합한다. 소리 끄기 설정은 브라우저에 저장한다. 닫기·건너뛰기 시 이전 소리를 멈추고, 파일을 못 읽어도 뽑기는 계속된다. 생성 원본과 이어 만들기 파일은 배포하지 않는 `.audio-work/`에 보관한다.
 - 메인의 ‘최근 추가된 이슈’는 `history`의 첫 날짜가 가장 최근인 6장을 자동으로 보여준다.
+- 등급 요청(songWarrior만, `game.js`의 `votes: true`): 카드 창에서 붐업·붐다운으로 요청한다. 한 사람이 한 카드에 하나이고 표는 쌓인다. 매시 정각에 집계해 차이가 `core.js`의 `VOTE_GAP` 이상이면 한 단계 바뀌고 그 카드의 표만 0이 된다. 바뀐 기록은 D1의 `ranks`에 남고 `history`에 이어 붙여 보여준다. `memes.json`은 바뀌지 않는다.
+- 노래 재생(songWarrior): 10연 결과가 나오면 뽑은 카드 중 한 곡을 유튜브 플레이어로 튼다. 시작 위치는 `start`(초)이고 새 노래를 넣은 뒤 `node tools/start.mjs`가 채운다. 유튜브 규정에 따라 영상은 가리지 않고 200px보다 작게 만들지 않는다.
+- 방문자 수(songWarrior): 브라우저마다 하루 한 번 세어 D1의 `visits`에 날짜별로 더한다. Today는 한국 시간 자정에 바뀐다. 누구인지는 적지 않는다.
+- 노래 요청(songWarrior만, `game.js`의 `wishes: true`): 요청하기 화면에서 하루 5곡까지 받고(`core.js`의 `WISHES`) `/admin`에서 상태만 바꾼다. 카드 추가는 따로 한다.
+- 미니홈피 문구·앨범 그림·미니룸(songWarrior): `games/song/game.js`의 `MOODS`·`COVERS`·`ROOMS`. 새로고침할 때마다 바뀐다.
 - 카드 번호: `no`는 한 번 붙으면 티어가 바뀌어도 그대로다. 새 카드는 `tools/cards.mjs add`가 다음 번호를 붙인다.
 - 티어 기록: 카드마다 `history`에 등급이 바뀐 날짜가 쌓이고 카드 창에 보인다. 카드 추가와 등급 변경은 `node tools/cards.mjs`로만 한다. 순서와 기준은 [UPDATE.md](UPDATE.md).
 - 자동 업데이트: GitHub Actions(`.github/workflows/update.yml`)가 매일 0·6·12·18시에 코덱스로 이슈를 찾고, `tools/guard.mjs` 검사와 테스트를 통과하면 커밋·배포한다. 결과는 GitHub의 Actions 탭에서 본다. 지침은 `.github/update-meme.md`. gifWarrior는 매일 14:30, songWarrior는 20:30에 한 번씩 같은 방식으로 카드를 0~3장 더한다(`update-gif.md`, `update-song.md`). 손으로 돌리려면 Actions에서 게임을 골라 실행한다.

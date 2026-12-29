@@ -10,7 +10,7 @@ const argv = process.argv.slice(2), at = argv.indexOf('--game');
 const game = at < 0 ? 'meme' : argv.splice(at, 2)[1];
 const FILE = new URL({ meme: '../data/memes.json', gif: '../games/gif/memes.json', song: '../games/song/memes.json' }[game] ?? fail(`없는 게임: ${game}`), import.meta.url);
 const SAME = game === 'gif' ? ['id', 'gif', 'by'] : ['id', 'video']; // 겹치면 안 되는 항목
-const KEYS = ['no', 'id', 'rank', 'name', 'by', 'birth', 'year', 'peak', 'about', 'video', 'gif', 'tiny', 'credit', 'source', 'focus', 'vertical', 'animation', 'animationFocus', 'animationCredit', 'animationSource', 'slot', 'history'];
+const KEYS = ['no', 'id', 'rank', 'name', 'by', 'birth', 'year', 'peak', 'about', 'video', 'gif', 'tiny', 'credit', 'source', 'focus', 'vertical', 'animation', 'animationFocus', 'animationCredit', 'animationSource', 'slot', 'history', 'start'];
 const { cards } = JSON.parse(readFileSync(FILE, 'utf8'));
 const [command, ...args] = argv;
 const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format();

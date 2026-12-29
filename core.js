@@ -1,9 +1,10 @@
 // 화면과 무관한 순수 함수. 브라우저, 서버 함수, 테스트가 함께 쓴다.
+import { RATES, SSR_PITY } from './rates.js';
+export { RATES };
 export const RANKS = ['N', 'R', 'SR', 'SSR'];
-export const RATES = { N: 55, R: 30, SR: 12, SSR: 3 }; // 합계 100(%)
 
 // 뽑기권: 새 카드가 들어오는 네 시간대마다 충전된다. 선물로 받은 것은 최대치를 넘어도 그대로 둔다.
-export const TICKETS = { join: 30, charge: 10, max: 20, shards: 10, pity: 60 };
+export const TICKETS = { join: 30, charge: 10, max: 20, shards: 10, pity: SSR_PITY };
 const SLOT = 6 * 3600, KST = 9 * 3600;
 export const chargeSlot = (seconds) => Math.floor((seconds + KST) / SLOT); // 한국 시간 0·6·12·18시에 1씩 커진다
 export const nextCharge = (seconds) => ((chargeSlot(seconds) + 1) % 4) * 6; // 다음 충전 시각(시)
@@ -32,14 +33,47 @@ export function recentCards(cards, count = 6) {
   return cards.toSorted((a, b) => b.history[0].date.localeCompare(a.history[0].date) || b.no - a.no).slice(0, count);
 }
 
-// 등급이 바뀐 기록을 '2026년 12월 SSR' 꼴로 만든다. 같은 달에 여러 번 바뀌었으면 날짜까지 적는다.
+// 등급이 바뀐 기록을 '2026년 12월 SSR' 꼴로 만든다. 같은 달에 여러 번 바뀌었으면 날짜와 시각까지 적는다.
 export function tierHistory({ history }) {
-  return history.map(({ date, rank }) => {
+  return history.map(({ date, time, rank, up, down }) => {
     const [year, month, day] = date.split('-').map(Number);
     const crowded = history.filter((h) => h.date.startsWith(date.slice(0, 7))).length > 1;
-    return { rank, when: `${year}년 ${month}월${crowded ? ` ${day}일` : ''}` };
+    return { rank, when: `${year}년 ${month}월${crowded ? ` ${day}일${time ? ` ${time}` : ''}` : ''}`, ...(up !== undefined && { up, down }) };
   });
 }
+
+// 붐업·붐다운: 표는 쌓아 두고 매시 정각에 확인해, 차이가 이 수 이상인 카드만 한 단계 바꾼다
+export const VOTE_GAP = 3;
+export const dayOf = (seconds) => Math.floor((seconds + KST) / 86400); // 한국 날짜 번호
+export const hourOf = (seconds) => Math.floor((seconds + KST) / 3600); // 한국 시간으로 센 시각 번호
+export const hourStart = (hour) => ({ date: new Date(hour * 3600000).toISOString().slice(0, 10), time: `${hour % 24}시` });
+
+// 요청으로 바뀐 등급을 카드의 history에 이어 붙인다. 가장 나중 기록이 지금 등급이다
+export function withChanges(cards, changes) {
+  return cards.map((card) => {
+    const mine = changes.filter((c) => c.card === card.id).map(({ card: _, ...change }) => change);
+    if (!mine.length) return card;
+    const history = [...card.history, ...mine].sort((a, b) => a.date.localeCompare(b.date));
+    return { ...card, history, rank: history.at(-1).rank };
+  });
+}
+
+// 모인 표로 바뀔 등급. 어느 등급이 비면 뽑을 카드가 없으므로 마지막 한 장은 옮기지 않는다
+export function tally(cards, votes) {
+  const left = Object.fromEntries(RANKS.map((rank) => [rank, cards.filter((c) => c.rank === rank).length]));
+  return votes.flatMap((vote) => {
+    const from = cards.find((c) => c.id === vote.card)?.rank, gap = vote.up - vote.down;
+    const rank = Math.abs(gap) >= VOTE_GAP && from ? RANKS[RANKS.indexOf(from) + Math.sign(gap)] : null;
+    if (!rank || left[from] === 1) return [];
+    left[from]--;
+    left[rank]++;
+    return [{ ...vote, rank }];
+  });
+}
+
+// 띄어쓰기, 기호, 대소문자가 달라도 같은 제목으로 본다
+export const plain = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+export const WISHES = 5; // 노래 추가 요청은 하루에 이만큼
 
 // '를/을'을 붙인다. 한글로 끝나지 않으면 둘 다 적는다.
 export function withObject(word) {
