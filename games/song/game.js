@@ -90,7 +90,7 @@ const MOODS = {
 
 export const GAME = {
   moods: MOODS,
-  title: 'songWarrior',
+  title: 'SolSolSong 솔솔노래',
   expandRecent: true,
   joinNote: '♫ 10곡을 뽑으면 노래가 재생될 수 있어요. 조용한 곳이라면 소리를 확인해 주세요.',
   song: (card) => ({ video: card.video, start: card.start }), // 10연 결과에서 틀 노래
@@ -99,7 +99,7 @@ export const GAME = {
   stage: {
     message: '그 시절의 한 곡을 꺼내는 중…', special: '나만 간직하고 싶은 명곡이에요!', time: [2300, 3600],
     object: TAPE, // 메인의 붐박스 대신 뽑혀 나온 카세트를 보여 준다
-    extra: `<div class="mix-head"><span>MY MUSIC ROOM / SONGWARRIOR</span><b>STEREO</b></div>
+    extra: `<div class="mix-head"><span>MY MUSIC ROOM / SOLSOLSONG</span><b>STEREO</b></div>
       <div class="rack">${SPINES.map((color, i) => `<i style="--c:${color}"${i === 4 ? ' class="pick"' : ''}></i>`).join('')}</div>
       <div class="mix-meter">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${(i * 7) % 18}"></i>`).join('')}</div>
       <div class="mix-phases"><span>01 SELECT</span><span>02 LOADING</span><span>03 READY</span></div>`,

@@ -625,3 +625,6 @@ footer p { margin: 0; word-break: keep-all; }
 @media (min-width: 860px) and (max-width: 1260px) {
   dialog:has(.single):has(.song-player) { width: 100vw; padding-left: 416px; }
 }
+
+.brand-word em { margin-left: 4px; color: #4d929c; font: 700 .62em/1 "Noto Sans KR", sans-serif; letter-spacing: -.5px; white-space: nowrap; }
+.slots .card .first strong { color: #4a4037; font-weight: 700; }

@@ -12,15 +12,15 @@ test('송워리어는 별도 확률로 뽑고 기본 게임 확률과 SSR 보장
     cpSync(new URL('../core.js', import.meta.url), join(folder, 'core.mjs'));
     cpSync(new URL('../games/song/rates.js', import.meta.url), join(folder, 'rates.js'));
     const song = await import(pathToFileURL(join(folder, 'core.mjs')));
-    assert.deepEqual(song.RATES, { N: 80, R: 18.9, SR: 1, SSR: 0.1 });
+    assert.deepEqual(song.RATES, { N: 79.6, R: 18.9, SR: 1, SSR: 0.5 });
     assert.equal(Object.values(song.RATES).reduce((sum, rate) => sum + rate, 0), 100);
     assert.deepEqual(RATES, { N: 55, R: 30, SR: 12, SSR: 3 });
     const cards = song.RANKS.map((rank) => ({ rank, id: rank }));
-    for (const [roll, rank] of [[0, 'N'], [.79999, 'N'], [.8, 'R'], [.98899, 'R'], [.989, 'SR'], [.99899, 'SR'], [.999, 'SSR'], [.99999, 'SSR']]) {
+    for (const [roll, rank] of [[0, 'N'], [.79599, 'N'], [.79601, 'R'], [.98499, 'R'], [.98501, 'SR'], [.99499, 'SR'], [.99501, 'SSR'], [.99999, 'SSR']]) {
       assert.equal(song.draw(cards, () => roll).rank, rank, String(roll));
     }
     assert.equal(song.draw(cards, () => 0, 'SSR').rank, 'SSR');
-    assert.equal(song.TICKETS.pity, 1000);
+    assert.equal(song.TICKETS.pity, 200);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

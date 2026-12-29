@@ -173,6 +173,8 @@ const shareOf = ({ owners }) => {
   const percent = owners / Math.max(1, state.players) * 100;
   return percent > 0 && percent < 1 ? '1% 미만' : `${Math.min(100, Math.round(percent))}%`;
 };
+// 콜렉션 카드의 보유자 줄. 앨범 게임은 닉네임을 굵게, 보유 비율을 아랫줄에 쓴다
+const ownerLines = (record) => (GAME.votes ? ['최초 ', el('strong', '', record.first), el('br'), `${shareOf(record)} 보유 중`] : [ownersOf(record)]);
 const tagOf = ({ isNew, isFirst }) => (isFirst ? '최초 보유' : isNew ? '새 카드' : '중복');
 
 async function share(card, button) {
@@ -581,7 +583,9 @@ function dexNode(card) {
     return node;
   }
   const node = cardNode(card, { as: 'button', tag: count > 1 ? `${count}장` : count ? '' : '미보유', lazy: true });
-  node.lastChild.append(el('span', 'first', ownersOf(record)));
+  const first = el('span', 'first');
+  first.append(...ownerLines(record));
+  node.lastChild.append(first);
   node.onclick = () => showOne(card, { caption: GAME.votes ? (count ? '' : '아직 내 카드가 아니에요.') : `${count ? '' : '아직 내 카드가 아니에요 · '}${ownersOf(recordOf(card))} ·`, reveal: false, mine: Boolean(count) });
   if (!count) node.classList.add('missing');
   return node;
@@ -675,7 +679,7 @@ function render() {
   // 바뀐 것이 있을 때만 다시 그려 읽던 위치와 초점을 지킨다
   const key = JSON.stringify([mergedRanks, state.owned, state.cards.map((c) => [c.id, c.first]), dexRank.value, $('dex-have').value, $('dex-sort').value, $('dex-search').value]);
   if (key === drawnDex) {
-    shownDex.forEach((card, i) => { const line = $('dex').children[i].querySelector('.first'); if (line) line.textContent = ownersOf(recordOf(card)); });
+    shownDex.forEach((card, i) => { const line = $('dex').children[i].querySelector('.first'); if (line) line.replaceChildren(...ownerLines(recordOf(card))); });
     return;
   }
   drawnDex = key;
