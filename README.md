@@ -9,7 +9,7 @@
 - 테스트: `npm test`
 - 카드 목록: `data/memes.json`. 사진은 `video`(유튜브 영상 id)의 썸네일을 유튜브에서 불러온다. `focus`는 얼굴의 가로 위치(%), 세로 영상은 `vertical: true`, `credit`은 업로더 이름이다.
 - 썸네일은 최대 해상도 → 표준 해상도 → 고품질 순서로 재시도한다.
-- SSR 7장은 모두 `animation`에 지정한 GIF 직접 주소를 썸네일로 쓴다. `animationFocus`로 구도를 조정하고 `animationCredit`·`animationSource`로 출처를 표시한다. 움짤 로딩 실패 또는 기기의 ‘동작 줄이기’ 설정 시 기존 유튜브 정지 썸네일을 쓴다. SR·R·N은 정지 이미지다. 원본 영상 링크는 기존 유튜브 영상으로 유지한다.
+- SSR 7장은 모두 `animation`에 지정한 GIF 직접 주소를 썸네일로 쓴다. `animationFocus`로 구도를 조정하고 `animationCredit`·`animationSource`로 출처를 표시한다. 움짤을 불러오지 못하면 유튜브 정지 썸네일을 쓴다. 기기의 ‘동작 줄이기’ 설정에서도 움짤은 보여주고 봉투 연출만 생략한다. SR·R·N은 정지 이미지다. 원본 영상 링크는 기존 유튜브 영상으로 유지한다.
 - 확률: `core.js` 맨 위
 - 소리: `sounds/`에 파일을 넣고 `sound.js`의 `SOUND_SOURCES`에 적는다. 지금은 SSR 카드가 나타날 때(`ssr`)만 쓰고, `open`·`charge`·`reveal`은 비어 있다.
 - 닉네임: 로그인 없이 브라우저에 저장한 비밀 값으로 구분하므로 다른 기기로 옮길 수 없다. 최초 보유자와 SSR 알림은 모두에게 보인다.

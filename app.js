@@ -1,4 +1,4 @@
-import { RANKS, RATES, cleanNick, withObject } from './core.js';
+import { cleanNick, withObject } from './core.js';
 import { createSoundPlayer } from './sound.js';
 
 const KEY = 'memewarrior-player'; // 이 브라우저가 누구인지 증명하는 비밀 값
@@ -71,7 +71,7 @@ function cardNode(card, { tag = '', as = 'div', lazy = false } = {}) {
   const pic = el('span', 'pic');
   const photo = el('img', card.vertical ? 'vertical' : '');
   const sizes = ['maxresdefault', 'sddefault', 'hqdefault'];
-  const animate = card.rank === 'SSR' && card.animation && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const animate = card.rank === 'SSR' && card.animation; // 움짤은 카드 내용이라 ‘동작 줄이기’에서도 보여준다
   const sources = [...(animate ? [card.animation] : []), ...sizes.map((size) => `https://i.ytimg.com/vi/${card.video}/${size}.jpg`)];
   let size = 0;
   const loadPhoto = () => {
@@ -318,7 +318,6 @@ async function start() {
     $('error').textContent = '카드 목록을 불러오지 못했어요. 새로고침해 주세요.';
     return;
   }
-  $('odds').textContent = `확률 ${RANKS.map((r) => `${r} ${RATES[r]}%`).join(', ')}`;
   $('envelope').onclick = $('pull').onclick = doPull;
   try { player = localStorage.getItem(KEY); } catch { /* 저장소가 막혀 있으면 매번 새로 정한다 */ }
   try { apply(await call()); }

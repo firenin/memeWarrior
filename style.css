@@ -30,7 +30,6 @@ main { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 16px 16
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .actions .primary { background: var(--ink); color: #fff; }
 .actions .primary:hover:not(:disabled) { background: #2c4a3c; }
-.odds { font-size: 14px; text-wrap: balance; }
 #error:empty { display: none; }
 
 
