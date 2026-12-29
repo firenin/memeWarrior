@@ -713,11 +713,13 @@ function visited() { try { return localStorage.getItem(VISITED); } catch { retur
 // 미니홈피 문구(있는 게임만). 새로고침할 때마다 바꾸고, 바로 앞에 나온 것은 피한다
 function renderMoods() {
   if (!GAME.moods) return;
-  const { covers, rooms, flow, diary, sign } = GAME.moods, KEPT = 'memewarrior-moods';
+  const { titles, covers, rooms, flow, diary, sign } = GAME.moods, KEPT = 'memewarrior-moods';
   let last = [];
   try { last = JSON.parse(localStorage.getItem(KEPT)) ?? []; } catch { /* 못 읽으면 아무거나 고른다 */ }
   const pick = (count, before) => { const at = Math.floor(Math.random() * count); return at === before ? (at + 1) % count : at; };
-  const next = [pick(diary.length, last[0]), pick(sign.length, last[1]), pick(covers.length, last[2]), pick(rooms.length, last[3])];
+  const next = [pick(diary.length, last[0]), pick(sign.length, last[1]), pick(covers.length, last[2]), pick(rooms.length, last[3]), pick(titles.length, last[4])];
+  const heading = document.querySelector('.intro h1, .intro h2');
+  if (heading) heading.textContent = titles[next[4]];
   try { localStorage.setItem(KEPT, JSON.stringify(next)); } catch { /* 저장소가 막혀 있어도 고른 문구는 보인다 */ }
   const cover = covers[next[2]], frame = document.querySelector('.profile-art');
   if (frame) {
