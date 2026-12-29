@@ -19,6 +19,7 @@
 - 코덱스 로그인이 풀려 실패하면: `CODEX_HOME`을 `~/.codex-memewarrior`로 두고 `codex -c cli_auth_credentials_store=file login`을 다시 한 뒤 `gh secret set CODEX_AUTH_JSON < ~/.codex-memewarrior/auth.json`. 이 로그인은 서버 전용이라 다른 곳에서 쓰지 않는다. 저장소를 공개로 바꾸지 않는다.
 - 카드가 자동으로 추가되므로 작업 전에는 항상 `git pull`을 한다.
 - 관리자: `node tools/admin.mjs status`로 유저와 뽑기 수를 보고, `reset records --yes`(기록만) 또는 `reset all --yes`(닉네임까지)로 서버를 초기화한다. 지우기 전에 `backups/`에 백업한다.
+- 현재 접속자: 화면이 8초마다 서버에 물을 때 `players.seen`을 남기고, 90초 안에 소식이 있으면 접속 중으로 보여준다.
 - 닉네임 규칙과 금지어: `nickname.js`
 - 닉네임: 로그인 없이 브라우저에 저장한 비밀 값으로 구분하므로 다른 기기로 옮길 수 없다. 최초 보유자와 SSR 알림은 모두에게 보인다.
 - SSR을 뽑으면 약 2초간 금빛 봉투·빛줄기·별빛 연출 후 움짤 카드와 ‘SSR 획득!’을 표시한다. ‘바로 확인’으로 건너뛸 수 있고, 동작 줄이기 설정에서는 결과를 즉시 표시한다. 카드는 연출 전에 저장되며 콜렉션에서 다시 볼 때는 연출을 반복하지 않는다.

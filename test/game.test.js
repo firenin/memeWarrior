@@ -52,3 +52,22 @@ test('등록하지 않은 사람은 뽑을 수 없고 비밀 값은 남에게 �
   await post(env, { id: a.id });
   assert.ok(!JSON.stringify(await get(env)).includes(a.id));
 });
+
+test('접속자는 최근에 들어온 순서로 보이고 나가면 빠진다', async () => {
+  const env = { DB: openDb() }, realNow = Date.now;
+  let now = 1_800_000_000_000;
+  Date.now = () => now;
+  try {
+    const a = await join(env, 'a');
+    now += 5000;
+    const b = await join(env, 'b');
+    assert.deepEqual(b.online, ['b', 'a']);
+    now += 40000;
+    assert.deepEqual((await get(env, a.id)).online, ['b', 'a']); // 계속 있던 사람은 순서가 그대로다
+    now += 70000;
+    assert.deepEqual((await get(env, a.id)).online, ['a']); // b는 110초 동안 소식이 없다
+    now += 1000;
+    assert.deepEqual((await get(env, b.id)).online, ['b', 'a']); // 다시 들어오면 맨 위
+    assert.deepEqual((await get(env)).online, ['b', 'a']); // 구경만 하는 사람은 세지 않는다
+  } finally { Date.now = realNow; }
+});

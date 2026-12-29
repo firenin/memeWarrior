@@ -41,6 +41,11 @@
   </div>
   <p id="me"></p>
   <p id="error" role="alert"></p>
+  <section class="online" id="online" aria-labelledby="online-title" hidden>
+    <h2 id="online-title">현재 접속자 <span id="online-count"></span></h2>
+    <ul id="online-list" tabindex="0" aria-labelledby="online-title"></ul>
+    <p>전체 회원 <b id="players"></b>명</p>
+  </section>
   </div>
   <section class="recent" id="recent" aria-labelledby="recent-title" hidden>
     <div class="recent-title">
@@ -77,7 +82,7 @@
   <div id="dex" class="slots"></div>
 </main>
 
-<footer>인터넷 유행을 다룬 비공식 팬 게임이며, 카드에 나오는 인물이나 브랜드와 제휴하지 않았습니다. 닉네임과 뽑은 카드는 서버에 저장되고, 닉네임은 최초 보유자 표시와 SSR 알림에 공개됩니다.<br>문의: <a href="mailto:memeWarriorGame@gmail.com">memeWarriorGame@gmail.com</a></footer>
+<footer>인터넷 유행을 다룬 비공식 팬 게임이며, 카드에 나오는 인물이나 브랜드와 제휴하지 않았습니다. 닉네임과 뽑은 카드는 서버에 저장되고, 닉네임은 최초 보유자 표시, SSR 알림, 접속자 목록에 공개됩니다.<br>문의: <a href="mailto:memeWarriorGame@gmail.com">memeWarriorGame@gmail.com</a></footer>
 
 <dialog id="dialog" aria-label="카드">
   <div id="dialog-body"></div>

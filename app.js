@@ -7,7 +7,7 @@ const POLL_MS = 8000;
 const OFFLINE = '서버에 연결하지 못했어요. 잠시 뒤 자동으로 다시 시도해요.';
 const $ = (id) => document.getElementById(id);
 let cards = [], player = null, busy = false, turn = 0, lastFeed = null;
-let state = { nick: null, owned: {}, cards: [], players: 0, feed: [] };
+let state = { nick: null, owned: {}, cards: [], players: 0, feed: [], online: [] };
 let cancelReveal = null, revealing = false;
 const sounds = createSoundPlayer();
 
@@ -357,9 +357,26 @@ function renderDex() {
   if (scrollY > top) scrollTo(0, top);
 }
 
+// 옛날 카페의 접속자 상자처럼, 방금 들어온 사람이 맨 위에 온다
+let drawnOnline = '';
+function renderOnline() {
+  const key = JSON.stringify([state.online, state.players, state.nick]);
+  if (!state.online || key === drawnOnline) return;
+  drawnOnline = key;
+  $('online-count').textContent = `(${state.online.length})`;
+  $('players').textContent = state.players.toLocaleString();
+  $('online-list').replaceChildren(...(state.online.length ? state.online.map((nick) => {
+    const item = el('li', nick === state.nick ? 'me' : '', nick);
+    if (nick === state.nick) item.append(el('span', '', '(나)'));
+    return item;
+  }) : [el('li', 'none', '접속 중인 회원이 없어요')]));
+  $('online').hidden = false;
+}
+
 let drawnDex = '', shownDex = [];
 function render() {
   $('progress').textContent = `${cards.filter((c) => state.owned[c.id]).length}/${cards.length}`;
+  renderOnline();
   $('me').textContent = state.nick ? `${state.nick} 님의 콜렉션에 담겨요` : '';
   // 바뀐 것이 있을 때만 다시 그려 읽던 위치와 초점을 지킨다
   const key = JSON.stringify([state.owned, state.cards.map((c) => [c.id, c.first]), dexRank.value, $('dex-have').value, $('dex-sort').value, $('dex-search').value]);

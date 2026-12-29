@@ -32,6 +32,16 @@ main { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 16px 16
 .actions .primary { background: var(--ink); color: #fff; }
 .actions .primary:hover:not(:disabled) { background: #2c4a3c; }
 #error:empty, #me:empty { display: none; }
+.online { width: min(230px, 74vw); text-align: left; background: #fff; border: 1px solid #8a9a92; font: 12px/1.5 Dotum, "돋움", Gulim, "Apple SD Gothic Neo", sans-serif; }
+.online h2 { margin: 0; padding: 6px 9px; font: inherit; font-weight: 700; background: #e6efe9; border-bottom: 1px solid #8a9a92; }
+.online h2 span { color: #c8321d; }
+.online ul { list-style: none; margin: 0; padding: 5px 9px; max-height: 98px; overflow-y: auto; }
+.online li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+.online li::before { content: ""; flex: none; width: 7px; height: 7px; background: #36b24a; border: 1px solid #1d6b2b; }
+.online li.none::before { background: #ccc; border-color: #888; }
+.online li.me { font-weight: 700; }
+.online li span { color: #5b6b63; font-weight: 400; }
+.online p { margin: 0; padding: 5px 9px; border-top: 1px dotted #8a9a92; }
 .recent { min-width: 0; }
 .recent h2 { font-size: 24px; margin: 0; }
 .recent .recent-title p { margin: 2px 0 10px; font-size: 14px; }
@@ -156,7 +166,7 @@ footer { padding: 18px 16px 24px; text-align: center; font-size: 13px; }
 footer a { color: inherit; display: inline-block; padding: 8px 4px; }
 
 @media (min-width: 1100px) {
-  #view-gacha { max-width: 1320px; grid-template-columns: 270px minmax(0, 1fr) 270px; grid-template-rows: auto auto; gap: 10px 24px; }
+  #view-gacha { max-width: 1320px; grid-template-columns: 270px minmax(0, 1fr) 270px; grid-template-rows: auto 1fr; gap: 10px 24px; }
   #view-gacha .pull-box { grid-area: 1 / 2 / 3 / 3; align-self: center; }
   .intro h2 { font-size: clamp(60px, 5.7vw, 84px); }
   .recent, .recent-lists { display: contents; }
