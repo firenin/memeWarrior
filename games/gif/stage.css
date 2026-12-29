@@ -1,6 +1,5 @@
 /* gifWarrior: 필름 카운트다운 뒤에 슬레이트를 친다 */
 .envelope svg { overflow: visible; }
-.envelope svg { overflow: visible; }
 .envelope:hover .clap { transform: rotate(-22deg); }
 .clap { transform-origin: 14px 66px; transition: transform .15s; }
 .stage-object { animation: slate var(--time) ease-out both; }
