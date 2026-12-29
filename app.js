@@ -1,4 +1,5 @@
-import { cleanNick, withObject } from './core.js';
+import { RANKS, tierHistory, versionOf, withObject } from './core.js';
+import { checkNick } from './nickname.js';
 import { createSoundPlayer } from './sound.js';
 
 const KEY = 'memewarrior-player'; // 이 브라우저가 누구인지 증명하는 비밀 값
@@ -39,12 +40,27 @@ function apply(next) {
   }
 }
 
+// 카드가 추가되거나 등급이 바뀌었으면 새로 불러온다. 카드 창을 보는 중이면 닫은 뒤에 한다.
+function refreshCards(version) {
+  if (!version || version === versionOf(cards) || $('dialog').open) return false;
+  try {
+    // 배포가 퍼지는 동안 옛 파일을 또 받을 수 있어 같은 버전으로는 1분에 한 번만 시도한다
+    const [last, at] = (sessionStorage.getItem('memewarrior-reload') ?? '').split(' ');
+    if (last === version && Date.now() - at < 60000) return false;
+    sessionStorage.setItem('memewarrior-reload', `${version} ${Date.now()}`);
+  } catch { return false; }
+  location.reload();
+  return true;
+}
+
 async function poll() {
   if (document.hidden || busy) return;
   const started = turn;
   try {
     const next = await call();
-    if (started === turn) apply(next); // 그사이 뽑았다면 옛 상태이므로 버린다
+    if (started !== turn) return; // 그사이 뽑았다면 옛 상태이므로 버린다
+    if (refreshCards(next.version)) return;
+    apply(next);
   } catch (error) { console.warn('새 소식을 불러오지 못했어요', error); }
 }
 
@@ -141,6 +157,22 @@ async function share(card, button) {
   }
 }
 
+// 가장 최근 등급이 오르거나 내렸는지, 그동안 어떤 등급이었는지
+function tierNode(card) {
+  const list = el('ol', 'tiers');
+  list.setAttribute('aria-label', '티어 기록');
+  list.append(...tierHistory(card).map(({ rank, when }, i) => {
+    const before = card.history[i - 1]?.rank;
+    const item = el('li', '', when);
+    item.append(el('b', rank, rank));
+    if (before) item.append(el('span', '', RANKS.indexOf(rank) > RANKS.indexOf(before) ? '상승' : '하락'));
+    return item;
+  }));
+  const box = el('div', 'tier-box');
+  box.append(el('p', '', '티어 기록'), list);
+  return box;
+}
+
 function showOne(card, { tag = '', caption = '', before = [], reveal = true, ssr = false, cardView = null, sound = false } = {}) {
   const box = el('div', reveal ? 'single reveal' : 'single');
   box.append(cardView ?? cardNode(card, { tag }));
@@ -154,7 +186,7 @@ function showOne(card, { tag = '', caption = '', before = [], reveal = true, ssr
   }
   const title = el('p', 'ssr-title', 'SSR 획득!');
   title.setAttribute('role', 'status');
-  openDialog([...(ssr ? [title] : []), box, source], [
+  openDialog([...(ssr ? [title] : []), box, tierNode(card), source], [
     ...before,
     ['원본 영상', () => window.open(`https://www.youtube.com/watch?v=${card.video}`, '_blank', 'noopener')],
     ['공유하기', (button) => share(card, button)],
@@ -211,6 +243,11 @@ function showSSR(card, options) {
   cancelReveal = () => { active = false; clearTimeout(timer); };
 }
 
+const NICK_ERRORS = {
+  format: '띄어쓰기와 특수문자 없이 한글, 영문, 숫자로 1~10자를 써 주세요.',
+  blocked: '쓸 수 없는 말이 들어 있어요. 다른 닉네임을 골라 주세요.',
+  taken: '이미 누가 쓰고 있어요. 다른 닉네임을 골라 주세요.',
+};
 function askNick(message = '') {
   const input = el('input');
   input.maxLength = 10;
@@ -224,8 +261,8 @@ function askNick(message = '') {
   const submit = async (event) => {
     event?.preventDefault();
     if (busy) return;
-    const nick = cleanNick(input.value);
-    if (!nick) { error.textContent = '한글, 영문, 숫자, 밑줄(_)로 1~10자를 써 주세요.'; return input.focus(); }
+    const { nick, error: wrong } = checkNick(input.value);
+    if (wrong) { error.textContent = NICK_ERRORS[wrong]; return input.focus(); }
     busy = true;
     turn++;
     player = null;
@@ -236,7 +273,7 @@ function askNick(message = '') {
       apply(next);
       $('dialog').close();
     } catch (failure) {
-      error.textContent = failure.status === 409 ? '이미 누가 쓰고 있어요. 다른 닉네임을 골라 주세요.' : '등록하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+      error.textContent = NICK_ERRORS[failure.message] ?? '등록하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
       input.focus();
     } finally { busy = false; }
   };
@@ -278,6 +315,7 @@ function dexNode(card) {
     return node;
   }
   const node = cardNode(card, { as: count ? 'button' : 'div', tag: count > 1 ? `${count}장` : count ? '' : '미보유', lazy: true });
+  if (card.history.length > 1) node.lastChild.append(el('span', 'tier-line', `티어 ${tierHistory(card).map(({ rank, when }) => `${when} ${rank}`).join(' → ')}`));
   node.lastChild.append(el('span', 'first', ownersOf(record)));
   if (count) node.onclick = () => showOne(card, { caption: `${ownersOf(recordOf(card))} ·`, reveal: false });
   else node.classList.add('missing');

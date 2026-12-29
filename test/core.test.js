@@ -12,9 +12,15 @@ test('카드 데이터가 빠짐없이 채워져 있다', () => {
   for (const c of cards) {
     assert.ok(c.name && c.about && c.credit && core.RANKS.includes(c.rank), c.id);
     assert.match(c.peak, /^\d{4}-\d{2}$/);
+    assert.equal(c.history.at(-1).rank, c.rank, `${c.id}: 지금 등급은 마지막 기록과 같아야 한다`);
+    c.history.forEach((h, i) => {
+      assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(h.date) && core.RANKS.includes(h.rank), c.id);
+      if (i) assert.ok(h.date > c.history[i - 1].date && h.rank !== c.history[i - 1].rank, `${c.id}: 기록 순서`);
+    });
     assert.match(c.video, /^[\w-]{11}$/);
     assert.ok(c.vertical || (c.focus >= 0 && c.focus <= 100), c.id);
-    if (c.animation) assert.ok(c.rank === 'SSR' && /^https:\/\/media1\.tenor\.com\/.+\.gif$/.test(c.animation) && c.animationCredit && c.animationSource, c.id);
+    if (c.rank === 'SSR') assert.ok(c.animation, `${c.id}: SSR은 움짤이 필요하다`);
+    if (c.animation) assert.ok(/^https:\/\/media1\.tenor\.com\/.+\.gif$/.test(c.animation) && c.animationCredit && c.animationSource, c.id);
   }
 });
 
@@ -33,7 +39,13 @@ test('실제 뽑기 분포가 표시 확률과 맞다', () => {
   for (const r of core.RANKS) assert.ok(Math.abs(seen[r] / 1000 - core.RATES[r]) < 0.6, `${r} ${seen[r]}`);
 });
 
-test('닉네임과 조사', () => {
-  assert.deepEqual([' 홍길동 ', 'a', 'ㅋㅋ_1'].map(core.cleanNick), ['홍길동', 'a', 'ㅋㅋ_1']);
+test('조사', () => {
   assert.deepEqual(['산타 카리나', '거제시장', 'BAD'].map(core.withObject), ['산타 카리나를', '거제시장을', 'BAD을(를)']);
+});
+
+test('티어 기록과 목록 버전', () => {
+  const history = [{ date: '2026-12-29', rank: 'SSR' }, { date: '2027-01-05', rank: 'SR' }, { date: '2027-02-01', rank: 'SSR' }];
+  assert.deepEqual(core.tierHistory({ history }).map((h) => `${h.when} ${h.rank}`), ['2026년 12월 SSR', '2027년 1월 SR', '2027년 2월 SSR']);
+  assert.equal(core.tierHistory({ history: [...history, { date: '2027-02-20', rank: 'R' }] })[2].when, '2027년 2월 1일');
+  assert.notEqual(core.versionOf([{ id: 'a', rank: 'N' }]), core.versionOf([{ id: 'a', rank: 'R' }]));
 });

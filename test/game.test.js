@@ -21,7 +21,7 @@ test('닉네임은 겹칠 수 없고 잘못된 닉네임은 거절한다', async
   const env = { DB: openDb() };
   assert.equal((await join(env, ' a ')).nick, 'a');
   assert.equal((await join(env, 'A')).status, 409);
-  for (const nick of ['', '열한글자가넘는닉네임이다', '<b>', 'a b', 3, null]) assert.equal((await join(env, nick)).status, 400, String(nick));
+  for (const nick of ['', '열한글자가넘는닉네임이다', '<b>', 'a b', 'a_b', '별★', '😀', '시발', 's3x', 3, null]) assert.equal((await join(env, nick)).status, 400, String(nick));
   assert.equal((await post(env, { body: '{' })).status, 400);
   assert.equal((await post(env, { body: '{"nick":"b"}', origin: 'http://evil.test' })).status, 403);
   assert.equal((await get(env)).players, 1);

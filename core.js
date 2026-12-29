@@ -10,10 +10,20 @@ export function draw(cards, rng = Math.random) {
   return pool[Math.floor(rng() * pool.length)];
 }
 
-// 쓸 수 있는 닉네임이면 다듬은 값, 아니면 null
-export function cleanNick(value) {
-  const nick = typeof value === 'string' ? value.normalize('NFC').trim() : '';
-  return /^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9_]{1,10}$/.test(nick) ? nick : null;
+// 카드나 등급이 바뀌면 달라지는 값. 열어 둔 화면이 옛 목록인지 알아볼 때 쓴다.
+export function versionOf(cards) {
+  let hash = 0;
+  for (const char of cards.map((c) => `${c.id}:${c.rank}`).join()) hash = (Math.imul(hash, 31) + char.codePointAt()) | 0;
+  return `${cards.length}.${hash >>> 0}`;
+}
+
+// 등급이 바뀐 기록을 '2026년 12월 SSR' 꼴로 만든다. 같은 달에 여러 번 바뀌었으면 날짜까지 적는다.
+export function tierHistory({ history }) {
+  return history.map(({ date, rank }) => {
+    const [year, month, day] = date.split('-').map(Number);
+    const crowded = history.filter((h) => h.date.startsWith(date.slice(0, 7))).length > 1;
+    return { rank, when: `${year}년 ${month}월${crowded ? ` ${day}일` : ''}` };
+  });
 }
 
 // '를/을'을 붙인다. 한글로 끝나지 않으면 둘 다 적는다.

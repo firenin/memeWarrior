@@ -1,7 +1,9 @@
 // 닉네임 등록, 뽑기, 모두의 콜렉션. 최초 기록을 속일 수 없도록 뽑기는 서버에서 한다.
 import data from '../../data/memes.json' with { type: 'json' };
-import { cleanNick, draw } from '../../core.js';
+import { draw, versionOf } from '../../core.js';
+import { checkNick } from '../../nickname.js';
 
+const version = versionOf(data.cards);
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
 const stateQueries = (db, id) => [
@@ -13,7 +15,7 @@ const stateQueries = (db, id) => [
 ];
 function toState(out) {
   const [me, owned, cards, count, feed] = out.slice(-5).map((r) => r.results);
-  return { nick: me[0]?.nick ?? null, owned: Object.fromEntries(owned.map((r) => [r.card, r.count])), cards, players: count[0].players, feed: feed.reverse() };
+  return { version, nick: me[0]?.nick ?? null, owned: Object.fromEntries(owned.map((r) => [r.card, r.count])), cards, players: count[0].players, feed: feed.reverse() };
 }
 
 export async function onRequestGet({ request, env }) {
@@ -27,9 +29,10 @@ export async function onRequestPost({ request, env }) {
 }
 
 async function join(db, text) {
-  let nick = null;
-  try { if (text.length < 200) nick = cleanNick(JSON.parse(text)?.nick); } catch { /* 아래에서 400 */ }
-  if (!nick) return json({ error: 'bad nick' }, 400);
+  let value = null;
+  try { if (text.length < 200) value = JSON.parse(text)?.nick; } catch { /* 형식 오류로 처리된다 */ }
+  const { nick, error } = checkNick(value);
+  if (error) return json({ error }, 400);
   const id = crypto.randomUUID();
   const { meta } = await db.prepare('INSERT OR IGNORE INTO players (id, nick) VALUES (?, ?)').bind(id, nick).run();
   if (!meta.changes) return json({ error: 'taken' }, 409);

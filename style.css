@@ -78,6 +78,15 @@ dialog::backdrop { background: rgb(12 30 22 / .96); }
 @keyframes pop { from { opacity: 0; transform: translateY(40px) rotate(-5deg) scale(.8); } }
 .caption { color: #fff; text-align: center; margin: 14px auto 0; max-width: 34em; }
 .caption a { color: inherit; }
+.card .tier-line { display: block; margin-top: 6px; }
+.tier-box { width: min(440px, 86vw, 56dvh); margin: 14px auto 0; color: #fff; }
+.tier-box p { margin: 0 0 6px; font-weight: 700; }
+.tiers { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.tiers li { display: flex; align-items: center; gap: 6px; }
+.tiers b { padding: 1px 7px; border-radius: 5px; color: var(--ink); background: #fff; }
+.tiers b.R { background: var(--sky); }
+.tiers b.SR { background: var(--violet); }
+.tiers b.SSR { background: var(--yellow); }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
 
 .nick { width: min(440px, 100%); margin: 0 auto; padding: 24px; background: #fff; border-radius: 12px; display: grid; gap: 12px; }
