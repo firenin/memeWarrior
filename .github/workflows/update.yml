@@ -2,7 +2,7 @@ name: 카드 업데이트
 on:
   schedule:
     - cron: '0 3,9,15,21 * * *' # memeWarrior: 한국 시간 12시, 18시, 0시, 6시
-    - cron: '30 5 * * *' # gifWarrior: 한국 시간 14시 30분
+    # gifWarrior는 보류. 다시 켜려면 - cron: '30 5 * * *' (한국 시간 14시 30분)를 넣는다
     # songWarrior는 보류. 다시 켜려면 - cron: '30 11 * * *' (한국 시간 20시 30분)를 넣는다
   workflow_dispatch:
     inputs:
