@@ -14,6 +14,7 @@ test('카드 데이터가 빠짐없이 채워져 있다', () => {
     assert.match(c.peak, /^\d{4}-\d{2}$/);
     assert.match(c.video, /^[\w-]{11}$/);
     assert.ok(c.vertical || (c.focus >= 0 && c.focus <= 100), c.id);
+    if (c.animation) assert.ok(c.rank === 'SSR' && /^https:\/\/media1\.tenor\.com\/.+\.gif$/.test(c.animation) && c.animationCredit && c.animationSource, c.id);
   }
 });
 
