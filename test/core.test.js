@@ -50,3 +50,8 @@ test('티어 기록과 목록 버전', () => {
   assert.equal(core.tierHistory({ history: [...history, { date: '2027-02-20', rank: 'R' }] })[2].when, '2027년 2월 1일');
   assert.notEqual(core.versionOf([{ id: 'a', rank: 'N' }]), core.versionOf([{ id: 'a', rank: 'R' }]));
 });
+
+test('최근 추가된 카드가 먼저 온다', () => {
+  const card = (no, date) => ({ no, history: [{ date }, { date: '2027-05-05' }] });
+  assert.deepEqual(core.recentCards([card(1, '2026-12-29'), card(3, '2027-01-01'), card(2, '2026-12-29')], 2).map((c) => c.no), [3, 2]);
+});

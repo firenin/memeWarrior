@@ -1,4 +1,4 @@
-import { RANKS, tierHistory, versionOf, withObject } from './core.js';
+import { RANKS, recentCards, tierHistory, versionOf, withObject } from './core.js';
 import { checkNick } from './nickname.js';
 import { createSoundPlayer } from './sound.js';
 
@@ -383,12 +383,24 @@ function show(view) {
   scrollTo(0, 0);
 }
 
+function renderRecent() {
+  $('recent-list').replaceChildren(...recentCards(cards).map((card) => {
+    const [, month, day] = card.history[0].date.split('-').map(Number);
+    const item = el('li'), head = el('div', 'recent-head');
+    head.append(el('span', `rank ${card.rank}`, card.rank), el('b', '', card.name));
+    item.append(head, el('p', '', card.about), el('span', 'recent-meta', `${numberOf(card)} · ${month}월 ${day}일 추가`));
+    return item;
+  }));
+  $('recent').hidden = false;
+}
+
 async function start() {
   try {
     const response = await fetch('data/memes.json');
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     cards = data.cards;
+    renderRecent();
   } catch (error) {
     console.error(error);
     $('error').textContent = '카드 목록을 불러오지 못했어요. 새로고침해 주세요.';

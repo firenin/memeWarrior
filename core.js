@@ -17,6 +17,11 @@ export function versionOf(cards) {
   return `${cards.length}.${hash >>> 0}`;
 }
 
+// 최근에 들어온 카드부터. 같은 날이면 번호가 큰 쪽이 나중에 들어온 카드다.
+export function recentCards(cards, count = 5) {
+  return cards.toSorted((a, b) => b.history[0].date.localeCompare(a.history[0].date) || b.no - a.no).slice(0, count);
+}
+
 // 등급이 바뀐 기록을 '2026년 12월 SSR' 꼴로 만든다. 같은 달에 여러 번 바뀌었으면 날짜까지 적는다.
 export function tierHistory({ history }) {
   return history.map(({ date, rank }) => {
