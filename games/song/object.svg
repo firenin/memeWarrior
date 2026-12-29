@@ -1,0 +1,14 @@
+<svg viewBox="0 0 300 200" aria-hidden="true" stroke="#14231c" stroke-width="4" stroke-linejoin="round">
+      <g class="cd"><circle cx="150" cy="54" r="48" fill="#dfe6f2"/><path d="M150 54L118 20A47 47 0 0 1 150 7zM150 54l32 34a47 47 0 0 1-32 13z" fill="#ffc9e2" stroke="none"/><path d="M150 54L184 22A47 47 0 0 1 196 46zM150 54l-34 32a47 47 0 0 1-12-24z" fill="#bff0ff" stroke="none"/><circle cx="150" cy="54" r="48" fill="none"/><circle cx="150" cy="54" r="13" fill="#fff"/></g>
+      <path d="M40 74V52a12 12 0 0 1 12-12h34M260 74V52a12 12 0 0 0-12-12h-34" fill="none" stroke-width="9"/>
+      <rect class="body" x="6" y="70" width="288" height="124" rx="16" fill="#c9ced6"/>
+      <path d="M6 88h288" stroke-width="3"/>
+      <g class="speaker"><circle cx="54" cy="140" r="38" fill="#2b2f36"/><circle cx="54" cy="140" r="24" fill="#4a505a"/><circle cx="54" cy="140" r="9" fill="#14231c"/></g>
+      <g class="speaker"><circle cx="246" cy="140" r="38" fill="#2b2f36"/><circle cx="246" cy="140" r="24" fill="#4a505a"/><circle cx="246" cy="140" r="9" fill="#14231c"/></g>
+      <rect x="102" y="97" width="96" height="56" rx="6" fill="#ff7aa8"/>
+      <rect x="112" y="108" width="76" height="28" rx="14" fill="#2b2f36"/>
+      <g class="reel"><circle cx="128" cy="122" r="10" fill="#fff"/><path d="M128 113v6M128 125v6M119 122h6M131 122h6" stroke-width="3"/></g>
+      <g class="reel"><circle cx="172" cy="122" r="10" fill="#fff"/><path d="M172 113v6M172 125v6M163 122h6M175 122h6" stroke-width="3"/></g>
+      <path d="M104 164h20v16h-20zM128 164h20v16h-20zM152 164h20v16h-20z" fill="#f4f4f4" stroke-width="3"/><path d="M176 164h20v16h-20z" fill="#ff4f38" stroke-width="3"/>
+      <path d="M134 168l8 4-8 4z" fill="#14231c" stroke="none"/>
+    </svg>

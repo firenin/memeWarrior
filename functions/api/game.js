@@ -40,7 +40,12 @@ export async function onRequestPost({ request, env }) {
   const text = await request.text();
   if (!id) return join(env.DB, text);
   if (!text) return pull(env.DB, id);
-  return text === '{"count":10}' ? pull(env.DB, id, 10) : ask(env.DB, id, text);
+  let body = null;
+  try { if (text.length < 500) body = JSON.parse(text); } catch { /* 형식 오류로 처리된다 */ }
+  if (body?.count === 10) return pull(env.DB, id, 10);
+  if (typeof body?.restart === 'string') return restart(env.DB, id, body.restart);
+  if (typeof body?.request === 'string') return ask(env.DB, id, body.request);
+  return json({ error: 'bad request' }, 400);
 }
 
 async function join(db, text) {
@@ -54,12 +59,26 @@ async function join(db, text) {
   return json({ id, ...toState(await db.batch([touch(db, id), ...stateQueries(db, id)])) });
 }
 
+// 새로 시작하기: 카드를 모두 지우고 닉네임을 바꾼다.
+// 뽑기권, 조각, 요청 횟수는 이어진다. 그러지 않으면 누를 때마다 가입 선물을 다시 받게 된다
+async function restart(db, id, value) {
+  const { nick, error } = checkNick(value);
+  if (error) return json({ error }, 400);
+  const renamed = 'EXISTS (SELECT 1 FROM players WHERE id = ?1 AND nick = ?2)'; // 이미 쓰는 닉네임이면 아무것도 지우지 않는다
+  const state = toState(await db.batch([
+    db.prepare('UPDATE OR IGNORE players SET nick = ?2 WHERE id = ?1').bind(id, nick),
+    db.prepare(`UPDATE cards SET owners = owners - 1 WHERE id IN (SELECT card FROM owned WHERE player = ?1) AND ${renamed}`).bind(id, nick),
+    db.prepare(`DELETE FROM owned WHERE player = ?1 AND ${renamed}`).bind(id, nick),
+    charge(db, id),
+    ...stateQueries(db, id),
+  ]));
+  if (!state.nick) return json({ error: 'unknown player' }, 401);
+  return state.nick === nick ? json(state) : json({ error: 'taken' }, 409);
+}
+
 // 뽑기권을 다 썼을 때 관리자에게 요청한다. 대기 중인 요청은 하나, 하루 세 번까지
 async function ask(db, id, text) {
-  let message = null;
-  try { if (text.length < 500) message = JSON.parse(text)?.request; } catch { /* 형식 오류로 처리된다 */ }
-  if (typeof message !== 'string') return json({ error: 'bad request' }, 400);
-  message = [...message.replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, 50).join('');
+  const message = [...text.replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, 50).join('');
   const now = seconds(), today = now - ((now + 9 * 3600) % 86400);
   const out = await db.batch([
     charge(db, id),

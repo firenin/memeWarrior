@@ -1,6 +1,7 @@
 // 여자 연예인 움짤 게임
 export const GAME = {
   title: 'gifWarrior',
+  stage: { message: '레디, 액션!', special: '명장면이 나왔어요!', extra: '<i class="film top"></i><i class="film bottom"></i><div class="leader"><b>3</b><b>2</b><b>1</b></div><i class="flash"></i>' },
   line: (card) => card.by,
   alt: (card) => `${card.name} 움짤`,
   // 목록에서는 가벼운 움짤을, 크게 볼 때는 원본을 쓴다

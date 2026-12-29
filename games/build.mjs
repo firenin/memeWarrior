@@ -7,7 +7,7 @@ if (!['gif', 'song'].includes(key)) throw new Error('gif 또는 song');
 const from = `games/${key}`, out = `out/${key}`;
 rmSync(out, { recursive: true, force: true });
 for (const path of ['app.js', 'admin.html', 'admin.css', 'admin.js', 'core.js', 'nickname.js', 'sound.js', 'sounds', 'functions', 'migrations', 'dev-db.js', 'serve.mjs', '_headers', 'package.json', 'build.mjs']) cpSync(path, `${out}/${path}`, { recursive: true });
-for (const path of ['game.js', 'wrangler.toml']) cpSync(`${from}/${path}`, `${out}/${path}`);
+for (const path of ['game.js', 'stage.css', 'wrangler.toml']) cpSync(`${from}/${path}`, `${out}/${path}`);
 cpSync(`${from}/memes.json`, `${out}/data/memes.json`);
 
 const { text, css } = JSON.parse(readFileSync(`${from}/page.json`, 'utf8'));
@@ -16,6 +16,10 @@ for (const [before, after] of Object.entries(text)) {
   if (!html.includes(before)) throw new Error(`index.html에 없는 문구: ${before}`);
   html = html.replaceAll(before, after);
 }
+// 가운데 그림(봉투)을 그 게임의 그림으로 바꾼다
+const drawing = /<svg viewBox="0 0 300 200"[\s\S]*?<\/svg>/;
+if (!drawing.test(html)) throw new Error('index.html에 봉투 그림이 없다');
+html = html.replace(drawing, readFileSync(`${from}/object.svg`, 'utf8').trim());
 writeFileSync(`${out}/index.html`, html);
 writeFileSync(`${out}/style.css`, `${readFileSync('style.css', 'utf8')}\n${css.join('\n')}\n`);
 process.chdir(out);

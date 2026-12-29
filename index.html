@@ -9,6 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='7' width='24' height='18' rx='3' fill='%23ff4f38'/%3E%3Cpath d='M4 9l12 9 12-9' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="stage.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -28,9 +29,9 @@
   </div>
   <button class="envelope" id="envelope" aria-label="봉투 열어 뽑기">
     <svg viewBox="0 0 300 200" aria-hidden="true" stroke="#14231c" stroke-width="5" stroke-linejoin="round">
-      <rect x="6" y="6" width="288" height="188" rx="12" fill="#ff4f38"/>
+      <rect class="body" x="6" y="6" width="288" height="188" rx="12" fill="#ff4f38"/>
       <path d="M8 190l104-86M292 190l-104-86" fill="none"/>
-      <path d="M8 12l142 112L292 12z" fill="#ff7a64"/>
+      <path d="M8 12l142 112L292 12z" fill="#ff7a64" class="flap"/>
       <circle cx="150" cy="118" r="30" fill="#ffc828"/>
       <text x="150" y="132" text-anchor="middle" stroke="none" fill="#14231c" font-size="38">?</text>
     </svg>
@@ -46,7 +47,7 @@
     <button id="ask" hidden>관리자에게 요청하기</button>
     <p id="ask-note" role="status"></p>
   </div>
-  <p id="me"></p>
+  <div class="who"><p id="me"></p><button id="restart" hidden>새로 시작하기</button></div>
   <p id="error" role="alert"></p>
   <section class="online" id="online" aria-labelledby="online-title" hidden>
     <h2 id="online-title">현재 접속자 <span id="online-count"></span></h2>

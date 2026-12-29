@@ -28,6 +28,8 @@ main { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 16px 16
 .envelope svg { display: block; width: 100%; }
 .envelope text { font-family: var(--title); }
 .envelope:hover { transform: rotate(-2deg) scale(1.03); }
+.who { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 12px; }
+#restart { min-height: 40px; padding: 6px 4px; background: none; border: 0; font-size: 14px; font-weight: 400; text-decoration: underline; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .actions .primary { background: var(--ink); color: #fff; }
 .actions .primary:hover:not(:disabled) { background: #2c4a3c; }
@@ -150,21 +152,24 @@ dialog::backdrop { background: rgb(12 30 22 / .96); }
 #me:empty { display: none; }
 
 .ssr-summon::backdrop, .ssr-result::backdrop { background: rgb(21 15 5 / .97); }
-.ssr-stage { position: relative; isolation: isolate; display: grid; justify-items: center; align-content: center; gap: 28px; min-height: min(520px, 70dvh); overflow: hidden; text-align: center; color: #ffeaa0; }
-.ssr-eyebrow { z-index: 1; font-size: 15px; font-weight: 700; letter-spacing: .18em; }
-.ssr-message { z-index: 1; font-family: var(--title); font-size: clamp(22px, 6vw, 34px); text-shadow: 0 2px 18px #ffc82888; }
-.ssr-envelope { z-index: 1; width: min(280px, 66vw); filter: drop-shadow(0 0 22px #ffc82888); animation: ssr-charge 1.9s ease-in both; }
-.ssr-envelope svg { display: block; width: 100%; overflow: visible; }
-.ssr-envelope text { font-family: var(--title); }
-.ssr-flap { transform-origin: 150px 12px; animation: ssr-open .5s 1.35s ease-in both; }
+/* 뽑는 순간. 가운데 그림과 덧붙는 장면은 stage.css에서 게임마다 다르게 움직인다 */
+.stage { --time: 1.4s; --light: #fff; position: relative; isolation: isolate; display: grid; justify-items: center; align-content: center; gap: 28px; min-height: min(520px, 70dvh); overflow: hidden; text-align: center; color: #fff; cursor: pointer; }
+.stage.R { --light: #6fc0ff; }
+.stage.SR { --light: #a57dff; }
+.stage.SSR { --time: 2.6s; --light: #ffc828; color: #ffeaa0; }
+.stage-object { z-index: 1; width: min(280px, 66vw); }
+.stage-object svg { display: block; width: 100%; overflow: visible; }
+.stage-object text { font-family: var(--title); }
+.stage-extra { position: absolute; inset: 0; pointer-events: none; }
+.stage-message { z-index: 2; font-family: var(--title); font-size: clamp(20px, 5.4vw, 30px); }
+.stage-glow { position: absolute; z-index: -1; left: 50%; top: 46%; width: 440px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, var(--light), transparent 66%); translate: -50% -50%; animation: stage-glow var(--time) ease-in both; }
+@keyframes stage-glow { 0%, 60% { opacity: 0; transform: scale(.4); } 100% { opacity: .85; transform: scale(1.25); } }
 .ssr-rays { position: absolute; z-index: -1; inset: 0; background: radial-gradient(ellipse at 50% 48%, #ffc82866, #ffb22b18 40%, transparent 68%); animation: ssr-glow 2s ease-out both; }
 .ssr-rays::after { content: ''; position: absolute; width: min(560px, 110vw); aspect-ratio: 1; left: 50%; top: 48%; background: repeating-conic-gradient(from 12deg, transparent 0deg 22deg, #ffdb7a22 23deg 30deg); mask-image: radial-gradient(circle, #000, transparent 69%); transform: translate(-50%, -50%); animation: ssr-rays 2.2s ease-out both; }
 .ssr-sparks { position: absolute; inset: 0; pointer-events: none; }
 .ssr-sparks i { position: absolute; top: 48%; left: 50%; width: 9px; height: 9px; background: #ffeaa0; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: ssr-spark 1.6s var(--delay) ease-out both; }
 .ssr-title { margin: 0 0 18px; text-align: center; color: #ffe48b; font: 400 clamp(34px, 8vw, 48px)/1 var(--title); text-shadow: 0 0 26px #ffc82888; animation: ssr-title .5s ease-out both; }
 .ssr-result .single .card { border-color: #ffd05b; box-shadow: 0 0 0 3px #fff0b826, 0 0 44px #ffc82855; animation: ssr-card .65s cubic-bezier(.2, 1.15, .4, 1) both; }
-@keyframes ssr-charge { 0% { transform: scale(.85) rotate(-3deg); } 35% { transform: scale(.98) rotate(3deg); } 55% { transform: scale(1.03) rotate(-3deg); } 75% { transform: scale(1.08) rotate(2deg); } 100% { transform: scale(1.18) translateY(-8px); filter: drop-shadow(0 0 48px #ffc828); } }
-@keyframes ssr-open { to { transform: perspective(400px) rotateX(150deg); opacity: .5; } }
 @keyframes ssr-glow { from { opacity: .15; transform: scale(.65); } to { opacity: 1; transform: scale(1.18); } }
 @keyframes ssr-rays { from { transform: translate(-50%, -50%) rotate(-30deg) scale(.75); } to { transform: translate(-50%, -50%) rotate(25deg) scale(1.25); } }
 @keyframes ssr-spark { 0% { opacity: 0; transform: rotate(var(--angle)) translateY(30px) scale(.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--angle)) translateY(var(--distance)) scale(1.2); } }

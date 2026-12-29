@@ -39,7 +39,7 @@ function apply(next) {
   for (const { nick, card } of news) {
     const name = cards.find((c) => c.id === card)?.name;
     // 내 SSR은 봉투 연출이 끝난 뒤에 알려 결과를 미리 드러내지 않는다
-    if (name) setTimeout(notify, nick === next.nick ? 2200 : 0, `${nick} 유저가 ${withObject(name)} 뽑았습니다!`);
+    if (name) setTimeout(notify, nick === next.nick ? 3600 : 0, `${nick} 유저가 ${withObject(name)} 뽑았습니다!`);
   }
 }
 
@@ -137,7 +137,7 @@ function clearReveal() {
   cancelReveal?.();
   cancelReveal = null;
   revealing = false;
-  $('dialog').classList.remove('ssr-summon', 'ssr-result');
+  $('dialog').classList.remove('summon', 'ssr-summon', 'ssr-result');
 }
 
 function openDialog(nodes, actions) {
@@ -209,51 +209,40 @@ function showOne(card, { tag = '', caption = '', before = [], reveal = true, ssr
   if (sound) void sounds.play(ssr ? 'ssr' : 'reveal');
 }
 
-// done을 주면 연출 뒤에 카드 한 장 대신 그 화면을 보여 준다(10연 뽑기)
-function showSSR(card, options, done = null) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done ? done() : showOne(card, { ...options, ssr: true });
-
-  // 움짤도 빛이 모이는 동안 미리 불러온다.
-  const cardView = cardNode(card, { tag: options.tag });
-  const stage = el('div', 'ssr-stage');
-  const rays = el('span', 'ssr-rays');
-  rays.setAttribute('aria-hidden', 'true');
-  const sparks = el('span', 'ssr-sparks');
-  sparks.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < 24; i++) {
-    const spark = el('i');
-    spark.style.setProperty('--angle', `${i * 137.5}deg`);
-    spark.style.setProperty('--distance', `${110 + i % 5 * 24}px`);
-    spark.style.setProperty('--delay', `${i % 8 * 45}ms`);
-    sparks.append(spark);
+// 뽑는 순간의 연출. 모양은 게임마다 다르고(stage.css), 끝날 때의 빛 색으로 등급을 살짝 알려 준다
+function showStage(rank, done) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+  const ssr = rank === 'SSR', stage = el('div', `stage ${rank}`);
+  if (ssr) {
+    const sparks = el('span', 'ssr-sparks');
+    for (let i = 0; i < 24; i++) {
+      const spark = el('i');
+      spark.style.setProperty('--angle', `${i * 137.5}deg`);
+      spark.style.setProperty('--distance', `${110 + i % 5 * 24}px`);
+      spark.style.setProperty('--delay', `${1500 + i % 8 * 45}ms`);
+      sparks.append(spark);
+    }
+    stage.append(el('span', 'ssr-rays'), sparks);
   }
-  const envelope = el('div', 'ssr-envelope');
-  envelope.setAttribute('aria-hidden', 'true');
-  const svg = $('envelope').querySelector('svg').cloneNode(true);
-  svg.querySelector('rect').setAttribute('fill', '#ffc828');
-  const flap = svg.querySelector('path[fill="#ff7a64"]');
-  flap.setAttribute('fill', '#ffeaa0');
-  flap.classList.add('ssr-flap');
-  const seal = svg.querySelector('text');
-  seal.textContent = 'SSR';
-  seal.setAttribute('font-size', '26');
-  seal.setAttribute('y', '128');
-  envelope.append(svg);
-  const message = el('p', 'ssr-message', '특별한 기운이 느껴져요');
+  const object = el('div', 'stage-object'), extra = el('div', 'stage-extra');
+  if (GAME.stage.object) object.innerHTML = GAME.stage.object;
+  else object.append($('envelope').querySelector('svg').cloneNode(true));
+  extra.innerHTML = GAME.stage.extra; // game.js에 적힌 고정된 그림
+  const message = el('p', 'stage-message', ssr ? GAME.stage.special : GAME.stage.message);
+  stage.append(el('span', 'stage-glow'), object, extra, message);
+  for (const node of stage.children) if (node !== message) node.setAttribute('aria-hidden', 'true');
   message.setAttribute('role', 'status');
-  stage.append(rays, sparks, el('p', 'ssr-eyebrow', '특별한 카드 도착'), envelope, message);
 
   let active = true;
-  const finish = () => {
-    if (!active || !$('dialog').open) return;
-    if (done) done(); else showOne(card, { ...options, ssr: true, cardView });
-  };
+  const finish = () => { if (active && $('dialog').open) done(); };
+  const time = (GAME.stage.time ?? [1400, 2600])[ssr ? 1 : 0];
+  stage.style.setProperty('--time', `${time}ms`);
   openDialog([stage], [['바로 확인', finish]]);
-  $('dialog').classList.add('ssr-summon');
-  void sounds.play('charge');
-  sounds.preload('ssr');
+  stage.onclick = finish;
+  $('dialog').classList.add('summon', ...(ssr ? ['ssr-summon'] : []));
+  if (ssr) { void sounds.play('charge'); sounds.preload('ssr'); }
   revealing = true;
-  const timer = setTimeout(finish, 2000);
+  const timer = setTimeout(finish, time);
   cancelReveal = () => { active = false; clearTimeout(timer); };
 }
 
@@ -280,6 +269,37 @@ function askAdmin() {
     } finally { busy = false; }
   };
   openDialog([form], [['요청하기', () => form.onsubmit()], close]);
+  input.focus();
+}
+
+// 카드를 모두 지우고 새 닉네임으로 다시 시작한다
+function askRestart() {
+  const input = el('input');
+  input.maxLength = 10;
+  input.autocomplete = 'off';
+  input.placeholder = '새 닉네임 (10자까지)';
+  input.setAttribute('aria-label', '새 닉네임');
+  const error = el('p', 'nick-error');
+  error.setAttribute('role', 'alert');
+  const kinds = Object.keys(state.owned).length;
+  const form = el('form', 'nick');
+  form.append(el('h2', '', '새로 시작하기'), el('p', '', `${state.nick} 닉네임과 모은 카드 ${kinds}종이 모두 지워지고 되돌릴 수 없어요. 남은 뽑기권 ${state.tickets}장은 그대로 이어져요. 이미 남긴 최초 보유 기록과 SSR 알림에는 옛 닉네임이 남아요.`), input, error);
+  form.onsubmit = async (event) => {
+    event?.preventDefault();
+    if (busy) return;
+    const { nick, error: wrong } = checkNick(input.value);
+    if (wrong) { error.textContent = NICK_ERRORS[wrong]; return input.focus(); }
+    busy = true;
+    turn++;
+    try {
+      apply(await call({ method: 'POST', body: JSON.stringify({ restart: nick }) }));
+      $('dialog').close();
+      notify(`${nick} 닉네임으로 새로 시작했어요!`);
+    } catch (failure) {
+      error.textContent = NICK_ERRORS[failure.message] ?? '바꾸지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+    } finally { busy = false; }
+  };
+  openDialog([form], [['모두 지우고 새로 시작', () => form.onsubmit()], close]);
   input.focus();
 }
 
@@ -363,17 +383,15 @@ async function doPull(amount = 1) {
     if (results) {
       const infos = results.map((r) => cards.find((c) => c.id === r.card));
       if (infos.includes(undefined)) return location.reload(); // 카드 목록이 새로 바뀌었다
-      const best = infos.find((c) => c.rank === 'SSR');
       apply(next);
-      if (best) showSSR(best, {}, () => showTen(results, { sound: true }));
-      else showTen(results, { sound: true });
+      showStage(RANKS.findLast((rank) => infos.some((c) => c.rank === rank)), () => showTen(results, { sound: true }));
       return;
     }
     const card = cards.find((c) => c.id === id);
     if (!card) return location.reload(); // 카드 목록이 새로 바뀌었다
     const options = { tag: tagOf({ isNew, isFirst }), caption: isFirst ? '이 카드를 가장 먼저 뽑았어요!' : isNew ? '' : next.shards ? `중복 조각 +1 (${next.shards}/${TICKETS.shards})` : '중복 조각을 다 모아 뽑기권 1장을 받았어요!', before: next.tickets ? [[`한 번 더 뽑기 (${next.tickets}장)`, () => doPull()]] : [], sound: true };
-    if (card.rank === 'SSR') showSSR(card, options);
-    else showOne(card, options);
+    const cardView = cardNode(card, { tag: options.tag }); // 연출이 도는 동안 사진을 미리 불러온다
+    showStage(card.rank, () => showOne(card, { ...options, cardView, ssr: card.rank === 'SSR' }));
     apply(next);
   } catch (error) {
     console.error(error);
@@ -468,6 +486,7 @@ function render() {
   $('progress').textContent = `${cards.filter((c) => state.owned[c.id]).length}/${cards.length}`;
   renderOnline();
   renderTickets();
+  $('restart').hidden = !state.nick;
   $('me').textContent = state.nick ? `${state.nick} 님의 콜렉션에 담겨요` : '';
   // 바뀐 것이 있을 때만 다시 그려 읽던 위치와 초점을 지킨다
   const key = JSON.stringify([state.owned, state.cards.map((c) => [c.id, c.first]), dexRank.value, $('dex-have').value, $('dex-sort').value, $('dex-search').value]);
@@ -520,6 +539,7 @@ async function start() {
   $('envelope').onclick = $('pull').onclick = () => doPull();
   $('pull-ten').onclick = doTen;
   $('ask').onclick = askAdmin;
+  $('restart').onclick = askRestart;
   try { player = localStorage.getItem(KEY); } catch { /* 저장소가 막혀 있으면 매번 새로 정한다 */ }
   try { apply(await call()); }
   catch (error) { console.error(error); render(); $('error').textContent = OFFLINE; }

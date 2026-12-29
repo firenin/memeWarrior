@@ -1,0 +1,14 @@
+/* memeWarrior: 속보 자막이 지나가고 봉투가 열린다 */
+.stage-object { animation: letter var(--time) ease-in both; }
+.stage.SSR .stage-object .body { fill: #ffc828; }
+.stage.SSR .stage-object .flap { fill: #ffeaa0; }
+.stage-object .flap { transform-origin: 150px 12px; animation: letter-open calc(var(--time) * .24) calc(var(--time) * .74) ease-in both; }
+.news { position: absolute; left: 0; right: 0; bottom: 8%; display: flex; overflow: hidden; background: #fff; color: #14231c; font-weight: 700; font-size: 17px; line-height: 40px; white-space: nowrap; animation: news-in .25s ease-out both; }
+.news b { z-index: 1; padding: 0 14px; background: #d81e1e; color: #fff; font: 400 21px/40px var(--title); animation: news-blink .35s 3 alternate; }
+.news span { padding-left: 14px; animation: news-run 4s linear both; }
+.stage-message { margin-bottom: 64px; }
+@keyframes letter { 0% { transform: scale(.85) rotate(-3deg); } 20%, 44%, 66% { transform: scale(1) rotate(4deg); } 32%, 55% { transform: scale(1.03) rotate(-4deg); } 78%, 100% { transform: scale(1.12) translateY(-8px); } }
+@keyframes letter-open { to { transform: perspective(400px) rotateX(150deg); opacity: .5; } }
+@keyframes news-in { from { transform: translateX(-100%); } }
+@keyframes news-blink { to { background: #ff6a4d; } }
+@keyframes news-run { to { transform: translateX(-300px); } }

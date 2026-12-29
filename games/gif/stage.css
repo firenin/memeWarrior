@@ -1,0 +1,22 @@
+/* gifWarrior: 필름 카운트다운 뒤에 슬레이트를 친다 */
+.envelope svg { overflow: visible; }
+.envelope svg { overflow: visible; }
+.envelope:hover .clap { transform: rotate(-22deg); }
+.clap { transform-origin: 14px 66px; transition: transform .15s; }
+.stage-object { animation: slate var(--time) ease-out both; }
+.stage-object .clap { animation: clap var(--time) both; }
+.stage.SSR .stage-object .body { fill: #7a5a00; }
+.film { position: absolute; left: 0; right: 0; height: 30px; background: #000 repeating-linear-gradient(90deg, transparent 0 12px, #e9e9e9 12px 26px, transparent 26px 38px) 0 50% / 38px 14px repeat-x; animation: film .5s linear infinite; }
+.film.top { top: 0; }
+.film.bottom { bottom: 0; animation-direction: reverse; }
+.leader { position: absolute; left: 50%; top: 44%; width: min(250px, 60vw); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; border: 4px solid #333; color: #222; background: linear-gradient(#333, #333) 50% / 100% 3px no-repeat, linear-gradient(#333, #333) 50% / 3px 100% no-repeat, #d9d4c5; box-shadow: inset 0 0 0 12px #d9d4c5, inset 0 0 0 15px #333; z-index: 2; animation: leader calc(var(--time) * .66) step-end both; }
+.leader b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 110px/1 var(--title); opacity: 0; animation: count calc(var(--time) * .22) step-end; }
+.leader b:nth-child(2) { animation-delay: calc(var(--time) * .22); }
+.leader b:nth-child(3) { animation-delay: calc(var(--time) * .44); }
+.flash { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 3; animation: flash calc(var(--time) * .2) calc(var(--time) * .82) ease-out; }
+@keyframes slate { 0%, 64% { opacity: 0; transform: scale(.9); } 68%, 80% { opacity: 1; transform: none; } 84% { transform: translateY(8px); } 100% { opacity: 1; transform: none; } }
+@keyframes clap { 0%, 76% { transform: rotate(-24deg); } 82%, 100% { transform: rotate(0); } }
+@keyframes film { to { background-position-x: -38px; } }
+@keyframes leader { 0% { visibility: visible; } 100% { visibility: hidden; } }
+@keyframes count { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes flash { 0% { opacity: 0; } 15% { opacity: .75; } 100% { opacity: 0; } }

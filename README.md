@@ -47,3 +47,11 @@
 ## 다른 게임
 
 `games/gif`(gifWarrior)와 `games/song`(songWarrior)은 같은 코드에 문구와 카드만 바꾼 게임이다. `node games/build.mjs gif` 뒤 `out/gif/`에서 배포한다. DB와 유저는 게임마다 따로다.
+
+## 디자인을 고칠 때
+
+- 세 게임 공통: `style.css`(배치, 카드, 창), `index.html`(구조).
+- 게임마다 다른 모양: memeWarrior는 `stage.css`와 `index.html` 안의 봉투 그림, 나머지는 `games/<이름>/stage.css`(화면과 뽑기 연출), `object.svg`(메인 그림), `page.json`(문구, 기본 배경색), `game.js`의 `stage`(연출 문구, 덧붙는 그림, 시간).
+- 뽑기 연출은 `app.js`의 `showStage`가 `.stage`(등급이 클래스로 붙음)를 띄우고 `--time`이 지나면 카드를 보여 준다. 등급별 빛 색은 `--light`.
+- `id`와 버튼 동작은 `app.js`가 쓰므로 바꾸지 않는다. `functions/`, `migrations/`, 카드 목록은 디자인 작업에서 건드리지 않는다.
+- 확인: memeWarrior는 `node serve.mjs`(http://localhost:5173), 나머지는 `node games/build.mjs song` 뒤 `out/song`에서 `node serve.mjs`. 휴대폰 너비 390과 PC 1280을 모두 보고 `npm test`를 돌린다.

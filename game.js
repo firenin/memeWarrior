@@ -3,6 +3,7 @@ const youtube = (card) => ['maxresdefault', 'sddefault', 'hqdefault'].map((size)
 
 export const GAME = {
   title: 'memeWarrior',
+  stage: { message: '새 이슈가 들어왔어요', special: '긴급 속보예요!', extra: '<p class="news"><b>속보</b><span>지금 막 들어온 이슈입니다 · 지금 막 들어온 이슈입니다 · 지금 막 들어온 이슈입니다</span></p>' },
   line: (card) => `${card.peak.replace('-0', '년 ').replace('-', '년 ')}월 이슈`,
   alt: (card) => `${card.name} 이슈`,
   // 앞에서부터 차례로 시도할 사진. 움짤은 카드 내용이라 ‘동작 줄이기’에서도 보여준다

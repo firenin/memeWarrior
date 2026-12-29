@@ -153,3 +153,19 @@ test('10연 도중에도 SSR 보장이 지켜지고 남은 횟수는 그 뒤부�
     assert.deepEqual([out.feed.length, out.feed[0].card, out.pity], [1, out.results[5].card, 4]);
   });
 });
+
+test('새로 시작하면 카드와 닉네임만 바뀌고 뽑기권은 이어진다', async () => {
+  const env = setup(), a = await join(env, 'a'), b = await join(env, 'b');
+  const again = (id, nick) => send(game, env, 'POST', { id, body: JSON.stringify({ restart: nick }) });
+  await withRandom(0, async () => { await ten(env, a.id); await pull(env, b.id); });
+  assert.equal((await again(a.id, 'B')).status, 409); // 남의 닉네임이면 아무것도 지우지 않는다
+  assert.equal(Object.keys((await get(env, a.id)).owned).length, 1);
+  assert.equal((await again(a.id, '<b>')).status, 400);
+  assert.equal((await again('nobody', '새이름')).status, 401);
+  const now = await again(a.id, '새이름');
+  assert.deepEqual([now.nick, now.owned, now.tickets, now.shards, now.players, now.cards[0].owners], ['새이름', {}, 20, 9, 2, 1]);
+  assert.equal(Object.keys((await get(env, b.id)).owned).length, 1);
+  assert.equal((await join(env, 'a')).status, 200); // 옛 닉네임은 다시 쓸 수 있다
+  const fresh = await withRandom(0, () => pull(env, a.id));
+  assert.deepEqual([fresh.isNew, fresh.isFirst, fresh.cards[0].owners], [true, false, 2]);
+});

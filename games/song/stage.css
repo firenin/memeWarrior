@@ -1,0 +1,50 @@
+/* songWarrior: 붐박스와 테이프가 있던 그 시절 책상 */
+body { background: #f4ecd6 linear-gradient(#d9cfae66 1px, transparent 1px) 0 0 / 22px 22px; background-image: linear-gradient(#cfc39c55 1px, transparent 1px), linear-gradient(90deg, #cfc39c55 1px, transparent 1px); }
+header { background: #23262d; color: #fff; padding-bottom: 20px; background-image: linear-gradient(#ff4f38 0 0), linear-gradient(#ffb300 0 0), linear-gradient(#22b07d 0 0); background-repeat: no-repeat; background-size: 100% 3px; background-position: 0 100%, 0 calc(100% - 4px), 0 calc(100% - 8px); }
+nav button[aria-current] { background: #ffc828; color: var(--ink); }
+nav button:hover:not(:disabled) { color: var(--ink); }
+.intro h2 { color: #ff4f38; text-shadow: 3px 3px 0 #ffc828, 6px 6px 0 #23262d; }
+.pull-box { gap: 20px; }
+.envelope { width: min(340px, 82vw); }
+.cd, .reel { transform-box: fill-box; transform-origin: center; }
+.envelope .cd { animation: reel 9s linear infinite; }
+.envelope:hover { transform: none; }
+.envelope:hover .cd { animation-duration: 1.4s; }
+.envelope:hover .reel { animation: reel 1.2s linear infinite; }
+/* 재생 버튼 */
+.actions button { border-radius: 6px; box-shadow: 0 6px 0 #14231c; }
+.actions .primary { background: linear-gradient(#fdfdfd, #d5d9e0); color: var(--ink); }
+.actions .primary:hover:not(:disabled) { background: var(--yellow); }
+.actions button:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 #14231c; }
+#pull::before { content: "▶\FE0E"; margin-right: 7px; color: #d81e1e; }
+#pull-ten::before { content: "▶\FE0E▶\FE0E"; margin-right: 7px; letter-spacing: -3px; color: #d81e1e; }
+/* 초록 액정 */
+#tickets { width: min(340px, 82vw); margin-top: 4px; padding: 12px 14px; background: #b5cf86 repeating-linear-gradient(transparent 0 3px, #9db96c55 3px 4px); color: #24320f; border: 4px solid #23262d; border-radius: 8px; box-shadow: inset 0 3px 8px #5d743499; font-family: "DungGeunMo", "Galmuri11", Consolas, "Noto Sans KR", "Malgun Gothic", monospace; }
+/* 테이프 속지 */
+.recent li { border-width: 2px; border-left: 12px solid var(--spine, #ff5c8a); border-radius: 5px; background: #fffdf4 repeating-linear-gradient(transparent 0 23px, #d6e2f0 23px 24px); }
+.recent li:nth-child(2) { --spine: #4d7cfe; }
+.recent li:nth-child(3) { --spine: #22b07d; }
+/* 콜렉션은 CD 케이스 */
+.slots .card { border-left-width: 10px; border-radius: 4px; }
+.slots .card .peak { display: block; }
+.slots .card .pic, .single .card .pic { border-radius: 2px; }
+.card .pic::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 38%, #ffffff40 45%, transparent 52%); }
+
+/* 뽑기: 진열장에서 테이프 하나가 뽑혀 나와 앞을 보고 돌아간다 */
+.rack { position: absolute; left: 50%; top: 45%; display: flex; gap: 4px; padding: 14px 14px 0; border-bottom: 14px solid #7a4a24; border-radius: 0 0 6px 6px; translate: -50% -50%; animation: rack var(--time) ease-in both; }
+.rack i { position: relative; width: clamp(24px, 7vw, 30px); height: 178px; background: linear-gradient(90deg, #ffffff55, transparent 30%, #00000030), var(--c); border: 2px solid #14231c; border-radius: 3px; }
+.rack i::before { content: ""; position: absolute; inset: 16px 4px 44px; background: #fffdf4 repeating-linear-gradient(#0000 0 8px, #14231c66 8px 10px); }
+.rack i::after { content: ""; position: absolute; left: 50%; bottom: 12px; width: 13px; height: 13px; margin-left: -6.5px; border-radius: 50%; background: #14231c; }
+.rack i:nth-child(3n) { animation: nudge .3s calc(var(--time) * .08) 3 alternate ease-in-out; }
+.rack i:nth-child(3n + 1) { animation: nudge .26s calc(var(--time) * .02) 3 alternate ease-in-out; }
+.rack .pick { z-index: 1; background: linear-gradient(90deg, #ffffff88, transparent 35%, #00000030), var(--light); animation: pick var(--time) cubic-bezier(.5, 0, .3, 1) both; }
+.stage-object { perspective: 700px; animation: tape-in var(--time) cubic-bezier(.3, 0, .3, 1) both; }
+.stage-object .reel { animation: reel .8s linear infinite; }
+.stage.SR .stage-object .body { fill: #a57dff; }
+.stage.R .stage-object .body { fill: #6fc0ff; }
+.stage.SSR .stage-object .body { fill: #ffc828; }
+@keyframes reel { to { transform: rotate(360deg); } }
+@keyframes nudge { to { transform: translateY(-9px); } }
+@keyframes pick { 0%, 24% { transform: none; } 34% { transform: translateY(-14px); } 40% { transform: translateY(-8px); } 56% { transform: translateY(-120px); opacity: 1; } 58%, 100% { transform: translateY(-120px); opacity: 0; } }
+@keyframes rack { 0%, 56% { opacity: 1; transform: none; } 70%, 100% { opacity: 0; transform: translateY(90px); } }
+@keyframes tape-in { 0%, 55% { opacity: 0; transform: translateY(-70px) scale(.55) rotateY(86deg); } 57% { opacity: 1; } 78% { transform: translateY(0) scale(1.06) rotateY(-12deg); } 88%, 100% { opacity: 1; transform: none; } }
