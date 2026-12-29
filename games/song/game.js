@@ -93,7 +93,7 @@ export const GAME = {
   title: 'songWarrior',
   expandRecent: true,
   joinNote: '♫ 10곡을 뽑으면 노래가 재생될 수 있어요. 조용한 곳이라면 소리를 확인해 주세요.',
-  song: (card) => ({ video: card.video, start: card.start ?? 0 }), // 10연 결과에서 틀 노래
+  song: (card) => ({ video: card.video, start: card.start }), // 10연 결과에서 틀 노래
   wishes: true, // 노래 추가 요청을 받는다
   votes: true, // 등급 올림·내림 요청을 받는다
   stage: {

@@ -302,10 +302,10 @@ async function playSong(found) {
   const mine = song = { box, player: null };
   // 같은 곡이 잇달아 나오지 않도록 섞은 차례대로 튼다
   const queue = [...new Set(found)].map((card) => [Math.random(), card]).sort((a, b) => a[0] - b[0]).map(([, card]) => card);
-  let at = 0, failed = 0;
+  let at = 0, failed = 0, jumped = false;
   const current = () => queue[at % queue.length];
   const show = () => { title.textContent = `${current().name} - ${current().by}`; };
-  const go = () => { at++; show(); const { video, start } = GAME.song(current()); mine.player.loadVideoById({ videoId: video, startSeconds: start }); };
+  const go = () => { at++; jumped = false; show(); const { video, start } = GAME.song(current()); mine.player.loadVideoById({ videoId: video, startSeconds: start ?? 0 }); };
   show();
   next.disabled = true;
   off.onclick = stopSong;
@@ -316,10 +316,16 @@ async function playSong(found) {
     screen.append(spot);
     mine.player = new YT.Player(spot, {
       width: '100%', height: '100%', videoId: video,
-      playerVars: { autoplay: 1, start, playsinline: 1, rel: 0 },
+      playerVars: { autoplay: 1, start: start ?? 0, playsinline: 1, rel: 0 },
       events: {
         onReady: ({ target }) => { next.disabled = false; next.onclick = () => { failed = 0; go(); }; target.playVideo(); },
-        onStateChange: ({ data }) => { if (data === YT.PlayerState.PLAYING) label.textContent = LABEL; },
+        onStateChange: ({ data, target }) => {
+          if (data !== YT.PlayerState.PLAYING) return;
+          label.textContent = LABEL;
+          // 시작 위치를 아직 못 채운 곡은 길이의 3분의 1 지점부터 튼다
+          if (!jumped && GAME.song(current()).start === undefined && target.getDuration() > 0) target.seekTo(target.getDuration() / 3, true);
+          jumped = true;
+        },
         // 휴대폰처럼 자동 재생이 막힌 곳에서는 유튜브의 재생 버튼을 눌러야 한다
         onAutoplayBlocked: () => { label.textContent = '♪ 화면의 재생 버튼을 눌러 주세요'; },
         // 지워졌거나 다른 사이트에서 틀 수 없는 영상이면 다음 곡으로
