@@ -1,4 +1,5 @@
 import { RANKS, RATES, cleanNick, withObject } from './core.js';
+import { createSoundPlayer } from './sound.js';
 
 const KEY = 'memewarrior-player'; // 이 브라우저가 누구인지 증명하는 비밀 값
 const POLL_MS = 8000;
@@ -7,6 +8,7 @@ const $ = (id) => document.getElementById(id);
 let cards = [], player = null, busy = false, turn = 0, lastFeed = null;
 let state = { nick: null, owned: {}, cards: [], players: 0, feed: [] };
 let cancelReveal = null, revealing = false;
+const sounds = createSoundPlayer();
 
 function el(tag, className = '', text = '') {
   const node = document.createElement(tag);
@@ -118,6 +120,7 @@ function cardNode(card, { tag = '', as = 'div', lazy = false } = {}) {
 }
 
 function clearReveal() {
+  sounds.stop();
   cancelReveal?.();
   cancelReveal = null;
   revealing = false;
@@ -153,7 +156,7 @@ async function share(card, button) {
   }
 }
 
-function showOne(card, { tag = '', caption = '', before = [], reveal = true, ssr = false, cardView = null } = {}) {
+function showOne(card, { tag = '', caption = '', before = [], reveal = true, ssr = false, cardView = null, sound = false } = {}) {
   const box = el('div', reveal ? 'single reveal' : 'single');
   box.append(cardView ?? cardNode(card, { tag }));
   const source = el('p', 'caption', [caption, `사진 출처: 유튜브 ${card.credit}`].filter(Boolean).join(' '));
@@ -173,6 +176,7 @@ function showOne(card, { tag = '', caption = '', before = [], reveal = true, ssr
     close,
   ]);
   if (ssr) $('dialog').classList.add('ssr-result');
+  if (sound) void sounds.play(ssr ? 'ssr' : 'reveal');
 }
 
 function showSSR(card, options) {
@@ -215,6 +219,8 @@ function showSSR(card, options) {
   };
   openDialog([stage], [['바로 확인', finish]]);
   $('dialog').classList.add('ssr-summon');
+  void sounds.play('charge');
+  sounds.preload('ssr');
   revealing = true;
   const timer = setTimeout(finish, 2000);
   cancelReveal = () => { active = false; clearTimeout(timer); };
@@ -257,6 +263,8 @@ function askNick(message = '') {
 async function doPull() {
   if (busy || revealing) return;
   if (!player) return askNick();
+  void sounds.unlock();
+  void sounds.play('open');
   busy = true;
   turn++;
   $('error').textContent = '';
@@ -264,7 +272,7 @@ async function doPull() {
     const { card: id, isNew, isFirst, ...next } = await call({ method: 'POST' });
     const card = cards.find((c) => c.id === id);
     if (!card) return location.reload(); // 카드 목록이 새로 바뀌었다
-    const options = { tag: tagOf({ isNew, isFirst }), caption: isFirst ? '이 카드를 가장 먼저 뽑았어요!' : '', before: [['한 번 더 뽑기', doPull]] };
+    const options = { tag: tagOf({ isNew, isFirst }), caption: isFirst ? '이 카드를 가장 먼저 뽑았어요!' : '', before: [['한 번 더 뽑기', doPull]], sound: true };
     if (card.rank === 'SSR') showSSR(card, options);
     else showOne(card, options);
     apply(next);
@@ -342,4 +350,11 @@ $('tab-gacha').onclick = () => show('gacha');
 $('tab-dex').onclick = () => show('dex');
 $('dialog').addEventListener('close', clearReveal);
 $('dialog').addEventListener('cancel', clearReveal);
+function renderSoundSetting() {
+  $('sound-toggle').hidden = !sounds.available;
+  $('sound-toggle').textContent = sounds.enabled ? '소리 켜짐' : '소리 꺼짐';
+  $('sound-toggle').setAttribute('aria-pressed', String(sounds.enabled));
+}
+$('sound-toggle').onclick = () => { sounds.setEnabled(!sounds.enabled); renderSoundSetting(); };
+renderSoundSetting();
 start();
