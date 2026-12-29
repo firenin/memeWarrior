@@ -1,8 +1,19 @@
-name: 이슈 업데이트
+name: 카드 업데이트
 on:
   schedule:
-    - cron: '0 3,9,15,21 * * *' # 한국 시간 12시, 18시, 0시, 6시
+    - cron: '0 3,9,15,21 * * *' # memeWarrior: 한국 시간 12시, 18시, 0시, 6시
+    - cron: '30 5 * * *' # gifWarrior: 한국 시간 14시 30분
+    - cron: '30 11 * * *' # songWarrior: 한국 시간 20시 30분
   workflow_dispatch:
+    inputs:
+      game:
+        description: 업데이트할 게임
+        type: choice
+        options: [meme, gif, song]
+        default: meme
+
+env:
+  GAME: ${{ inputs.game || (github.event.schedule == '30 5 * * *' && 'gif') || (github.event.schedule == '30 11 * * *' && 'song') || 'meme' }}
 
 concurrency: # 코덱스 로그인 정보는 한 번에 한 곳에서만 써야 한다
   group: update
@@ -46,12 +57,19 @@ jobs:
           fi
       - name: 코덱스 샌드박스 허용
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
-      - name: 이슈 조사
+      - name: 이번에 업데이트할 게임
+        run: |
+          case "$GAME" in
+            meme) echo 'CARDS=data/memes.json' ;;
+            *) echo "CARDS=games/$GAME/memes.json" ;;
+          esac >> "$GITHUB_ENV"
+          if [ "$GAME" = gif ]; then pip install --quiet --break-system-packages pillow; fi
+      - name: 카드 조사
         run: >
           codex exec --sandbox workspace-write --web-search live --ephemeral
           -c cli_auth_credentials_store=file
           -c sandbox_workspace_write.network_access=true
-          -o "$RUNNER_TEMP/report.md" - < .github/update-prompt.md
+          -o "$RUNNER_TEMP/report.md" - < ".github/update-$GAME.md"
       - name: 로그인 정보 암호화
         if: always()
         env:
@@ -64,7 +82,7 @@ jobs:
           key: codex-auth-${{ steps.seed.outputs.hash }}-${{ github.run_id }}-${{ github.run_attempt }}
       - run: cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
-        with: { name: cards, path: data/memes.json, retention-days: 7 }
+        with: { name: cards, path: '${{ env.CARDS }}', retention-days: 7 }
 
   # 검사하고 올리는 단계. 앞 단계에서 카드 목록 파일만 받는다.
   publish:
@@ -83,9 +101,11 @@ jobs:
       - name: 검사
         id: check
         run: |
+          if [ "$GAME" = meme ]; then CARDS=data/memes.json; else CARDS="games/$GAME/memes.json"; fi
+          echo "CARDS=$CARDS" >> "$GITHUB_ENV"
           mv new/memes.json "$RUNNER_TEMP/new.json" && rmdir new
-          node tools/guard.mjs data/memes.json "$RUNNER_TEMP/new.json"
-          cp "$RUNNER_TEMP/new.json" data/memes.json
+          node tools/guard.mjs "$CARDS" "$RUNNER_TEMP/new.json" "$GAME"
+          cp "$RUNNER_TEMP/new.json" "$CARDS"
           if git diff --quiet; then echo '바뀐 카드가 없다'; exit 0; fi
           npm test
           echo 'changed=1' >> "$GITHUB_OUTPUT"
@@ -94,7 +114,8 @@ jobs:
         run: |
           git config user.name firenin
           git config user.email 28840901+firenin@users.noreply.github.com
-          git commit -m "이슈 업데이트 $(TZ=Asia/Seoul date '+%Y-%m-%d %H시')" -- data/memes.json
+          case "$GAME" in meme) NAME=이슈 ;; gif) NAME=움짤 ;; song) NAME=노래 ;; esac
+          git commit -m "$NAME 업데이트 $(TZ=Asia/Seoul date '+%Y-%m-%d %H시')" -- "$CARDS"
           git push origin main
       # 카드가 그대로여도 배포해서, 지난번 배포가 실패했다면 여기서 바로잡는다
       - name: 배포
@@ -103,12 +124,13 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
         run: |
-          npm run build
+          if [ "$GAME" = meme ]; then npm run build; else node games/build.mjs "$GAME" && cd "out/$GAME"; fi
           npx --yes wrangler@4 pages deploy --branch main
       - name: 실제 사이트 확인
         run: |
+          case "$GAME" in meme) SITE=memewarrior ;; gif) SITE=gifwarrior ;; song) SITE=songwarrior90 ;; esac
           for i in $(seq 12); do
             sleep 5
-            curl -fsS https://memewarrior.pages.dev/data/memes.json -o "$RUNNER_TEMP/live.json" && cmp -s "$RUNNER_TEMP/live.json" data/memes.json && echo '사이트와 같다' && exit 0
+            curl -fsS "https://$SITE.pages.dev/data/memes.json" -o "$RUNNER_TEMP/live.json" && cmp -s "$RUNNER_TEMP/live.json" "$CARDS" && echo '사이트와 같다' && exit 0
           done
           echo '사이트가 새 카드 목록으로 바뀌지 않았다' && exit 1

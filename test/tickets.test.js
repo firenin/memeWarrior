@@ -116,3 +116,40 @@ test('비밀번호가 없거나 틀리면 관리자 기능을 쓸 수 없다', a
   assert.equal((await send(admin, env, 'POST', { key: 'secret', body: '{}', origin: 'http://evil.test' })).status, 403);
   assert.equal((await send(admin, { DB: env.DB }, 'GET', { key: 'undefined' })).status, 503);
 });
+
+const ten = (env, id) => send(game, env, 'POST', { id, body: '{"count":10}' });
+test('10연은 열 장을 쓰고 모자라면 아무것도 쓰지 않는다', async () => {
+  const env = setup(), a = await join(env, 'a');
+  const out = await ten(env, a.id);
+  assert.equal(out.results.length, 10);
+  assert.equal(Object.values(out.owned).reduce((x, y) => x + y), 10);
+  assert.equal(out.results.filter((r) => r.isNew).length, Object.keys(out.owned).length);
+  assert.equal(out.results.filter((r) => r.isFirst).length, Object.keys(out.owned).length);
+  await set(env, 'tickets = 19');
+  const twice = await Promise.all([ten(env, a.id), ten(env, a.id)]);
+  assert.deepEqual(twice.map((r) => r.status).sort(), [200, 409]);
+  await set(env, 'tickets = 9, shards = 0');
+  assert.equal((await ten(env, a.id)).status, 409);
+  assert.equal((await get(env, a.id)).tickets, 9);
+});
+
+test('10연에서 같은 카드가 겹쳐도 조각과 최초 기록이 맞다', async () => {
+  const env = setup(), a = await join(env, 'a'), b = await join(env, 'b');
+  await withRandom(0, async () => {
+    const one = await ten(env, a.id);
+    assert.deepEqual([one.results.map((r) => r.isNew), one.shards, one.tickets], [[true, ...Array(9).fill(false)], 9, 20]);
+    const two = await ten(env, a.id); // 조각 9 + 10 = 19 → 뽑기권 1장과 조각 9
+    assert.deepEqual([two.results.some((r) => r.isNew), two.shards, two.tickets], [false, 9, 11]);
+    const other = await ten(env, b.id);
+    assert.deepEqual([other.results[0].isNew, other.results[0].isFirst, other.cards[0].owners, other.cards[0].pulls], [true, false, 2, 30]);
+  });
+});
+
+test('10연 도중에도 SSR 보장이 지켜지고 남은 횟수는 그 뒤부터 센다', async () => {
+  const env = setup(), a = await join(env, 'a');
+  await set(env, 'pity = 55');
+  await withRandom(0, async () => {
+    const out = await ten(env, a.id); // 여섯 번째가 61번째
+    assert.deepEqual([out.feed.length, out.feed[0].card, out.pity], [1, out.results[5].card, 4]);
+  });
+});

@@ -15,7 +15,7 @@
 - 메인의 ‘최근 추가된 이슈’는 `history`의 첫 날짜가 가장 최근인 6장을 자동으로 보여준다.
 - 카드 번호: `no`는 한 번 붙으면 티어가 바뀌어도 그대로다. 새 카드는 `tools/cards.mjs add`가 다음 번호를 붙인다.
 - 티어 기록: 카드마다 `history`에 등급이 바뀐 날짜가 쌓이고 카드 창에 보인다. 카드 추가와 등급 변경은 `node tools/cards.mjs`로만 한다. 순서와 기준은 [UPDATE.md](UPDATE.md).
-- 자동 업데이트: GitHub Actions(`.github/workflows/update.yml`)가 매일 0·6·12·18시에 코덱스로 이슈를 찾고, `tools/guard.mjs` 검사와 테스트를 통과하면 커밋·배포한다. 결과는 GitHub의 Actions 탭에서 본다. 지침은 `.github/update-prompt.md`.
+- 자동 업데이트: GitHub Actions(`.github/workflows/update.yml`)가 매일 0·6·12·18시에 코덱스로 이슈를 찾고, `tools/guard.mjs` 검사와 테스트를 통과하면 커밋·배포한다. 결과는 GitHub의 Actions 탭에서 본다. 지침은 `.github/update-meme.md`. gifWarrior는 매일 14:30, songWarrior는 20:30에 한 번씩 같은 방식으로 카드를 0~3장 더한다(`update-gif.md`, `update-song.md`). 손으로 돌리려면 Actions에서 게임을 골라 실행한다.
 - 코덱스 로그인이 풀려 실패하면: `CODEX_HOME`을 `~/.codex-memewarrior`로 두고 `codex -c cli_auth_credentials_store=file login`을 다시 한 뒤 `gh secret set CODEX_AUTH_JSON < ~/.codex-memewarrior/auth.json`. 이 로그인은 서버 전용이라 다른 곳에서 쓰지 않는다. 저장소를 공개로 바꾸지 않는다.
 - 카드가 자동으로 추가되므로 작업 전에는 항상 `git pull`을 한다.
 - 관리자: `node tools/admin.mjs status`로 유저와 뽑기 수를 보고, `reset records --yes`(기록만) 또는 `reset all --yes`(닉네임까지)로 서버를 초기화한다. 지우기 전에 `backups/`에 백업한다.
@@ -40,7 +40,7 @@
 
 ## 뽑기권과 관리자 페이지
 
-- 가입하면 30장, 한국 시간 0·6·12·18시마다 10장씩 최대 20장까지 찬다. 중복 카드는 조각 1개, 10개면 뽑기권 1장. SSR 없이 60번 뽑으면 다음은 SSR. 숫자는 `core.js`의 `TICKETS`에 있다.
+- 가입하면 30장, 한국 시간 0·6·12·18시마다 10장씩 최대 20장까지 찬다. 10연 뽑기는 10장을 한 번에 쓴다. 중복 카드는 조각 1개, 10개면 뽑기권 1장. SSR 없이 60번 뽑으면 다음은 SSR. 숫자는 `core.js`의 `TICKETS`에 있다.
 - 다 쓴 사람은 관리자에게 요청할 수 있다(대기 1개, 하루 3번).
 - `/admin`에서 요청을 승인·거절하고 뽑기권을 선물한다. 비밀번호는 Cloudflare Pages의 비밀 값 `ADMIN_KEY`이며 `npx wrangler pages secret put ADMIN_KEY`로 바꾼 뒤 다시 배포한다. 로컬에서는 `local-admin`.
 

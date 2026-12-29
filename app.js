@@ -209,8 +209,9 @@ function showOne(card, { tag = '', caption = '', before = [], reveal = true, ssr
   if (sound) void sounds.play(ssr ? 'ssr' : 'reveal');
 }
 
-function showSSR(card, options) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return showOne(card, { ...options, ssr: true });
+// done을 주면 연출 뒤에 카드 한 장 대신 그 화면을 보여 준다(10연 뽑기)
+function showSSR(card, options, done = null) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done ? done() : showOne(card, { ...options, ssr: true });
 
   // 움짤도 빛이 모이는 동안 미리 불러온다.
   const cardView = cardNode(card, { tag: options.tag });
@@ -245,7 +246,7 @@ function showSSR(card, options) {
   let active = true;
   const finish = () => {
     if (!active || !$('dialog').open) return;
-    showOne(card, { ...options, ssr: true, cardView });
+    if (done) done(); else showOne(card, { ...options, ssr: true, cardView });
   };
   openDialog([stage], [['바로 확인', finish]]);
   $('dialog').classList.add('ssr-summon');
@@ -321,34 +322,63 @@ function askNick(message = '') {
   input.focus();
 }
 
-function outOfTickets() {
+function outOfTickets(left = 0) {
   if ($('dialog').open) $('dialog').close();
-  state.tickets = 0;
+  state.tickets = left;
   render();
-  $('error').textContent = `뽑기권을 다 썼어요. ${nextCharge(Date.now() / 1000)}시에 다시 충전돼요.`;
+  $('error').textContent = left ? `10연 뽑기에는 뽑기권 10장이 필요해요. 지금은 ${left}장 있어요.` : `뽑기권을 다 썼어요. ${nextCharge(Date.now() / 1000)}시에 다시 충전돼요.`;
 }
 
-async function doPull() {
+// 열 장을 한눈에. 등급이 높은 카드부터 놓는다
+function showTen(results, { sound = false } = {}) {
+  const found = results.map((r) => ({ ...r, info: cards.find((c) => c.id === r.card) }))
+    .sort((a, b) => RANKS.indexOf(b.info.rank) - RANKS.indexOf(a.info.rank));
+  const grid = el('div', 'slots ten');
+  grid.append(...found.map((r, i) => {
+    const node = cardNode(r.info, { as: 'button', tag: tagOf(r), lazy: true });
+    node.style.setProperty('--i', i);
+    node.onclick = () => showOne(r.info, { reveal: false, before: [['10장 다시 보기', () => showTen(results)]] });
+    return node;
+  }));
+  const fresh = results.filter((r) => r.isNew).length;
+  openDialog([grid, el('p', 'caption', `새 카드 ${fresh}장 · 중복 ${10 - fresh}장 · 조각 ${state.shards}/${TICKETS.shards}`)], [
+    ...(state.tickets >= 10 ? [[`10연 한 번 더 (${state.tickets}장)`, doTen]] : []),
+    close,
+  ]);
+  if (sound) void sounds.play(found[0].info.rank === 'SSR' ? 'ssr' : 'reveal');
+}
+
+const doTen = () => doPull(10);
+async function doPull(amount = 1) {
   if (busy || revealing) return;
   if (!player) return askNick();
-  if (state.tickets === 0) return outOfTickets();
+  if (state.nick && state.tickets < amount) return outOfTickets(state.tickets);
   void sounds.unlock();
   void sounds.play('open');
   busy = true;
   turn++;
   $('error').textContent = '';
   try {
-    const { card: id, isNew, isFirst, ...next } = await call({ method: 'POST' });
+    const { card: id, isNew, isFirst, results, ...next } = await call({ method: 'POST', ...(amount === 10 && { body: '{"count":10}' }) });
+    if (results) {
+      const infos = results.map((r) => cards.find((c) => c.id === r.card));
+      if (infos.includes(undefined)) return location.reload(); // 카드 목록이 새로 바뀌었다
+      const best = infos.find((c) => c.rank === 'SSR');
+      apply(next);
+      if (best) showSSR(best, {}, () => showTen(results, { sound: true }));
+      else showTen(results, { sound: true });
+      return;
+    }
     const card = cards.find((c) => c.id === id);
     if (!card) return location.reload(); // 카드 목록이 새로 바뀌었다
-    const options = { tag: tagOf({ isNew, isFirst }), caption: isFirst ? '이 카드를 가장 먼저 뽑았어요!' : isNew ? '' : next.shards ? `중복 조각 +1 (${next.shards}/${TICKETS.shards})` : '중복 조각을 다 모아 뽑기권 1장을 받았어요!', before: next.tickets ? [[`한 번 더 뽑기 (${next.tickets}장)`, doPull]] : [], sound: true };
+    const options = { tag: tagOf({ isNew, isFirst }), caption: isFirst ? '이 카드를 가장 먼저 뽑았어요!' : isNew ? '' : next.shards ? `중복 조각 +1 (${next.shards}/${TICKETS.shards})` : '중복 조각을 다 모아 뽑기권 1장을 받았어요!', before: next.tickets ? [[`한 번 더 뽑기 (${next.tickets}장)`, () => doPull()]] : [], sound: true };
     if (card.rank === 'SSR') showSSR(card, options);
     else showOne(card, options);
     apply(next);
   } catch (error) {
     console.error(error);
     if (error.status === 401) { player = null; return askNick('닉네임 기록을 찾지 못했어요. 다시 정해 주세요.'); }
-    if (error.message === 'empty') return outOfTickets();
+    if (error.message === 'empty') return amount === 1 ? outOfTickets() : ($('dialog').close(), $('error').textContent = '10연 뽑기에는 뽑기권 10장이 필요해요.');
     $('dialog').close();
     $('error').textContent = '카드를 뽑지 못했어요. 잠시 뒤 다시 눌러 주세요.';
   } finally { busy = false; }
@@ -430,7 +460,7 @@ function renderTickets() {
   $('ticket-more').textContent = `중복 조각 ${shards}/${TICKETS.shards} · ${Math.max(1, TICKETS.pity + 1 - pity)}번 안에 SSR 확정`;
   $('ask').hidden = tickets > 0 || request === 'wait';
   $('ask-note').textContent = tickets > 0 ? '' : request === 'wait' ? '요청했어요. 관리자의 승인을 기다리고 있어요.' : request === 'no' ? '지난 요청은 승인되지 않았어요.' : '';
-  if (tickets > 0 && $('error').textContent.startsWith('뽑기권을 다')) $('error').textContent = '';
+  if (tickets > 0 && $('error').textContent.match(/^(뽑기권을 다|10연)/)) $('error').textContent = '';
 }
 
 let drawnDex = '', shownDex = [];
@@ -487,12 +517,13 @@ async function start() {
     $('error').textContent = '카드 목록을 불러오지 못했어요. 새로고침해 주세요.';
     return;
   }
-  $('envelope').onclick = $('pull').onclick = doPull;
+  $('envelope').onclick = $('pull').onclick = () => doPull();
+  $('pull-ten').onclick = doTen;
   $('ask').onclick = askAdmin;
   try { player = localStorage.getItem(KEY); } catch { /* 저장소가 막혀 있으면 매번 새로 정한다 */ }
   try { apply(await call()); }
   catch (error) { console.error(error); render(); $('error').textContent = OFFLINE; }
-  $('pull').disabled = false;
+  $('pull').disabled = $('pull-ten').disabled = false;
   if (!player || (lastFeed !== null && !state.nick)) askNick();
   setInterval(poll, POLL_MS);
   document.addEventListener('visibilitychange', poll);

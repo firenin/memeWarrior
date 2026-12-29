@@ -120,6 +120,12 @@ dialog::backdrop { background: rgb(12 30 22 / .96); }
 .card.R .rank { background: var(--sky); }
 .card.SR .rank { background: var(--violet); }
 .card.SSR .rank { background: var(--yellow); }
+/* 10연 뽑기 결과. 누르면 크게 본다 */
+.ten { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 860px; margin: 0 auto; }
+.ten .card { content-visibility: visible; animation: pop .38s calc(var(--i) * 70ms) cubic-bezier(.2, 1.3, .5, 1) backwards; }
+.ten .card.SSR { border-color: #ffd05b; box-shadow: 0 0 0 3px #fff0b826, 0 0 26px #ffc828aa; }
+.ten .card .tag { top: auto; bottom: 5px; }
+@media (max-width: 640px) { .ten { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .ten .card .text { font-size: 12px; padding: 5px 6px 7px; } .ten .card .text b { font-size: 13px; } }
 .reveal .card { animation: pop .38s cubic-bezier(.2, 1.3, .5, 1) backwards; }
 @keyframes pop { from { opacity: 0; transform: translateY(40px) rotate(-5deg) scale(.8); } }
 .caption { color: #fff; text-align: center; margin: 14px auto 0; max-width: 34em; }

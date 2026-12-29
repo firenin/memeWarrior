@@ -39,7 +39,8 @@ export async function onRequestPost({ request, env }) {
   const id = request.headers.get('X-Player');
   const text = await request.text();
   if (!id) return join(env.DB, text);
-  return text ? ask(env.DB, id, text) : pull(env.DB, id);
+  if (!text) return pull(env.DB, id);
+  return text === '{"count":10}' ? pull(env.DB, id, 10) : ask(env.DB, id, text);
 }
 
 async function join(db, text) {
@@ -71,33 +72,46 @@ async function ask(db, id, text) {
   return json(state);
 }
 
-async function pull(db, id) {
-  // 뽑기권을 먼저 한 장 쓴다. 한 문장이라 동시에 눌러도 가진 것보다 많이 쓸 수 없다
+// 한 장 또는 열 장(10연)을 뽑는다
+async function pull(db, id, amount = 1) {
+  // 뽑기권을 먼저 쓴다. 한 문장이라 동시에 눌러도 가진 것보다 많이 쓸 수 없다
   const [, spent, known] = await db.batch([
     charge(db, id),
-    db.prepare('UPDATE players SET tickets = tickets - 1, pity = pity + 1 WHERE id = ? AND tickets > 0 RETURNING nick, pity').bind(id),
+    db.prepare('UPDATE players SET tickets = tickets - ?2, pity = pity + ?2 WHERE id = ?1 AND tickets >= ?2 RETURNING nick, pity').bind(id, amount),
     db.prepare('SELECT nick FROM players WHERE id = ?').bind(id),
   ]);
   if (!known.results.length) return json({ error: 'unknown player' }, 401);
   if (!spent.results.length) return json({ error: 'empty' }, 409);
-  const { nick, pity } = spent.results[0];
-  const card = draw(data.cards, Math.random, pity > TICKETS.pity ? 'SSR' : null);
+  const { nick } = spent.results[0];
+  let pity = spent.results[0].pity - amount;
+  const drawn = Array.from({ length: amount }, () => {
+    const card = draw(data.cards, Math.random, ++pity > TICKETS.pity ? 'SSR' : null);
+    if (card.rank === 'SSR') pity = 0;
+    return card;
+  });
+  const times = {}; // 카드마다 이번에 나온 수
+  for (const { id: card } of drawn) times[card] = (times[card] ?? 0) + 1;
+
   // batch는 한 트랜잭션이라 동시에 뽑아도 최초 한 명만 first_nick에 남는다.
-  const writes = [
-    db.prepare('INSERT INTO owned (player, card, count) VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET count = count + 1').bind(id, card.id),
-    db.prepare('INSERT INTO cards (id, pulls, owners, first_nick) VALUES (?, 1, 1, ?) ON CONFLICT DO UPDATE SET pulls = pulls + 1, owners = owners + (SELECT count = 1 FROM owned WHERE player = ? AND card = ?)').bind(card.id, nick, id, card.id),
-    // 중복이면 조각 하나, 다 모이면 바로 뽑기권 한 장으로 바뀐다
-    db.prepare('UPDATE players SET tickets = tickets + CAST((shards + d.dup) / ?3 AS INTEGER), shards = (shards + d.dup) % ?3 FROM (SELECT count > 1 AS dup FROM owned WHERE player = ?1 AND card = ?2) AS d WHERE id = ?1').bind(id, card.id, TICKETS.shards),
-  ];
-  if (card.rank === 'SSR') writes.push(
-    db.prepare('INSERT INTO feed (nick, card) VALUES (?, ?)').bind(nick, card.id),
-    db.prepare('UPDATE players SET pity = 0 WHERE id = ?').bind(id),
-  );
+  const writes = Object.entries(times).flatMap(([card, n]) => [
+    db.prepare('INSERT INTO owned (player, card, count) VALUES (?1, ?2, ?3) ON CONFLICT DO UPDATE SET count = count + ?3').bind(id, card, n),
+    db.prepare('INSERT INTO cards (id, pulls, owners, first_nick) VALUES (?1, ?2, 1, ?3) ON CONFLICT DO UPDATE SET pulls = pulls + ?2, owners = owners + (SELECT count = ?2 FROM owned WHERE player = ?4 AND card = ?1)').bind(card, n, nick, id),
+  ]);
+  // 중복이면 조각 하나, 다 모이면 바로 뽑기권 한 장으로 바뀐다. 가진 수가 이번에 나온 수와 같으면 한 장은 새 카드다
+  writes.push(db.prepare('UPDATE players SET tickets = tickets + CAST((shards + d.dup) / ?3 AS INTEGER), shards = (shards + d.dup) % ?3 FROM (SELECT SUM(j.value - (o.count = j.value)) AS dup FROM json_each(?2) AS j JOIN owned AS o ON o.player = ?1 AND o.card = j.key) AS d WHERE id = ?1').bind(id, JSON.stringify(times), TICKETS.shards));
+  const best = drawn.filter((c) => c.rank === 'SSR');
+  for (const card of best) writes.push(db.prepare('INSERT INTO feed (nick, card) VALUES (?, ?)').bind(nick, card.id));
+  if (best.length) writes.push(db.prepare('UPDATE players SET pity = ? WHERE id = ?').bind(pity, id));
   let state;
   try { state = toState(await db.batch([touch(db, id), ...writes, ...stateQueries(db, id)])); }
   catch (error) { // 카드를 주지 못했으면 뽑기권을 돌려준다
-    await db.prepare('UPDATE players SET tickets = tickets + 1, pity = pity - 1 WHERE id = ?').bind(id).run();
+    await db.prepare('UPDATE players SET tickets = tickets + ?2, pity = MAX(0, pity - ?2) WHERE id = ?1').bind(id, amount).run();
     throw error;
   }
-  return json({ card: card.id, isNew: state.owned[card.id] === 1, isFirst: state.cards.find((c) => c.id === card.id).pulls === 1, ...state });
+  const left = { ...times };
+  const results = drawn.map(({ id: card }) => {
+    const later = --left[card]; // 이번 묶음에서 이 뒤에 또 나온 수
+    return { card, isNew: state.owned[card] - later === 1, isFirst: state.cards.find((c) => c.id === card).pulls - later === 1 };
+  });
+  return json({ ...(amount === 1 ? results[0] : { results }), ...state });
 }
