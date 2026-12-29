@@ -8,6 +8,7 @@ const { cards } = JSON.parse(readFileSync(new URL('../data/memes.json', import.m
 test('카드 데이터가 빠짐없이 채워져 있다', () => {
   for (const r of core.RANKS) assert.ok(cards.some((c) => c.rank === r), r);
   assert.equal(new Set(cards.map((c) => c.id)).size, cards.length);
+  assert.equal(new Set(cards.map((c) => c.video)).size, cards.length);
   for (const c of cards) {
     assert.ok(c.name && c.about && c.credit && core.RANKS.includes(c.rank), c.id);
     assert.match(c.peak, /^\d{4}-\d{2}$/);
@@ -31,19 +32,7 @@ test('실제 뽑기 분포가 표시 확률과 맞다', () => {
   for (const r of core.RANKS) assert.ok(Math.abs(seen[r] / 1000 - core.RATES[r]) < 0.6, `${r} ${seen[r]}`);
 });
 
-test('뽑은 카드가 쌓이고 원본 저장 데이터는 바뀌지 않는다', () => {
-  const before = core.emptySave();
-  const first = core.pull(before, cards, () => 0);
-  const second = core.pull(first.save, cards, () => 0);
-  assert.deepEqual([first.isNew, second.isNew], [true, false]);
-  assert.equal(second.save.owned[second.card.id], 2);
-  assert.equal(second.save.pulls, 2);
-  assert.deepEqual(before, core.emptySave());
-});
-
-test('깨진 저장 데이터에서도 시작할 수 있다', () => {
-  for (const text of [null, '', '{', 'null', '[]', '{"v":4}']) assert.deepEqual(core.parseSave(text, cards), core.emptySave());
-  const save = core.parseSave('{"v":1,"owned":{"santa":2,"없는카드":3,"bestie":-1},"shards":"x"}', cards);
-  assert.deepEqual(save.owned, { santa: 2 });
-  assert.equal(save.pulls, 0);
+test('닉네임과 조사', () => {
+  assert.deepEqual([' 홍길동 ', 'a', 'ㅋㅋ_1'].map(core.cleanNick), ['홍길동', 'a', 'ㅋㅋ_1']);
+  assert.deepEqual(['산타 카리나', '거제시장', 'BAD'].map(core.withObject), ['산타 카리나를', '거제시장을', 'BAD을(를)']);
 });

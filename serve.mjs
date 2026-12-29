@@ -1,15 +1,28 @@
-// 로컬 확인용 정적 서버. 배포할 때는 필요 없다.
+// 로컬 확인용 서버. 기록은 메모리에만 두므로 끄면 사라진다. 배포할 때는 필요 없다.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { openDb } from './dev-db.js';
+import * as game from './functions/api/game.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.env.PORT) || 5173;
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 
+const env = { DB: openDb() };
+
+async function serveGame(req, res) {
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const request = new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers: req.headers, body: chunks.length ? Buffer.concat(chunks) : undefined });
+  const response = await (req.method === 'POST' ? game.onRequestPost : game.onRequestGet)({ request, env });
+  res.writeHead(response.status, Object.fromEntries(response.headers)).end(await response.text());
+}
+
 createServer(async (req, res) => {
   try {
+    if (req.url === '/api/game') return await serveGame(req, res);
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     const file = normalize(join(root, path === '/' ? 'index.html' : path));
     const type = types[extname(file)];

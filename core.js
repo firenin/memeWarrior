@@ -1,7 +1,6 @@
-// 화면과 무관한 순수 함수. 브라우저와 테스트가 함께 쓴다.
+// 화면과 무관한 순수 함수. 브라우저, 서버 함수, 테스트가 함께 쓴다.
 export const RANKS = ['N', 'R', 'SR', 'SSR'];
 export const RATES = { N: 55, R: 30, SR: 12, SSR: 3 }; // 합계 100(%)
-export const emptySave = () => ({ v: 3, owned: {}, pulls: 0 });
 
 // 등급을 먼저 정하고, 그 등급 안에서 고르게 뽑는다.
 export function draw(cards, rng = Math.random) {
@@ -11,24 +10,14 @@ export function draw(cards, rng = Math.random) {
   return pool[Math.floor(rng() * pool.length)];
 }
 
-// 아래 함수들은 저장 데이터의 원본을 바꾸지 않는다.
-export function addCard(save, card) {
-  const had = save.owned[card.id] ?? 0;
-  return { save: { ...save, owned: { ...save.owned, [card.id]: had + 1 } }, isNew: !had };
+// 쓸 수 있는 닉네임이면 다듬은 값, 아니면 null
+export function cleanNick(value) {
+  const nick = typeof value === 'string' ? value.normalize('NFC').trim() : '';
+  return /^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9_]{1,10}$/.test(nick) ? nick : null;
 }
 
-export function pull(save, cards, rng = Math.random) {
-  const card = draw(cards, rng);
-  return { card, ...addCard({ ...save, pulls: save.pulls + 1 }, card) };
-}
-
-// 저장 데이터가 깨졌거나 카드가 바뀌어도 쓸 수 있는 값만 살린다.
-export function parseSave(text, cards) {
-  let raw;
-  try { raw = JSON.parse(text); } catch { return emptySave(); }
-  if (!raw || ![1, 2, 3].includes(raw.v)) return emptySave();
-  const count = (n) => (Number.isSafeInteger(n) && n > 0 ? n : 0);
-  const owned = {};
-  for (const { id } of cards) if (count(raw.owned?.[id])) owned[id] = raw.owned[id];
-  return { v: 3, owned, pulls: count(raw.pulls) };
+// '를/을'을 붙인다. 한글로 끝나지 않으면 둘 다 적는다.
+export function withObject(word) {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  return word + (code < 0 || code > 11171 ? '을(를)' : code % 28 ? '을' : '를');
 }

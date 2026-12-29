@@ -1,8 +1,12 @@
-import { RANKS, RATES, pull, parseSave, emptySave } from './core.js';
+import { RANKS, RATES, cleanNick, withObject } from './core.js';
 
-const KEY = 'memeverse-v2';
+const KEY = 'memewarrior-player'; // 이 브라우저가 누구인지 증명하는 비밀 값
+const POLL_MS = 8000;
+const OFFLINE = '서버에 연결하지 못했어요. 잠시 뒤 자동으로 다시 시도해요.';
 const $ = (id) => document.getElementById(id);
-let cards = [], save = emptySave(), stats = null;
+let cards = [], player = null, busy = false, turn = 0, lastFeed = null;
+let state = { nick: null, owned: {}, cards: [], players: 0, feed: [] };
+let cancelReveal = null, revealing = false;
 
 function el(tag, className = '', text = '') {
   const node = document.createElement(tag);
@@ -11,70 +15,99 @@ function el(tag, className = '', text = '') {
   return node;
 }
 
-function store(next) {
-  save = next;
-  try { localStorage.setItem(KEY, JSON.stringify(save)); }
-  catch { $('error').textContent = '이 브라우저에는 기록을 저장할 수 없어요. 창을 닫으면 카드가 사라집니다.'; }
+// ── 서버: 닉네임, 콜렉션, 모두의 기록 ──
+async function call(options = {}) {
+  const response = await fetch('api/game', { ...options, headers: player ? { 'X-Player': player } : {}, signal: AbortSignal.timeout(8000) });
+  const body = await response.json();
+  if (!response.ok) throw Object.assign(new Error(body.error), { status: response.status });
+  return body;
+}
+
+function apply(next) {
+  if ($('error').textContent === OFFLINE) $('error').textContent = '';
+  // 처음 열었을 때 이미 있던 소식은 알리지 않는다
+  const news = lastFeed === null ? [] : next.feed.filter((item) => item.n > lastFeed);
+  lastFeed = Math.max(lastFeed ?? 0, ...next.feed.map((item) => item.n));
+  state = next;
   render();
+  for (const { nick, card } of news) {
+    const name = cards.find((c) => c.id === card)?.name;
+    // 내 SSR은 봉투 연출이 끝난 뒤에 알려 결과를 미리 드러내지 않는다
+    if (name) setTimeout(notify, nick === next.nick ? 2200 : 0, `${nick} 유저가 ${withObject(name)} 뽑았습니다!`);
+  }
 }
 
-// ── 전체 통계: 실패해도 게임은 그대로 된다 ──
-const COUNTED_KEY = 'memewarrior-counted'; // 이미 '가진 사람'으로 집계된 카드. 기록을 초기화해도 남겨 중복 집계를 막는다
-let sending = Promise.resolve();
-
-function readCounted() {
-  try { const list = JSON.parse(localStorage.getItem(COUNTED_KEY)); return Array.isArray(list) ? list : []; } catch { return []; }
+async function poll() {
+  if (document.hidden || busy) return;
+  const started = turn;
+  try {
+    const next = await call();
+    if (started === turn) apply(next); // 그사이 뽑았다면 옛 상태이므로 버린다
+  } catch (error) { console.warn('새 소식을 불러오지 못했어요', error); }
 }
 
-async function callStats(options) {
-  const response = await fetch('api/stats', { ...options, signal: AbortSignal.timeout(8000) });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  stats = await response.json();
-  renderStats();
+// ── SSR 알림: 차례로 하나씩, 카드 창 위에도 보이게 띄운다 ──
+const notices = [];
+function notify(text) {
+  notices.push(text);
+  if (notices.length === 1) showNotice();
+}
+function showNotice() {
+  const box = $('notice');
+  if (box.matches(':popover-open')) box.hidePopover();
+  if (!notices.length) return;
+  box.textContent = notices[0];
+  box.showPopover();
+  setTimeout(() => { notices.shift(); showNotice(); }, 4000);
 }
 
-// 뽑은 카드를 알린다. 순서대로 보내야 같은 카드가 두 번 집계되지 않는다.
-function report(drawn = []) {
-  const pulled = {};
-  for (const { id } of drawn) pulled[id] = (pulled[id] ?? 0) + 1;
-  const owned = Object.keys(save.owned);
-  sending = sending.then(async () => {
-    const counted = readCounted();
-    const owners = owned.filter((id) => !counted.includes(id));
-    if (!drawn.length && !owners.length) return callStats();
-    await callStats({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pulled, owners, player: !counted.length }) });
-    localStorage.setItem(COUNTED_KEY, JSON.stringify([...counted, ...owners]));
-  }).catch((error) => console.warn('통계를 불러오지 못했어요', error));
-}
-
-const ownersOf = (card) => {
-  const count = stats?.cards.find((c) => c.id === card.id)?.owners;
-  return count ? `지금까지 ${count.toLocaleString()}명이 이 카드를 가졌어요.` : '';
-};
+const recordOf = (card) => state.cards.find((c) => c.id === card.id);
+const ownersOf = (card) => `최초 발견: ${recordOf(card).first}. 지금까지 ${recordOf(card).owners.toLocaleString()}명이 가졌어요.`;
 
 function renderStats() {
-  $('stats').hidden = !stats.players;
-  $('stats-total').textContent = `${stats.players.toLocaleString()}명이 ${stats.pulls.toLocaleString()}장을 뽑았어요. 가장 많이 나온 카드예요.`;
-  const top = stats.cards.filter((c) => c.pulls).sort((a, b) => b.pulls - a.pulls).slice(0, 5);
+  const pulls = state.cards.reduce((sum, c) => sum + c.pulls, 0);
+  $('stats').hidden = !pulls;
+  $('stats-total').textContent = `${state.players.toLocaleString()}명이 ${pulls.toLocaleString()}장을 뽑았어요. 가장 많이 나온 카드예요.`;
+  const top = state.cards.filter((row) => cards.some((c) => c.id === row.id)).sort((a, b) => b.pulls - a.pulls).slice(0, 5);
   $('stats-list').replaceChildren(...top.map((row) => {
     const card = cards.find((c) => c.id === row.id);
     const item = el('li');
-    const bar = el('i', card?.rank);
+    const bar = el('i', card.rank);
     bar.style.width = `${row.pulls / top[0].pulls * 100}%`;
-    item.append(el('b', '', card?.name ?? row.id), el('span', '', `${row.pulls.toLocaleString()}장, ${row.owners.toLocaleString()}명`), bar);
+    item.append(el('b', '', card.name), el('span', '', `${row.pulls.toLocaleString()}장, ${row.owners.toLocaleString()}명`), bar);
     return item;
   }));
 }
 
-function cardNode(card, { tag = '', as = 'div' } = {}) {
+function cardNode(card, { tag = '', as = 'div', lazy = false } = {}) {
   const node = el(as, `card ${card.rank}`);
   const pic = el('span', 'pic');
   const photo = el('img', card.vertical ? 'vertical' : '');
-  photo.src = `https://i.ytimg.com/vi/${card.video}/maxresdefault.jpg`;
-  photo.alt = '';
+  const sizes = ['maxresdefault', 'sddefault', 'hqdefault'];
+  const animate = card.rank === 'SSR' && card.animation && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sources = [...(animate ? [card.animation] : []), ...sizes.map((size) => `https://i.ytimg.com/vi/${card.video}/${size}.jpg`)];
+  let size = 0;
+  const loadPhoto = () => {
+    const animated = animate && size === 0;
+    photo.className = card.vertical && !animated ? 'vertical' : '';
+    photo.style.objectPosition = animated ? (card.animationFocus ?? '50% 50%') : `${card.focus ?? 50}% 50%`;
+    photo.src = sources[size];
+  };
+  photo.alt = `${card.name} 화제의 순간`;
+  photo.loading = lazy ? 'lazy' : 'eager';
+  photo.decoding = 'async';
   photo.draggable = false;
-  if (!card.vertical) photo.style.objectPosition = `${card.focus}% 50%`;
-  photo.onerror = () => photo.remove(); // 원본이 사라지면 등급 색만 남는다
+  const nextPhoto = () => {
+    if (++size < sources.length) loadPhoto();
+    else {
+      photo.remove();
+      pic.prepend(el('span', 'photo-missing', '사진을 불러오지 못했어요'));
+    }
+  };
+  photo.onerror = nextPhoto;
+  // 유튜브가 오류 대신 120px짜리 기본 이미지를 돌려주는 경우도 있다.
+  photo.onload = () => { if (photo.naturalWidth <= 120) nextPhoto(); };
+  loadPhoto();
   pic.append(photo);
   pic.append(el('span', 'rank', card.rank));
   if (tag) pic.append(el('span', 'tag', tag));
@@ -84,19 +117,30 @@ function cardNode(card, { tag = '', as = 'div' } = {}) {
   return node;
 }
 
+function clearReveal() {
+  cancelReveal?.();
+  cancelReveal = null;
+  revealing = false;
+  $('dialog').classList.remove('ssr-summon', 'ssr-result');
+}
+
 function openDialog(nodes, actions) {
+  clearReveal();
   $('dialog-body').replaceChildren(...nodes);
   $('dialog-actions').replaceChildren(...actions.map(([label, run]) => {
     const button = el('button', '', label);
     button.onclick = () => run(button);
     return button;
   }));
-  if (!$('dialog').open) $('dialog').showModal();
+  if (!$('dialog').open) {
+    $('dialog').showModal();
+    if ($('notice').matches(':popover-open')) { $('notice').hidePopover(); $('notice').showPopover(); } // 새로 연 창보다 위로
+  }
   $('dialog').scrollTop = 0;
   $('dialog-actions').firstChild.focus({ preventScroll: true });
 }
 const close = ['닫기', () => $('dialog').close()];
-const tagOf = ({ isNew }) => (isNew ? '새 카드' : '중복');
+const tagOf = ({ isNew, isFirst }) => (isFirst ? '최초 발견' : isNew ? '새 카드' : '중복');
 
 async function share(card, button) {
   const text = `[${card.rank}] ${card.name}\n${card.about}\nmemeWarrior에서 뽑음`;
@@ -109,37 +153,154 @@ async function share(card, button) {
   }
 }
 
-function showOne(card, { tag = '', caption = '', before = [], reveal = true } = {}) {
+function showOne(card, { tag = '', caption = '', before = [], reveal = true, ssr = false, cardView = null } = {}) {
   const box = el('div', reveal ? 'single reveal' : 'single');
-  box.append(cardNode(card, { tag }));
-  openDialog([box, el('p', 'caption', [caption, `사진 출처: 유튜브 ${card.credit}`].filter(Boolean).join(' '))], [
+  box.append(cardView ?? cardNode(card, { tag }));
+  const source = el('p', 'caption', [caption, `사진 출처: 유튜브 ${card.credit}`].filter(Boolean).join(' '));
+  if (card.rank === 'SSR' && card.animationSource) {
+    const link = el('a', '', `움짤 출처: ${card.animationCredit}`);
+    link.href = card.animationSource;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    source.append(' ', link);
+  }
+  const title = el('p', 'ssr-title', 'SSR 획득!');
+  title.setAttribute('role', 'status');
+  openDialog([...(ssr ? [title] : []), box, source], [
     ...before,
     ['원본 영상', () => window.open(`https://www.youtube.com/watch?v=${card.video}`, '_blank', 'noopener')],
     ['공유하기', (button) => share(card, button)],
     close,
   ]);
+  if (ssr) $('dialog').classList.add('ssr-result');
 }
 
-function doPull() {
-  const out = pull(save, cards);
-  store(out.save);
-  report([out.card]);
-  showOne(out.card, { tag: tagOf(out), before: [['한 번 더 뽑기', doPull]] });
+function showSSR(card, options) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return showOne(card, { ...options, ssr: true });
+
+  // 움짤도 빛이 모이는 동안 미리 불러온다.
+  const cardView = cardNode(card, { tag: options.tag });
+  const stage = el('div', 'ssr-stage');
+  const rays = el('span', 'ssr-rays');
+  rays.setAttribute('aria-hidden', 'true');
+  const sparks = el('span', 'ssr-sparks');
+  sparks.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 24; i++) {
+    const spark = el('i');
+    spark.style.setProperty('--angle', `${i * 137.5}deg`);
+    spark.style.setProperty('--distance', `${110 + i % 5 * 24}px`);
+    spark.style.setProperty('--delay', `${i % 8 * 45}ms`);
+    sparks.append(spark);
+  }
+  const envelope = el('div', 'ssr-envelope');
+  envelope.setAttribute('aria-hidden', 'true');
+  const svg = $('envelope').querySelector('svg').cloneNode(true);
+  svg.querySelector('rect').setAttribute('fill', '#ffc828');
+  const flap = svg.querySelector('path[fill="#ff7a64"]');
+  flap.setAttribute('fill', '#ffeaa0');
+  flap.classList.add('ssr-flap');
+  const seal = svg.querySelector('text');
+  seal.textContent = 'SSR';
+  seal.setAttribute('font-size', '26');
+  seal.setAttribute('y', '128');
+  envelope.append(svg);
+  const message = el('p', 'ssr-message', '특별한 기운이 느껴져요');
+  message.setAttribute('role', 'status');
+  stage.append(rays, sparks, el('p', 'ssr-eyebrow', '특별한 카드 도착'), envelope, message);
+
+  let active = true;
+  const finish = () => {
+    if (!active || !$('dialog').open) return;
+    showOne(card, { ...options, ssr: true, cardView });
+  };
+  openDialog([stage], [['바로 확인', finish]]);
+  $('dialog').classList.add('ssr-summon');
+  revealing = true;
+  const timer = setTimeout(finish, 2000);
+  cancelReveal = () => { active = false; clearTimeout(timer); };
 }
 
-function render() {
-  $('progress').textContent = `${Object.keys(save.owned).length}/${cards.length}`;
-  $('dex').replaceChildren(...cards.map((card) => {
-    const count = save.owned[card.id];
-    if (count) {
-      const node = cardNode(card, { as: 'button', tag: count > 1 ? `${count}장` : '' });
-      node.onclick = () => showOne(card, { caption: ownersOf(card), reveal: false });
-      return node;
-    }
+function askNick(message = '') {
+  const input = el('input');
+  input.maxLength = 10;
+  input.autocomplete = 'off';
+  input.setAttribute('aria-label', '닉네임');
+  input.placeholder = '닉네임 (10자까지)';
+  const error = el('p', 'nick-error', message);
+  error.setAttribute('role', 'alert');
+  const form = el('form', 'nick');
+  form.append(el('h2', '', '닉네임을 정해 주세요'), el('p', '', '가입 없이 이 브라우저에서 계속 쓰는 이름이에요. 다른 사람에게도 보이니 실명은 피해 주세요.'), input, error);
+  const submit = async (event) => {
+    event?.preventDefault();
+    if (busy) return;
+    const nick = cleanNick(input.value);
+    if (!nick) { error.textContent = '한글, 영문, 숫자, 밑줄(_)로 1~10자를 써 주세요.'; return input.focus(); }
+    busy = true;
+    turn++;
+    player = null;
+    try {
+      const { id, ...next } = await call({ method: 'POST', body: JSON.stringify({ nick }) });
+      player = id;
+      try { localStorage.setItem(KEY, id); } catch { $('error').textContent = '이 브라우저에는 저장할 수 없어서 창을 닫으면 닉네임과 카드를 잃어요.'; }
+      apply(next);
+      $('dialog').close();
+    } catch (failure) {
+      error.textContent = failure.status === 409 ? '이미 누가 쓰고 있어요. 다른 닉네임을 골라 주세요.' : '등록하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+      input.focus();
+    } finally { busy = false; }
+  };
+  form.onsubmit = submit;
+  openDialog([form], [['시작하기', () => submit()]]);
+  input.focus();
+}
+
+async function doPull() {
+  if (busy || revealing) return;
+  if (!player) return askNick();
+  busy = true;
+  turn++;
+  $('error').textContent = '';
+  try {
+    const { card: id, isNew, isFirst, ...next } = await call({ method: 'POST' });
+    const card = cards.find((c) => c.id === id);
+    if (!card) return location.reload(); // 카드 목록이 새로 바뀌었다
+    const options = { tag: tagOf({ isNew, isFirst }), caption: isFirst ? '이 카드를 가장 먼저 뽑았어요!' : '', before: [['한 번 더 뽑기', doPull]] };
+    if (card.rank === 'SSR') showSSR(card, options);
+    else showOne(card, options);
+    apply(next);
+  } catch (error) {
+    console.error(error);
+    if (error.status === 401) { player = null; return askNick('닉네임 기록을 찾지 못했어요. 다시 정해 주세요.'); }
+    $('dialog').close();
+    $('error').textContent = '카드를 뽑지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+  } finally { busy = false; }
+}
+
+// 내 카드는 그대로, 남만 가진 카드는 회색, 아무도 못 뽑은 카드는 ???
+function dexNode(card) {
+  const record = recordOf(card), count = state.owned[card.id];
+  if (!record) {
     const node = el('div', 'card locked');
-    node.append(el('b', '', card.rank), el('span', '', card.name));
+    node.append(el('b', '', '???'), el('span', '', '아직 아무도 뽑지 못했어요'));
     return node;
-  }));
+  }
+  const node = cardNode(card, { as: count ? 'button' : 'div', tag: count > 1 ? `${count}장` : count ? '' : '미보유', lazy: true });
+  node.lastChild.append(el('span', 'first', `최초 발견: ${record.first}`));
+  if (count) node.onclick = () => showOne(card, { caption: ownersOf(card), reveal: false });
+  else node.classList.add('missing');
+  return node;
+}
+
+let drawnDex = '';
+function render() {
+  $('progress').textContent = `${cards.filter((c) => state.owned[c.id]).length}/${cards.length}`;
+  $('me').textContent = state.nick ? `${state.nick} 님의 콜렉션에 담겨요` : '';
+  renderStats();
+  // 바뀐 것이 있을 때만 다시 그려 읽던 위치와 초점을 지킨다
+  const key = JSON.stringify([state.owned, state.cards.map((c) => [c.id, c.first])]);
+  if (key === drawnDex) return;
+  drawnDex = key;
+  $('dex').replaceChildren(...cards.map(dexNode));
 }
 
 function show(view) {
@@ -149,13 +310,6 @@ function show(view) {
     if (name === view) $(`tab-${name}`).setAttribute('aria-current', 'page');
   }
   scrollTo(0, 0);
-}
-
-function confirmReset() {
-  openDialog([el('p', 'caption', '모은 카드가 모두 사라지고 되돌릴 수 없어요.')], [
-    ['취소', () => $('dialog').close()],
-    ['모두 지우기', () => { store(emptySave()); $('dialog').close(); }],
-  ]);
 }
 
 async function start() {
@@ -170,19 +324,19 @@ async function start() {
     $('error').textContent = '카드 목록을 불러오지 못했어요. 새로고침해 주세요.';
     return;
   }
-  let text = null;
-  try { text = localStorage.getItem(KEY); } catch { /* 저장소가 막혀 있어도 뽑기는 된다 */ }
-  save = parseSave(text, cards);
   $('odds').textContent = `무료, 횟수 제한 없음. 확률 ${RANKS.map((r) => `${r} ${RATES[r]}%`).join(', ')}`;
-  render();
-  report();
   $('envelope').onclick = $('pull').onclick = doPull;
-  $('reset').onclick = confirmReset;
+  try { player = localStorage.getItem(KEY); } catch { /* 저장소가 막혀 있으면 매번 새로 정한다 */ }
+  try { apply(await call()); }
+  catch (error) { console.error(error); render(); $('error').textContent = OFFLINE; }
   $('pull').disabled = false;
-  // 다른 탭에서 뽑은 기록을 덮어쓰지 않도록 맞춘다
-  addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) { save = parseSave(e.newValue, cards); render(); } });
+  if (!player || (lastFeed !== null && !state.nick)) askNick();
+  setInterval(poll, POLL_MS);
+  document.addEventListener('visibilitychange', poll);
 }
 
 $('tab-gacha').onclick = () => show('gacha');
 $('tab-dex').onclick = () => show('dex');
+$('dialog').addEventListener('close', clearReveal);
+$('dialog').addEventListener('cancel', clearReveal);
 start();

@@ -1,13 +1,20 @@
 # memeWarrior
 
-화제의 연예인을 카드로 뽑아 모으는 무료 웹 게임. 게임은 정적 사이트로 돌고, 전체 통계만 Cloudflare Pages Function(`functions/api/stats.js`)과 D1에 저장한다.
+2026년 화제의 순간을 카드로 뽑아 모으는 무료 웹 게임. 닉네임, 뽑기, 콜렉션은 Cloudflare Pages Function(`functions/api/game.js`)과 D1이 맡는다.
 
 - 실행: `npm run dev` 후 http://localhost:5173
-- 통계까지 실행: `npm run build` 후 `npx wrangler d1 migrations apply memewarrior-stats --local`, `npx wrangler pages dev`
+- `npm run dev`는 서버 기능까지 메모리 DB로 흉내 낸다. 끄면 닉네임과 기록이 사라진다.
+- DB 구조를 바꾸면 `migrations/`에 파일을 추가하고 배포 전에 `npx wrangler d1 migrations apply memewarrior-stats --remote`를 실행한다.
 - 배포: `npm run build` 후 `npx wrangler pages deploy --branch main`
 - 테스트: `npm test`
 - 카드 목록: `data/memes.json`. 사진은 `video`(유튜브 영상 id)의 썸네일을 유튜브에서 불러온다. `focus`는 얼굴의 가로 위치(%), 세로 영상은 `vertical: true`, `credit`은 업로더 이름이다.
+- 썸네일은 최대 해상도 → 표준 해상도 → 고품질 순서로 재시도한다.
+- SSR 중 산타 카리나·베스티만 `animation`에 지정한 GIF 직접 주소를 썸네일로 쓴다. `animationFocus`로 구도를 조정하고 `animationCredit`·`animationSource`로 출처를 표시한다. 움짤 로딩 실패 또는 기기의 ‘동작 줄이기’ 설정 시 기존 유튜브 정지 썸네일을 쓴다. SR·R·N은 정지 이미지다. 원본 영상 링크는 기존 유튜브 영상으로 유지한다.
 - 확률: `core.js` 맨 위
+- 닉네임: 로그인 없이 브라우저에 저장한 비밀 값으로 구분하므로 다른 기기로 옮길 수 없다. 최초 발견과 SSR 알림은 모두에게 보인다.
+- SSR을 뽑으면 약 2초간 금빛 봉투·빛줄기·별빛 연출 후 움짤 카드와 ‘SSR 획득!’을 표시한다. ‘바로 확인’으로 건너뛸 수 있고, 동작 줄이기 설정에서는 결과를 즉시 표시한다. 카드는 연출 전에 저장되며 콜렉션에서 다시 볼 때는 연출을 반복하지 않는다.
+
+사진·영상 교체 확인일: 2026-12-29. 산타 카리나는 관련 직캠의 공개 조회수를 비교해 걸그룹갤러리의 [11월 28일 KISS N TELL 직캠](https://www.youtube.com/watch?v=0qGNqMTzayc)으로 교체했다. 유튜브 페이지의 공개 메타데이터 기준 16,159,348회로, 기존 buchaCAM 영상 44,599회와 비교 후보 DaftTaengk 3,043,905회, 무슨 말이 필요해 2,990,311회, connect 2,398,267회, Coating 803,896회보다 높았다. 조회수는 확인 시점의 값이며 자동 갱신하지 않는다. 리센느는 ‘갸루의 자세에 대해서 배워보았습니다’ 원본, 베스티·투어스·하츠투하츠·에이티즈는 화제곡 무대, 다른 인물은 해당 방송 장면으로 연결했다.
 
 
 ## 다른 컴퓨터에서 이어서 하기
@@ -19,4 +26,4 @@
 3. 작업 후: `git add -A`, `git commit -m "바꾼 내용"`, `git push`
 
 배포하려면 그 컴퓨터에서 `npx wrangler login`을 한 번 해야 한다. 푸시만으로는 사이트가 바뀌지 않는다.
-뽑은 카드 기록은 브라우저에 저장되므로 컴퓨터끼리 옮겨지지 않는다.
+닉네임은 브라우저마다 따로라 컴퓨터끼리 옮겨지지 않는다.
