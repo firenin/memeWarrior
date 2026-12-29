@@ -41,14 +41,6 @@ test('뽑은 카드가 쌓이고 원본 저장 데이터는 바뀌지 않는다'
   assert.deepEqual(before, core.emptySave());
 });
 
-test('오늘의 카드는 한국 자정에 바뀌고 같은 날에는 같다', () => {
-  assert.equal(core.kstDate(Date.UTC(2026, 11, 28, 14, 59)), '2026-12-28');
-  assert.equal(core.kstDate(Date.UTC(2026, 11, 28, 15, 0)), '2026-12-29');
-  assert.equal(core.dailyCard(cards, '2026-12-28'), core.dailyCard(cards, '2026-12-28'));
-  const month = Array.from({ length: 31 }, (_, i) => core.dailyCard(cards, `2026-12-${String(i + 1).padStart(2, '0')}`).id);
-  assert.ok(new Set(month).size >= 8);
-});
-
 test('깨진 저장 데이터에서도 시작할 수 있다', () => {
   for (const text of [null, '', '{', 'null', '[]', '{"v":4}']) assert.deepEqual(core.parseSave(text, cards), core.emptySave());
   const save = core.parseSave('{"v":1,"owned":{"santa":2,"없는카드":3,"bestie":-1},"shards":"x"}', cards);

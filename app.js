@@ -1,4 +1,4 @@
-import { RANKS, RATES, pull, addCard, dailyCard, kstDate, parseSave, emptySave } from './core.js';
+import { RANKS, RATES, pull, parseSave, emptySave } from './core.js';
 
 const KEY = 'memeverse-v2';
 const $ = (id) => document.getElementById(id);
@@ -127,20 +127,8 @@ function doPull() {
   showOne(out.card, { tag: tagOf(out), before: [['한 번 더 뽑기', doPull]] });
 }
 
-function doDaily() {
-  const today = kstDate();
-  const card = dailyCard(cards, today);
-  const caption = '오늘은 모두가 이 카드를 받아요. 내일 새 카드가 나옵니다.';
-  if (save.daily === today) return showOne(card, { caption });
-  const added = addCard({ ...save, daily: today }, card);
-  store(added.save);
-  report();
-  showOne(card, { tag: tagOf(added), caption });
-}
-
 function render() {
   $('progress').textContent = `${Object.keys(save.owned).length}/${cards.length}`;
-  $('daily').textContent = save.daily === kstDate() ? '오늘의 카드 다시 보기' : '오늘의 카드 받기';
   $('dex').replaceChildren(...cards.map((card) => {
     const count = save.owned[card.id];
     if (count) {
@@ -189,9 +177,8 @@ async function start() {
   render();
   report();
   $('envelope').onclick = $('pull').onclick = doPull;
-  $('daily').onclick = doDaily;
   $('reset').onclick = confirmReset;
-  for (const id of ['pull', 'daily']) $(id).disabled = false;
+  $('pull').disabled = false;
   // 다른 탭에서 뽑은 기록을 덮어쓰지 않도록 맞춘다
   addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) { save = parseSave(e.newValue, cards); render(); } });
 }

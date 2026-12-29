@@ -1,7 +1,7 @@
 // 화면과 무관한 순수 함수. 브라우저와 테스트가 함께 쓴다.
 export const RANKS = ['N', 'R', 'SR', 'SSR'];
 export const RATES = { N: 55, R: 30, SR: 12, SSR: 3 }; // 합계 100(%)
-export const emptySave = () => ({ v: 3, owned: {}, pulls: 0, daily: '' });
+export const emptySave = () => ({ v: 3, owned: {}, pulls: 0 });
 
 // 등급을 먼저 정하고, 그 등급 안에서 고르게 뽑는다.
 export function draw(cards, rng = Math.random) {
@@ -22,17 +22,6 @@ export function pull(save, cards, rng = Math.random) {
   return { card, ...addCard({ ...save, pulls: save.pulls + 1 }, card) };
 }
 
-// 한국 시간 기준 날짜(YYYY-MM-DD)
-export const kstDate = (now = Date.now()) => new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
-
-// 날짜만으로 정하므로 서버 없이도 모두 같은 카드를 받는다.
-export function dailyCard(cards, date) {
-  let hash = 2166136261;
-  for (const ch of `daily:${date}`) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619);
-  hash = Math.imul(hash ^ (hash >>> 15), 2246822507);
-  return cards[((hash ^ (hash >>> 13)) >>> 0) % cards.length];
-}
-
 // 저장 데이터가 깨졌거나 카드가 바뀌어도 쓸 수 있는 값만 살린다.
 export function parseSave(text, cards) {
   let raw;
@@ -41,5 +30,5 @@ export function parseSave(text, cards) {
   const count = (n) => (Number.isSafeInteger(n) && n > 0 ? n : 0);
   const owned = {};
   for (const { id } of cards) if (count(raw.owned?.[id])) owned[id] = raw.owned[id];
-  return { v: 3, owned, pulls: count(raw.pulls), daily: typeof raw.daily === 'string' ? raw.daily : '' };
+  return { v: 3, owned, pulls: count(raw.pulls) };
 }
