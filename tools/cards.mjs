@@ -3,13 +3,14 @@
 //   node tools/cards.mjs add <새카드.json> [YYYY-MM-DD]         새 카드 추가 (배열, id가 겹치면 거절)
 //   node tools/cards.mjs check [id...]                           유튜브 영상과 썸네일이 살아 있는지 확인
 import { readFileSync, writeFileSync } from 'node:fs';
-import { RANKS } from '../core.js';
+import { RANKS, slotOf } from '../core.js';
 
 const FILE = new URL('../data/memes.json', import.meta.url);
-const KEYS = ['no', 'id', 'rank', 'name', 'peak', 'about', 'video', 'credit', 'focus', 'vertical', 'animation', 'animationFocus', 'animationCredit', 'animationSource', 'history'];
+const KEYS = ['no', 'id', 'rank', 'name', 'peak', 'about', 'video', 'credit', 'focus', 'vertical', 'animation', 'animationFocus', 'animationCredit', 'animationSource', 'slot', 'history'];
 const { cards } = JSON.parse(readFileSync(FILE, 'utf8'));
 const [command, ...args] = process.argv.slice(2);
 const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format();
+const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', hourCycle: 'h23' }).format());
 const fail = (message) => { console.error(message); process.exit(1); };
 const dateOf = (value = today) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : fail(`날짜 형식이 틀렸다: ${value}`));
 
@@ -38,7 +39,7 @@ if (command === 'rank') {
   for (const card of JSON.parse(readFileSync(args[0], 'utf8'))) {
     if (cards.some((c) => c.id === card.id || c.video === card.video)) fail(`이미 있는 카드나 영상: ${card.id}`);
     if (!RANKS.includes(card.rank)) fail(`없는 등급: ${card.id}`);
-    cards.push({ ...card, no: Math.max(...cards.map((c) => c.no)) + 1, history: [{ date: on, rank: card.rank }] });
+    cards.push({ ...card, no: Math.max(...cards.map((c) => c.no)) + 1, slot: slotOf(hour), history: [{ date: on, rank: card.rank }] });
   }
   save();
 } else if (command === 'check') {

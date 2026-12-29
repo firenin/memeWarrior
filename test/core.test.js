@@ -18,6 +18,7 @@ test('카드 데이터가 빠짐없이 채워져 있다', () => {
       assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(h.date) && core.RANKS.includes(h.rank), c.id);
       if (i) assert.ok(h.date > c.history[i - 1].date && h.rank !== c.history[i - 1].rank, `${c.id}: 기록 순서`);
     });
+    assert.ok(c.slot === undefined || core.SLOTS.includes(c.slot), c.id);
     assert.match(c.video, /^[\w-]{11}$/);
     assert.ok(c.vertical || (c.focus >= 0 && c.focus <= 100), c.id);
     if (c.rank === 'SSR') assert.ok(c.animation, `${c.id}: SSR은 움짤이 필요하다`);
@@ -52,6 +53,7 @@ test('티어 기록과 목록 버전', () => {
 });
 
 test('최근 추가된 카드가 먼저 온다', () => {
+  assert.deepEqual([0, 5, 6, 12, 17, 18, 23].map(core.slotOf), ['자정', '자정', '새벽', '정오', '정오', '저녁', '저녁']);
   const card = (no, date) => ({ no, history: [{ date }, { date: '2027-05-05' }] });
   assert.deepEqual(core.recentCards([card(1, '2026-12-29'), card(3, '2027-01-01'), card(2, '2026-12-29')], 2).map((c) => c.no), [3, 2]);
 });

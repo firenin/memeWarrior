@@ -33,7 +33,8 @@ main { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 16px 16
 .actions .primary:hover:not(:disabled) { background: #2c4a3c; }
 #error:empty, #me:empty { display: none; }
 .recent { min-width: 0; }
-.recent h2 { font-size: 24px; margin: 0 0 10px; }
+.recent h2 { font-size: 24px; margin: 0; }
+.recent .recent-title p { margin: 2px 0 10px; font-size: 14px; }
 /* 좁은 화면: 옆으로 넘기는 한 줄. 넓은 화면: 아래 @media에서 봉투 양옆으로 나뉜다 */
 .recent-lists { display: flex; gap: 10px; margin: 0 -16px; padding: 0 16px 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 16px; }
 .recent ol { display: contents; list-style: none; }
@@ -160,7 +161,8 @@ footer a { color: inherit; display: inline-block; padding: 8px 4px; }
   .intro h2 { font-size: clamp(60px, 5.7vw, 84px); }
   .recent, .recent-lists { display: contents; }
   .recent[hidden] { display: none; }
-  .recent h2 { grid-area: 1 / 1; margin: 0; }
+  .recent-title { grid-area: 1 / 1; }
+  .recent .recent-title p { margin-bottom: 0; }
   .recent ol { display: grid; align-content: start; gap: 12px; margin: 0; padding: 0; }
   #recent-left { grid-area: 2 / 1; }
   #recent-right { grid-area: 2 / 3; }

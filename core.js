@@ -17,6 +17,10 @@ export function versionOf(cards) {
   return `${cards.length}.${hash >>> 0}`;
 }
 
+// 하루 네 번(0시, 6시, 12시, 18시) 추가한다. 늦게 실행돼도 그 시간대로 친다.
+export const SLOTS = ['자정', '새벽', '정오', '저녁'];
+export const slotOf = (hour) => SLOTS[Math.floor(hour / 6)];
+
 // 최근에 들어온 카드부터. 같은 날이면 번호가 큰 쪽이 나중에 들어온 카드다.
 export function recentCards(cards, count = 6) {
   return cards.toSorted((a, b) => b.history[0].date.localeCompare(a.history[0].date) || b.no - a.no).slice(0, count);
