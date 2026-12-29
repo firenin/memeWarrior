@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { RANKS } from '../core.js';
 
 const FILE = new URL('../data/memes.json', import.meta.url);
-const KEYS = ['id', 'rank', 'name', 'peak', 'about', 'video', 'credit', 'focus', 'vertical', 'animation', 'animationFocus', 'animationCredit', 'animationSource', 'history'];
+const KEYS = ['no', 'id', 'rank', 'name', 'peak', 'about', 'video', 'credit', 'focus', 'vertical', 'animation', 'animationFocus', 'animationCredit', 'animationSource', 'history'];
 const { cards } = JSON.parse(readFileSync(FILE, 'utf8'));
 const [command, ...args] = process.argv.slice(2);
 const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format();
@@ -38,7 +38,7 @@ if (command === 'rank') {
   for (const card of JSON.parse(readFileSync(args[0], 'utf8'))) {
     if (cards.some((c) => c.id === card.id || c.video === card.video)) fail(`이미 있는 카드나 영상: ${card.id}`);
     if (!RANKS.includes(card.rank)) fail(`없는 등급: ${card.id}`);
-    cards.push({ ...card, history: [{ date: on, rank: card.rank }] });
+    cards.push({ ...card, no: Math.max(...cards.map((c) => c.no)) + 1, history: [{ date: on, rank: card.rank }] });
   }
   save();
 } else if (command === 'check') {

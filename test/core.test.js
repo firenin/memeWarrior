@@ -9,6 +9,7 @@ test('카드 데이터가 빠짐없이 채워져 있다', () => {
   for (const r of core.RANKS) assert.ok(cards.some((c) => c.rank === r), r);
   assert.equal(new Set(cards.map((c) => c.id)).size, cards.length);
   assert.equal(new Set(cards.map((c) => c.video)).size, cards.length);
+  assert.deepEqual(cards.map((c) => c.no).sort((a, b) => a - b), cards.map((_, i) => i + 1), '번호는 1부터 빠짐없이');
   for (const c of cards) {
     assert.ok(c.name && c.about && c.credit && core.RANKS.includes(c.rank), c.id);
     assert.match(c.peak, /^\d{4}-\d{2}$/);

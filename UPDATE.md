@@ -4,7 +4,7 @@
 
 1. `git status --short`가 비어 있고 브랜치가 `main`인지 본다. 다른 작업이 남아 있으면 건드리지 말고 멈춘다. `git pull --ff-only` 후 `data/memes.json`의 카드 이름을 모두 읽는다. 같은 이슈를 또 만들지 않는다.
 2. 지난 업데이트 뒤에 한국에서 새로 유행한 이슈를 검색해 확인한다. 확인되지 않으면 넣지 않는다. 한 번에 0~3장. 새 이슈가 없으면 억지로 채우지 말고 0장으로 끝낸다.
-3. 새 카드를 배열로 적은 임시 JSON을 만들고 `node tools/cards.mjs add <파일>`로 넣는다. `history`는 도구가 만든다.
+3. 새 카드를 배열로 적은 임시 JSON을 만들고 `node tools/cards.mjs add <파일>`로 넣는다. `no`(카드 번호)와 `history`는 도구가 만든다. 번호는 한 번 붙으면 바꾸거나 다시 쓰지 않는다.
 4. 티어를 다시 본다. 바꿀 카드만 `node tools/cards.mjs rank <id> <등급>`으로 바꾼다. `rank`와 `history`를 손으로 고치지 않는다. 카드를 지우지 않는다(유저가 가지고 있다).
 5. `npm test`와 `node tools/cards.mjs check`가 모두 통과해야 커밋하고 푸시한다. 하나라도 실패하면 올리지 않고 이유를 남긴다. 바꾼 카드가 없으면 여기서 끝낸다.
    - 커밋: `git -c user.name=firenin -c user.email=28840901+firenin@users.noreply.github.com commit -m "이슈 업데이트 YYYY-MM-DD" -- data/memes.json`

@@ -79,6 +79,7 @@ function showNotice() {
   setTimeout(() => { notices.shift(); showNotice(); }, 4000);
 }
 
+const numberOf = (card) => `No.${String(card.no).padStart(3, '0')}`;
 const recordOf = (card) => state.cards.find((c) => c.id === card.id);
 const ownersOf = ({ first, owners }) => `최초 보유자 ${first}${owners > 1 ? ` 외 ${(owners - 1).toLocaleString()}명` : ''}`;
 
@@ -115,7 +116,7 @@ function cardNode(card, { tag = '', as = 'div', lazy = false } = {}) {
   pic.append(el('span', 'rank', card.rank));
   if (tag) pic.append(el('span', 'tag', tag));
   const text = el('span', 'text');
-  text.append(el('b', '', card.name), el('span', 'peak', `${card.peak.replace('-0', '년 ').replace('-', '년 ')}월 이슈`), el('span', 'about', card.about));
+  text.append(el('span', 'no', numberOf(card)), el('b', '', card.name), el('span', 'peak', `${card.peak.replace('-0', '년 ').replace('-', '년 ')}월 이슈`), el('span', 'about', card.about));
   node.append(pic, text);
   return node;
 }
@@ -173,7 +174,7 @@ function tierNode(card) {
   return box;
 }
 
-function showOne(card, { tag = '', caption = '', before = [], reveal = true, ssr = false, cardView = null, sound = false } = {}) {
+function showOne(card, { tag = '', caption = '', before = [], reveal = true, ssr = false, cardView = null, sound = false, mine = true } = {}) {
   const box = el('div', reveal ? 'single reveal' : 'single');
   box.append(cardView ?? cardNode(card, { tag }));
   const source = el('p', 'caption', [caption, `사진 출처: 유튜브 ${card.credit}`].filter(Boolean).join(' '));
@@ -189,7 +190,7 @@ function showOne(card, { tag = '', caption = '', before = [], reveal = true, ssr
   openDialog([...(ssr ? [title] : []), box, tierNode(card), source], [
     ...before,
     ['원본 영상', () => window.open(`https://www.youtube.com/watch?v=${card.video}`, '_blank', 'noopener')],
-    ['공유하기', (button) => share(card, button)],
+    ...(mine ? [['공유하기', (button) => share(card, button)]] : []),
     close,
   ]);
   if (ssr) $('dialog').classList.add('ssr-result');
@@ -310,30 +311,67 @@ async function doPull() {
 function dexNode(card) {
   const record = recordOf(card), count = state.owned[card.id];
   if (!record) {
-    const node = el('div', 'card locked');
-    node.append(el('b', '', '???'), el('span', '', '아직 아무도 뽑지 못했어요'));
+    const node = el('div', `card locked ${card.rank}`);
+    node.append(el('span', 'rank', card.rank), el('b', '', '???'), el('span', 'no', numberOf(card)));
     return node;
   }
-  const node = cardNode(card, { as: count ? 'button' : 'div', tag: count > 1 ? `${count}장` : count ? '' : '미보유', lazy: true });
-  if (card.history.length > 1) node.lastChild.append(el('span', 'tier-line', `티어 ${tierHistory(card).map(({ rank, when }) => `${when} ${rank}`).join(' → ')}`));
+  const node = cardNode(card, { as: 'button', tag: count > 1 ? `${count}장` : count ? '' : '미보유', lazy: true });
   node.lastChild.append(el('span', 'first', ownersOf(record)));
-  if (count) node.onclick = () => showOne(card, { caption: `${ownersOf(recordOf(card))} ·`, reveal: false });
-  else node.classList.add('missing');
+  node.onclick = () => showOne(card, { caption: `${count ? '' : '아직 내 카드가 아니에요 · '}${ownersOf(recordOf(card))} ·`, reveal: false, mine: Boolean(count) });
+  if (!count) node.classList.add('missing');
   return node;
 }
 
-let drawnDex = '';
+// 콜렉션에서 고른 등급·보유·정렬·검색에 맞는 카드
+const dexRank = { value: '' };
+function dexCards() {
+  const have = $('dex-have').value, sort = $('dex-sort').value;
+  const query = $('dex-search').value.normalize('NFC').toLowerCase().replace(/\s/g, '');
+  const number = query.replace(/^no\.?/, '');
+  return cards.filter((card) => {
+    const mine = Boolean(state.owned[card.id]), known = Boolean(recordOf(card));
+    if (dexRank.value && card.rank !== dexRank.value) return false;
+    if (have && have !== (mine ? 'mine' : known ? 'missing' : 'locked')) return false;
+    if (!query) return true;
+    if (/^\d+$/.test(number)) return card.no === Number(number) || (known && card.name.includes(query));
+    return known && card.name.toLowerCase().replace(/\s/g, '').includes(query); // 아무도 못 뽑은 카드의 이름은 알려 주지 않는다
+  }).sort((a, b) => (sort === 'rank' ? RANKS.indexOf(b.rank) - RANKS.indexOf(a.rank) : sort === 'peak' ? b.peak.localeCompare(a.peak) : 0) || a.no - b.no);
+}
+
+function renderRanks() {
+  const buttons = ['', ...RANKS.toReversed()].map((rank) => {
+    const all = cards.filter((c) => !rank || c.rank === rank);
+    const button = el('button', rank, rank || '전체');
+    button.append(el('span', '', `${all.filter((c) => state.owned[c.id]).length}/${all.length}`));
+    button.setAttribute('aria-pressed', String(dexRank.value === rank));
+    button.onclick = () => { dexRank.value = rank; renderDex(); [...$('dex-ranks').children].find((b) => b.getAttribute('aria-pressed') === 'true').focus(); };
+    return button;
+  });
+  $('dex-ranks').replaceChildren(...buttons);
+}
+
+// 조건을 바꾸면 목록 처음부터 보여 준다
+function renderDex() {
+  render();
+  const top = $('view-dex').querySelector('.dex-bar').offsetTop;
+  if (scrollY > top) scrollTo(0, top);
+}
+
+let drawnDex = '', shownDex = [];
 function render() {
   $('progress').textContent = `${cards.filter((c) => state.owned[c.id]).length}/${cards.length}`;
   $('me').textContent = state.nick ? `${state.nick} 님의 콜렉션에 담겨요` : '';
   // 바뀐 것이 있을 때만 다시 그려 읽던 위치와 초점을 지킨다
-  const key = JSON.stringify([state.owned, state.cards.map((c) => [c.id, c.first])]);
+  const key = JSON.stringify([state.owned, state.cards.map((c) => [c.id, c.first]), dexRank.value, $('dex-have').value, $('dex-sort').value, $('dex-search').value]);
   if (key === drawnDex) {
-    cards.forEach((card, i) => { const line = $('dex').children[i].querySelector('.first'); if (line) line.textContent = ownersOf(recordOf(card)); });
+    shownDex.forEach((card, i) => { const line = $('dex').children[i].querySelector('.first'); if (line) line.textContent = ownersOf(recordOf(card)); });
     return;
   }
   drawnDex = key;
-  $('dex').replaceChildren(...cards.map(dexNode));
+  shownDex = dexCards();
+  renderRanks();
+  $('dex').replaceChildren(...shownDex.map(dexNode));
+  $('dex-empty').textContent = shownDex.length ? '' : '조건에 맞는 카드가 없어요.';
 }
 
 function show(view) {
@@ -368,6 +406,7 @@ async function start() {
 
 $('tab-gacha').onclick = () => show('gacha');
 $('tab-dex').onclick = () => show('dex');
+$('dex-have').onchange = $('dex-sort').onchange = $('dex-search').oninput = renderDex;
 $('dialog').addEventListener('close', clearReveal);
 $('dialog').addEventListener('cancel', clearReveal);
 function renderSoundSetting() {

@@ -35,10 +35,28 @@ main { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 16px 16
 
 .dex-head { margin-bottom: 28px; }
 .dex-head h2 { font-size: 44px; margin-bottom: 6px; }
-.slots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
-.slots .card .text { font-size: 17px; padding: 14px 18px 18px; }
-.slots .card .text b { font: 400 26px/1.25 var(--title); }
-.slots .card .rank { font-size: 34px; }
+.dex-bar { position: sticky; top: 0; z-index: 2; margin: 0 -16px 16px; padding: 10px 16px; background: var(--mint); display: grid; gap: 8px; }
+.ranks { display: flex; gap: 6px; }
+.ranks button { flex: 1; min-width: 0; padding: 8px 4px; font-size: 15px; line-height: 1.2; white-space: nowrap; }
+.ranks button span { display: block; font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.ranks button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.dex-find { display: flex; gap: 6px; }
+.dex-find select, .dex-find input { min-width: 0; height: 44px; padding: 0 8px; font: inherit; font-size: 16px; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 8px; }
+.dex-find input { flex: 1; width: 0; }
+#dex-empty { text-align: center; padding: 48px 0; }
+#dex-empty:empty { display: none; }
+/* 콜렉션은 한눈에 보이게 작은 카드로. 설명과 티어 기록은 눌러서 본다 */
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.slots .card { --gap: 7px; border-width: 2px; border-radius: 10px; content-visibility: auto; contain-intrinsic-size: auto 240px; }
+.slots .card .pic { aspect-ratio: 1; border-width: 1px; }
+.slots .card span.rank { left: 5px; top: 5px; font-size: 17px; border-width: 2px; padding: 2px 4px; border-radius: 5px; border-style: solid; border-color: var(--ink); }
+.slots .card .tag { right: 5px; top: 5px; }
+.slots .card .text { padding: 6px 8px 9px; font-size: 13px; }
+.slots .card .text b { font-size: 15px; margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.slots .card .peak, .slots .card .about { display: none; }
+.slots .card .first { margin-top: 3px; font-size: 12px; font-weight: 400; line-height: 1.35; overflow-wrap: anywhere; }
+.card .no { display: block; font-size: 12px; font-variant-numeric: tabular-nums; }
+.single .card .no { font-size: 15px; }
 
 .card { --gap: 16px; position: relative; display: flex; flex-direction: column; width: 100%; padding: 0; overflow: hidden; text-align: left; background: #fff; border: 3px solid var(--ink); border-radius: 12px; }
 button.card:hover:not(:disabled) { background: #fff; transform: translateY(-3px); }
@@ -55,7 +73,7 @@ button.card:hover:not(:disabled) { background: #fff; transform: translateY(-3px)
 .card.R .pic { background: var(--sky); }
 .card.SR .pic { background: var(--violet); }
 .card.SSR .pic { background: linear-gradient(115deg, #ffc828 0 30%, #fff1b3 45%, #ff9d7a 62%, #ffc828 80%); background-size: 220% 100%; animation: shine 4s linear infinite alternate; }
-.card.locked { background: transparent; border-style: dashed; min-height: 260px; align-items: center; justify-content: center; gap: 4px; text-align: center; font-weight: 400; }
+.card.locked { background: transparent; border-style: dashed; min-height: 150px; align-items: center; justify-content: center; gap: 4px; text-align: center; font-weight: 400; }
 .card.locked b { font: 400 28px/1 var(--title); }
 .card.missing { filter: grayscale(1); opacity: .72; }
 .card .first { display: block; margin-top: 6px; font-weight: 700; }
@@ -78,7 +96,6 @@ dialog::backdrop { background: rgb(12 30 22 / .96); }
 @keyframes pop { from { opacity: 0; transform: translateY(40px) rotate(-5deg) scale(.8); } }
 .caption { color: #fff; text-align: center; margin: 14px auto 0; max-width: 34em; }
 .caption a { color: inherit; }
-.card .tier-line { display: block; margin-top: 6px; }
 .tier-box { width: min(440px, 86vw, 56dvh); margin: 14px auto 0; color: #fff; }
 .tier-box p { margin: 0 0 6px; font-weight: 700; }
 .tiers { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
@@ -124,7 +141,11 @@ footer { padding: 18px 16px 24px; text-align: center; font-size: 13px; }
 footer a { color: inherit; display: inline-block; padding: 8px 4px; }
 
 @media (max-width: 720px) {
-  .slots { grid-template-columns: 1fr; }
+  .dex-head { margin-bottom: 14px; }
+  .dex-head h2 { font-size: 34px; }
+  .slots { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .slots .card .text b { font-size: 13px; }
+  .slots .missing .tag { display: none; }
   .intro h2 { margin-bottom: 8px; }
   header { padding: 10px 12px; }
   h1 { font-size: 18px; }

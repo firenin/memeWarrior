@@ -47,6 +47,24 @@
     <h2>카드 콜렉션</h2>
     <p>회색은 다른 사람만 가진 카드, ???는 아직 아무도 뽑지 못한 카드예요.</p>
   </div>
+  <div class="dex-bar">
+    <div class="ranks" id="dex-ranks" role="group" aria-label="등급"></div>
+    <div class="dex-find">
+      <select id="dex-have" aria-label="보유 여부">
+        <option value="">모든 카드</option>
+        <option value="mine">내 카드</option>
+        <option value="missing">미보유</option>
+        <option value="locked">???</option>
+      </select>
+      <select id="dex-sort" aria-label="정렬">
+        <option value="no">번호순</option>
+        <option value="rank">등급순</option>
+        <option value="peak">최신 이슈순</option>
+      </select>
+      <input id="dex-search" type="search" placeholder="이름·번호" aria-label="이름이나 번호로 검색" autocomplete="off">
+    </div>
+  </div>
+  <p id="dex-empty" role="status"></p>
   <div id="dex" class="slots"></div>
 </main>
 
