@@ -615,3 +615,13 @@ footer p { margin: 0; word-break: keep-all; }
 /* 큰 제목은 길이가 저마다 다르다. 흐르는 글은 남는 자리를 쓰고, 자리가 없으면 아랫줄로 내려간다 */
 .intro h1, .intro h2 { flex: none; max-width: 100%; }
 @media (max-width: 760px) { .home-main .intro { flex-wrap: wrap; row-gap: 2px; } .intro .flow { flex: 1 1 90px; } }
+
+/* 카드 한 장을 볼 때: 플레이어는 왼쪽 위 구석으로 비켜 주고 카드가 맨 위로 올라온다 */
+@media (min-width: 860px) {
+  dialog:has(.single) .song-player { position: fixed; top: 20px; left: 20px; z-index: 1; display: block; width: 380px; margin: 0; }
+  dialog:has(.single) .song-side { margin-top: 12px; }
+}
+/* 옆자리가 모자라면 카드를 플레이어 오른쪽으로 민다 */
+@media (min-width: 860px) and (max-width: 1260px) {
+  dialog:has(.single):has(.song-player) { width: 100vw; padding-left: 416px; }
+}
