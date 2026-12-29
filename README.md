@@ -37,3 +37,13 @@
 
 배포하려면 그 컴퓨터에서 `npx wrangler login`을 한 번 해야 한다. 푸시만으로는 사이트가 바뀌지 않는다.
 닉네임은 브라우저마다 따로라 컴퓨터끼리 옮겨지지 않는다.
+
+## 뽑기권과 관리자 페이지
+
+- 가입하면 30장, 한국 시간 0·6·12·18시마다 10장씩 최대 20장까지 찬다. 중복 카드는 조각 1개, 10개면 뽑기권 1장. SSR 없이 60번 뽑으면 다음은 SSR. 숫자는 `core.js`의 `TICKETS`에 있다.
+- 다 쓴 사람은 관리자에게 요청할 수 있다(대기 1개, 하루 3번).
+- `/admin`에서 요청을 승인·거절하고 뽑기권을 선물한다. 비밀번호는 Cloudflare Pages의 비밀 값 `ADMIN_KEY`이며 `npx wrangler pages secret put ADMIN_KEY`로 바꾼 뒤 다시 배포한다. 로컬에서는 `local-admin`.
+
+## 다른 게임
+
+`games/gif`(gifWarrior)와 `games/song`(songWarrior)은 같은 코드에 문구와 카드만 바꾼 게임이다. `node games/build.mjs gif` 뒤 `out/gif/`에서 배포한다. DB와 유저는 게임마다 따로다.

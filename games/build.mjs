@@ -6,7 +6,7 @@ const key = process.argv[2];
 if (!['gif', 'song'].includes(key)) throw new Error('gif 또는 song');
 const from = `games/${key}`, out = `out/${key}`;
 rmSync(out, { recursive: true, force: true });
-for (const path of ['app.js', 'core.js', 'nickname.js', 'sound.js', 'sounds', 'functions', 'migrations', 'dev-db.js', 'serve.mjs', '_headers', 'package.json', 'build.mjs']) cpSync(path, `${out}/${path}`, { recursive: true });
+for (const path of ['app.js', 'admin.html', 'admin.css', 'admin.js', 'core.js', 'nickname.js', 'sound.js', 'sounds', 'functions', 'migrations', 'dev-db.js', 'serve.mjs', '_headers', 'package.json', 'build.mjs']) cpSync(path, `${out}/${path}`, { recursive: true });
 for (const path of ['game.js', 'wrangler.toml']) cpSync(`${from}/${path}`, `${out}/${path}`);
 cpSync(`${from}/memes.json`, `${out}/data/memes.json`);
 

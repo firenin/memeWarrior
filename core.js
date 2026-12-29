@@ -2,10 +2,16 @@
 export const RANKS = ['N', 'R', 'SR', 'SSR'];
 export const RATES = { N: 55, R: 30, SR: 12, SSR: 3 }; // 합계 100(%)
 
+// 뽑기권: 새 카드가 들어오는 네 시간대마다 충전된다. 선물로 받은 것은 최대치를 넘어도 그대로 둔다.
+export const TICKETS = { join: 30, charge: 10, max: 20, shards: 10, pity: 60 };
+const SLOT = 6 * 3600, KST = 9 * 3600;
+export const chargeSlot = (seconds) => Math.floor((seconds + KST) / SLOT); // 한국 시간 0·6·12·18시에 1씩 커진다
+export const nextCharge = (seconds) => ((chargeSlot(seconds) + 1) % 4) * 6; // 다음 충전 시각(시)
+
 // 등급을 먼저 정하고, 그 등급 안에서 고르게 뽑는다.
-export function draw(cards, rng = Math.random) {
+export function draw(cards, rng = Math.random, sure = null) {
   let roll = rng() * 100;
-  const rank = RANKS.find((r) => (roll -= RATES[r]) < 0) ?? 'N';
+  const rank = sure ?? RANKS.find((r) => (roll -= RATES[r]) < 0) ?? 'N';
   const pool = cards.filter((c) => c.rank === rank);
   return pool[Math.floor(rng() * pool.length)];
 }

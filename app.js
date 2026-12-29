@@ -1,9 +1,10 @@
-import { RANKS, recentCards, tierHistory, versionOf, withObject } from './core.js';
+import { RANKS, TICKETS, nextCharge, recentCards, tierHistory, versionOf, withObject } from './core.js';
 import { GAME } from './game.js';
 import { checkNick } from './nickname.js';
 import { createSoundPlayer } from './sound.js';
 
 const KEY = 'memewarrior-player'; // 이 브라우저가 누구인지 증명하는 비밀 값
+const GIFTED = 'memewarrior-gifted'; // 이미 알린 선물 수
 const POLL_MS = 8000;
 const OFFLINE = '서버에 연결하지 못했어요. 잠시 뒤 자동으로 다시 시도해요.';
 const $ = (id) => document.getElementById(id);
@@ -34,11 +35,23 @@ function apply(next) {
   lastFeed = Math.max(lastFeed ?? 0, ...next.feed.map((item) => item.n));
   state = next;
   render();
+  notifyGift();
   for (const { nick, card } of news) {
     const name = cards.find((c) => c.id === card)?.name;
     // 내 SSR은 봉투 연출이 끝난 뒤에 알려 결과를 미리 드러내지 않는다
     if (name) setTimeout(notify, nick === next.nick ? 2200 : 0, `${nick} 유저가 ${withObject(name)} 뽑았습니다!`);
   }
+}
+
+// 관리자가 보낸 뽑기권을 한 번만 알린다
+function notifyGift() {
+  if (!state.gifted) return;
+  try {
+    const more = state.gifted - Number(localStorage.getItem(GIFTED));
+    if (more <= 0) return;
+    localStorage.setItem(GIFTED, state.gifted);
+    notify(`관리자가 뽑기권 ${more}장을 보냈어요!`);
+  } catch { /* 저장소가 막혀 있으면 알리지 않는다 */ }
 }
 
 // 카드가 추가되거나 등급이 바뀌었으면 새로 불러온다. 카드 창을 보는 중이면 닫은 뒤에 한다.
@@ -243,6 +256,32 @@ function showSSR(card, options) {
   cancelReveal = () => { active = false; clearTimeout(timer); };
 }
 
+function askAdmin() {
+  const input = el('input');
+  input.maxLength = 50;
+  input.autocomplete = 'off';
+  input.placeholder = '하고 싶은 말 (안 써도 돼요)';
+  input.setAttribute('aria-label', '하고 싶은 말');
+  const error = el('p', 'nick-error');
+  error.setAttribute('role', 'alert');
+  const form = el('form', 'nick');
+  form.append(el('h2', '', '뽑기권 요청하기'), el('p', '', '관리자가 승인하면 뽑기권이 들어와요. 하루 세 번까지 요청할 수 있어요.'), input, error);
+  form.onsubmit = async (event) => {
+    event?.preventDefault();
+    if (busy) return;
+    busy = true;
+    turn++;
+    try {
+      apply(await call({ method: 'POST', body: JSON.stringify({ request: input.value }) }));
+      $('dialog').close();
+    } catch (failure) {
+      error.textContent = failure.message === 'too many' ? '오늘은 세 번 모두 요청했어요. 내일 다시 요청해 주세요.' : '요청하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+    } finally { busy = false; }
+  };
+  openDialog([form], [['요청하기', () => form.onsubmit()], close]);
+  input.focus();
+}
+
 const NICK_ERRORS = {
   format: '띄어쓰기와 특수문자 없이 한글, 영문, 숫자로 1~10자를 써 주세요.',
   blocked: '쓸 수 없는 말이 들어 있어요. 다른 닉네임을 골라 주세요.',
@@ -282,9 +321,17 @@ function askNick(message = '') {
   input.focus();
 }
 
+function outOfTickets() {
+  if ($('dialog').open) $('dialog').close();
+  state.tickets = 0;
+  render();
+  $('error').textContent = `뽑기권을 다 썼어요. ${nextCharge(Date.now() / 1000)}시에 다시 충전돼요.`;
+}
+
 async function doPull() {
   if (busy || revealing) return;
   if (!player) return askNick();
+  if (state.tickets === 0) return outOfTickets();
   void sounds.unlock();
   void sounds.play('open');
   busy = true;
@@ -294,13 +341,14 @@ async function doPull() {
     const { card: id, isNew, isFirst, ...next } = await call({ method: 'POST' });
     const card = cards.find((c) => c.id === id);
     if (!card) return location.reload(); // 카드 목록이 새로 바뀌었다
-    const options = { tag: tagOf({ isNew, isFirst }), caption: isFirst ? '이 카드를 가장 먼저 뽑았어요!' : '', before: [['한 번 더 뽑기', doPull]], sound: true };
+    const options = { tag: tagOf({ isNew, isFirst }), caption: isFirst ? '이 카드를 가장 먼저 뽑았어요!' : isNew ? '' : next.shards ? `중복 조각 +1 (${next.shards}/${TICKETS.shards})` : '중복 조각을 다 모아 뽑기권 1장을 받았어요!', before: next.tickets ? [[`한 번 더 뽑기 (${next.tickets}장)`, doPull]] : [], sound: true };
     if (card.rank === 'SSR') showSSR(card, options);
     else showOne(card, options);
     apply(next);
   } catch (error) {
     console.error(error);
     if (error.status === 401) { player = null; return askNick('닉네임 기록을 찾지 못했어요. 다시 정해 주세요.'); }
+    if (error.message === 'empty') return outOfTickets();
     $('dialog').close();
     $('error').textContent = '카드를 뽑지 못했어요. 잠시 뒤 다시 눌러 주세요.';
   } finally { busy = false; }
@@ -373,10 +421,23 @@ function renderOnline() {
   $('online').hidden = false;
 }
 
+function renderTickets() {
+  const { nick, tickets, shards, pity, request } = state;
+  $('tickets').hidden = !nick;
+  if (!nick) return;
+  $('ticket-count').textContent = `뽑기권 ${tickets}장`;
+  $('ticket-next').textContent = tickets >= TICKETS.max ? '· 가득 찼어요' : `· ${nextCharge(Date.now() / 1000)}시에 충전`;
+  $('ticket-more').textContent = `중복 조각 ${shards}/${TICKETS.shards} · ${Math.max(1, TICKETS.pity + 1 - pity)}번 안에 SSR 확정`;
+  $('ask').hidden = tickets > 0 || request === 'wait';
+  $('ask-note').textContent = tickets > 0 ? '' : request === 'wait' ? '요청했어요. 관리자의 승인을 기다리고 있어요.' : request === 'no' ? '지난 요청은 승인되지 않았어요.' : '';
+  if (tickets > 0 && $('error').textContent.startsWith('뽑기권을 다')) $('error').textContent = '';
+}
+
 let drawnDex = '', shownDex = [];
 function render() {
   $('progress').textContent = `${cards.filter((c) => state.owned[c.id]).length}/${cards.length}`;
   renderOnline();
+  renderTickets();
   $('me').textContent = state.nick ? `${state.nick} 님의 콜렉션에 담겨요` : '';
   // 바뀐 것이 있을 때만 다시 그려 읽던 위치와 초점을 지킨다
   const key = JSON.stringify([state.owned, state.cards.map((c) => [c.id, c.first]), dexRank.value, $('dex-have').value, $('dex-sort').value, $('dex-search').value]);
@@ -427,6 +488,7 @@ async function start() {
     return;
   }
   $('envelope').onclick = $('pull').onclick = doPull;
+  $('ask').onclick = askAdmin;
   try { player = localStorage.getItem(KEY); } catch { /* 저장소가 막혀 있으면 매번 새로 정한다 */ }
   try { apply(await call()); }
   catch (error) { console.error(error); render(); $('error').textContent = OFFLINE; }

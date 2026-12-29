@@ -31,7 +31,10 @@ main { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 16px 16
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .actions .primary { background: var(--ink); color: #fff; }
 .actions .primary:hover:not(:disabled) { background: #2c4a3c; }
-#error:empty, #me:empty { display: none; }
+#error:empty, #me:empty, #ask-note:empty { display: none; }
+#tickets { display: grid; justify-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+#ticket-count { font-size: 20px; }
+#ticket-more { font-size: 14px; }
 .online { width: min(230px, 74vw); text-align: left; background: #fff; border: 1px solid #8a9a92; font: 12px/1.5 Dotum, "돋움", Gulim, "Apple SD Gothic Neo", sans-serif; }
 .online h2 { margin: 0; padding: 6px 9px; font: inherit; font-weight: 700; background: #e6efe9; border-bottom: 1px solid #8a9a92; }
 .online h2 span { color: #c8321d; }

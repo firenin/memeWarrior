@@ -10,7 +10,7 @@ const args = process.argv.slice(2);
 const where = args.includes('--local') ? '--local' : '--remote';
 const [command, scope] = args.filter((a) => !a.startsWith('--'));
 const DB = 'memewarrior-stats';
-const TABLES = { records: ['owned', 'cards', 'feed'], all: ['owned', 'cards', 'feed', 'players'] };
+const TABLES = { records: ['owned', 'cards', 'feed'], all: ['owned', 'cards', 'feed', 'requests', 'players'] };
 const fail = (message) => { console.error(message); process.exit(1); };
 
 // Windows의 npx는 셸이 있어야 실행된다. 아래 인자는 모두 이 파일에 적힌 고정 값이다.
