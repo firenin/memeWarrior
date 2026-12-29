@@ -1,0 +1,18 @@
+.admin { max-width: 760px; }
+.admin section { margin-bottom: 36px; }
+.admin h2 { font-size: 26px; margin-bottom: 10px; }
+.admin ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.admin li { padding: 12px 14px; background: #fff; border: 2px solid var(--ink); border-radius: 10px; overflow-wrap: anywhere; }
+.admin li.none { background: none; border-style: dashed; }
+.admin li time { margin-left: 8px; font-size: 13px; }
+.admin li .answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.admin form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.admin form[hidden] { display: none; }
+.admin label { display: grid; gap: 4px; font-weight: 700; }
+.admin input, .admin select { height: 48px; max-width: 100%; padding: 0 10px; font: inherit; font-size: 16px; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 8px; }
+.admin input[type=number] { width: 90px; }
+.admin .table { overflow-x: auto; background: #fff; border: 2px solid var(--ink); border-radius: 10px; }
+.admin table { width: 100%; border-collapse: collapse; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.admin th, .admin td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #cfd8d3; }
+.admin tr:last-child td { border-bottom: 0; }
+#message { min-height: 1.6em; margin-bottom: 12px; font-weight: 700; }

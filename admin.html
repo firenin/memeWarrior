@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>관리자</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/admin.css">
+<script type="module" src="/admin.js"></script>
+</head>
+<body>
+<header><h1 id="title">관리자</h1><button id="logout" hidden>로그아웃</button></header>
+<main class="admin">
+  <p id="message" role="status"></p>
+  <form id="login" hidden>
+    <label for="key">관리자 비밀번호</label>
+    <input id="key" type="password" autocomplete="current-password" required>
+    <button>들어가기</button>
+  </form>
+  <div id="panel" hidden>
+    <section>
+      <h2>뽑기권 요청 <span id="waiting-count"></span></h2>
+      <ul id="waiting"></ul>
+    </section>
+    <section>
+      <h2>뽑기권 선물</h2>
+      <form id="gift">
+        <label>받는 사람 <select id="gift-to"></select></label>
+        <label>장수 <input id="gift-amount" type="number" min="1" max="100" value="10" required></label>
+        <button>보내기</button>
+      </form>
+    </section>
+    <section>
+      <h2>유저 <span id="player-count"></span></h2>
+      <div class="table"><table><thead><tr><th>닉네임</th><th>뽑기권</th><th>카드</th><th>뽑기</th><th>마지막 접속</th></tr></thead><tbody id="players"></tbody></table></div>
+    </section>
+    <section>
+      <h2>처리한 요청</h2>
+      <ul id="done"></ul>
+    </section>
+  </div>
+</main>
+</body>
+</html>
