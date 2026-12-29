@@ -358,10 +358,11 @@ function renderDex() {
 }
 
 // 옛날 카페의 접속자 상자처럼, 방금 들어온 사람이 맨 위에 온다
+const SHOW_ONLINE = false; // 사람이 적을 때는 숨긴다. true로 바꾸면 다시 보인다
 let drawnOnline = '';
 function renderOnline() {
   const key = JSON.stringify([state.online, state.players, state.nick]);
-  if (!state.online || key === drawnOnline) return;
+  if (!SHOW_ONLINE || !state.online || key === drawnOnline) return;
   drawnOnline = key;
   $('online-count').textContent = `(${state.online.length})`;
   $('players').textContent = state.players.toLocaleString();
