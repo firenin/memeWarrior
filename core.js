@@ -17,16 +17,9 @@ export function addCard(save, card) {
   return { save: { ...save, owned: { ...save.owned, [card.id]: had + 1 } }, isNew: !had };
 }
 
-export function pull(save, cards, count, rng = Math.random) {
-  const results = [];
-  let next = { ...save, pulls: save.pulls + count };
-  for (let i = 0; i < count; i++) {
-    const card = draw(cards, rng);
-    const added = addCard(next, card);
-    next = added.save;
-    results.push({ card, isNew: added.isNew });
-  }
-  return { save: next, results };
+export function pull(save, cards, rng = Math.random) {
+  const card = draw(cards, rng);
+  return { card, ...addCard({ ...save, pulls: save.pulls + 1 }, card) };
 }
 
 // 한국 시간 기준 날짜(YYYY-MM-DD)

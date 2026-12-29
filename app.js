@@ -120,72 +120,11 @@ function showOne(card, { tag = '', caption = '', before = [], reveal = true } = 
   ]);
 }
 
-// 뒷면으로 쌓인 카드를 부채처럼 펼친 뒤 왼쪽부터 뒤집는다. 가리킨 카드는 살짝 올라오고, 누르면 크게 본다.
-const DEAL = ['deck', 'open', 'flip', 'uncover'];
-function fanNode(results, onOpen) {
-  const fan = el('div', 'fan');
-  const middle = (results.length - 1) / 2;
-  let picked = -1, skipClick = false;
-  const nodes = results.map((result, i) => {
-    const node = cardNode(result.card, { tag: tagOf(result), as: 'button' });
-    node.style.setProperty('--i', i);
-    node.style.setProperty('--o', i - middle);
-    node.addEventListener('focus', () => { if (node.matches(':focus-visible')) pick(i); });
-    return node;
-  });
-  function pick(index) {
-    picked = index;
-    nodes.forEach((node, i) => node.classList.toggle('picked', i === index));
-  }
-  const dealing = () => fan.getAnimations({ subtree: true }).filter((a) => DEAL.includes(a.animationName));
-
-  // 올라온 상태가 아니라 원래 놓인 자리로 판정해야 카드가 떨리지 않는다. 오른쪽 카드가 위에 있으므로 뒤에서부터 찾는다.
-  function cardAt(event) {
-    const box = fan.getBoundingClientRect();
-    const { offsetWidth: w, offsetHeight: h, offsetLeft: left, offsetTop: top } = nodes[0];
-    const style = getComputedStyle(fan);
-    const step = parseFloat(style.getPropertyValue('--step')) * Math.PI / 180, pivot = parseFloat(style.getPropertyValue('--pivot'));
-    const x = event.clientX - box.left - (left + w / 2), y = event.clientY - box.top - (top + h * pivot);
-    return nodes.findLastIndex((_, i) => {
-      const angle = -(i - middle) * step;
-      const cx = x * Math.cos(angle) - y * Math.sin(angle), cy = x * Math.sin(angle) + y * Math.cos(angle);
-      return Math.abs(cx) <= w / 2 && cy >= -pivot * h && cy <= (1 - pivot) * h;
-    });
-  }
-  function follow(event) {
-    if (dealing().length) return;
-    const index = cardAt(event);
-    if (index >= 0) pick(index);
-  }
-  fan.addEventListener('pointerdown', (event) => {
-    const running = dealing();
-    skipClick = running.length > 0;
-    running.forEach((a) => a.finish()); // 펼치는 중에 누르면 연출을 건너뛴다
-    if (event.target.hasPointerCapture(event.pointerId)) event.target.releasePointerCapture(event.pointerId);
-    follow(event);
-  });
-  fan.addEventListener('pointermove', follow);
-  fan.addEventListener('pointerleave', (event) => { if (event.pointerType === 'mouse') pick(-1); });
-  fan.addEventListener('click', (event) => {
-    if (event.detail === 0) pick(nodes.indexOf(event.target.closest('.card')));
-    if (!skipClick && picked >= 0) { fan.classList.add('still'); onOpen(results[picked]); }
-    skipClick = false;
-  });
-  fan.append(...nodes);
-  return fan;
-}
-
-function doPull(count) {
-  const out = pull(save, cards, count);
+function doPull() {
+  const out = pull(save, cards);
   store(out.save);
-  report(out.results.map((r) => r.card));
-  const again = [`${count}장 더 뽑기`, () => doPull(count)];
-  if (count === 1) return showOne(out.results[0].card, { tag: tagOf(out.results[0]), before: [again] });
-  const fresh = out.results.filter((r) => r.isNew).length;
-  const caption = el('p', 'caption', `${fresh ? `새 카드 ${fresh}장이 나왔어요.` : '이번엔 모두 중복이에요.'} 카드를 누르면 크게 볼 수 있어요.`);
-  const showFan = () => openDialog([fan, caption], [again, close]);
-  const fan = fanNode(out.results, (result) => showOne(result.card, { tag: tagOf(result), before: [['돌아가기', showFan]], reveal: false }));
-  showFan();
+  report([out.card]);
+  showOne(out.card, { tag: tagOf(out), before: [['한 번 더 뽑기', doPull]] });
 }
 
 function doDaily() {
@@ -249,11 +188,10 @@ async function start() {
   $('odds').textContent = `무료, 횟수 제한 없음. 확률 ${RANKS.map((r) => `${r} ${RATES[r]}%`).join(', ')}`;
   render();
   report();
-  $('envelope').onclick = $('pull1').onclick = () => doPull(1);
-  $('pull10').onclick = () => doPull(10);
+  $('envelope').onclick = $('pull').onclick = doPull;
   $('daily').onclick = doDaily;
   $('reset').onclick = confirmReset;
-  for (const id of ['pull1', 'pull10', 'daily']) $(id).disabled = false;
+  for (const id of ['pull', 'daily']) $(id).disabled = false;
   // 다른 탭에서 뽑은 기록을 덮어쓰지 않도록 맞춘다
   addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) { save = parseSave(e.newValue, cards); render(); } });
 }

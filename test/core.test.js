@@ -33,10 +33,11 @@ test('실제 뽑기 분포가 표시 확률과 맞다', () => {
 
 test('뽑은 카드가 쌓이고 원본 저장 데이터는 바뀌지 않는다', () => {
   const before = core.emptySave();
-  const out = core.pull(before, cards, 2, () => 0);
-  assert.deepEqual(out.results.map((r) => r.isNew), [true, false]);
-  assert.equal(out.save.owned[out.results[0].card.id], 2);
-  assert.equal(out.save.pulls, 2);
+  const first = core.pull(before, cards, () => 0);
+  const second = core.pull(first.save, cards, () => 0);
+  assert.deepEqual([first.isNew, second.isNew], [true, false]);
+  assert.equal(second.save.owned[second.card.id], 2);
+  assert.equal(second.save.pulls, 2);
   assert.deepEqual(before, core.emptySave());
 });
 
