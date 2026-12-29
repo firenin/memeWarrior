@@ -22,7 +22,6 @@ nav button[aria-current] { background: var(--ink); color: #fff; }
 main { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 16px 16px 48px; }
 
 #view-gacha { display: grid; justify-items: center; align-content: center; gap: 24px; text-align: center; }
-#season { font-weight: 700; }
 .intro h2 { font-size: clamp(48px, 12vw, 92px); margin: 4px 0 12px; }
 .envelope { background: none !important; border: 0; padding: 0; width: min(300px, 74vw); transition: transform .2s; }
 .envelope svg { display: block; width: 100%; }
@@ -34,15 +33,6 @@ main { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 16px 16
 .odds { font-size: 14px; text-wrap: balance; }
 #error:empty { display: none; }
 
-.stats { width: min(560px, 100%); margin-top: 32px; padding-top: 28px; border-top: 3px solid var(--ink); text-align: left; }
-.stats h2 { font-size: 32px; margin-bottom: 4px; }
-.stats ol { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 14px; }
-.stats li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
-.stats li span { font-variant-numeric: tabular-nums; }
-.stats i { grid-column: 1 / -1; height: 14px; border: 3px solid var(--ink); border-radius: 5px; background: #fff; }
-.stats i.R { background: var(--sky); }
-.stats i.SR { background: var(--violet); }
-.stats i.SSR { background: var(--yellow); }
 
 .dex-head { margin-bottom: 28px; }
 .dex-head h2 { font-size: 44px; margin-bottom: 6px; }

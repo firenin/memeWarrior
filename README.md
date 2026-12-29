@@ -1,6 +1,6 @@
 # memeWarrior
 
-2026년 화제의 순간을 카드로 뽑아 모으는 무료 웹 게임. 닉네임, 뽑기, 콜렉션은 Cloudflare Pages Function(`functions/api/game.js`)과 D1이 맡는다.
+2026 올해의 이슈를 카드로 뽑아 모으는 무료 웹 게임. 닉네임, 뽑기, 콜렉션은 Cloudflare Pages Function(`functions/api/game.js`)과 D1이 맡는다.
 
 - 실행: `npm run dev` 후 http://localhost:5173
 - `npm run dev`는 서버 기능까지 메모리 DB로 흉내 낸다. 끄면 닉네임과 기록이 사라진다.

@@ -17,7 +17,7 @@ function el(tag, className = '', text = '') {
   return node;
 }
 
-// ── 서버: 닉네임, 콜렉션, 모두의 기록 ──
+// ── 서버: 닉네임, 콜렉션 ──
 async function call(options = {}) {
   const response = await fetch('api/game', { ...options, headers: player ? { 'X-Player': player } : {}, signal: AbortSignal.timeout(8000) });
   const body = await response.json();
@@ -66,21 +66,6 @@ function showNotice() {
 const recordOf = (card) => state.cards.find((c) => c.id === card.id);
 const ownersOf = ({ first, owners }) => `최초 보유자 ${first}${owners > 1 ? ` 외 ${(owners - 1).toLocaleString()}명` : ''}`;
 
-function renderStats() {
-  const pulls = state.cards.reduce((sum, c) => sum + c.pulls, 0);
-  $('stats').hidden = !pulls;
-  $('stats-total').textContent = `${state.players.toLocaleString()}명이 ${pulls.toLocaleString()}장을 뽑았어요. 가장 많이 나온 카드예요.`;
-  const top = state.cards.filter((row) => cards.some((c) => c.id === row.id)).sort((a, b) => b.pulls - a.pulls).slice(0, 5);
-  $('stats-list').replaceChildren(...top.map((row) => {
-    const card = cards.find((c) => c.id === row.id);
-    const item = el('li');
-    const bar = el('i', card.rank);
-    bar.style.width = `${row.pulls / top[0].pulls * 100}%`;
-    item.append(el('b', '', card.name), el('span', '', `${row.pulls.toLocaleString()}장, ${row.owners.toLocaleString()}명`), bar);
-    return item;
-  }));
-}
-
 function cardNode(card, { tag = '', as = 'div', lazy = false } = {}) {
   const node = el(as, `card ${card.rank}`);
   const pic = el('span', 'pic');
@@ -95,7 +80,7 @@ function cardNode(card, { tag = '', as = 'div', lazy = false } = {}) {
     photo.style.objectPosition = animated ? (card.animationFocus ?? '50% 50%') : `${card.focus ?? 50}% 50%`;
     photo.src = sources[size];
   };
-  photo.alt = `${card.name} 화제의 순간`;
+  photo.alt = `${card.name} 이슈`;
   photo.loading = lazy ? 'lazy' : 'eager';
   photo.decoding = 'async';
   photo.draggable = false;
@@ -114,7 +99,7 @@ function cardNode(card, { tag = '', as = 'div', lazy = false } = {}) {
   pic.append(el('span', 'rank', card.rank));
   if (tag) pic.append(el('span', 'tag', tag));
   const text = el('span', 'text');
-  text.append(el('b', '', card.name), el('span', 'peak', `${card.peak.replace('-0', '년 ').replace('-', '년 ')}월 화제`), el('span', 'about', card.about));
+  text.append(el('b', '', card.name), el('span', 'peak', `${card.peak.replace('-0', '년 ').replace('-', '년 ')}월 이슈`), el('span', 'about', card.about));
   node.append(pic, text);
   return node;
 }
@@ -303,7 +288,6 @@ let drawnDex = '';
 function render() {
   $('progress').textContent = `${cards.filter((c) => state.owned[c.id]).length}/${cards.length}`;
   $('me').textContent = state.nick ? `${state.nick} 님의 콜렉션에 담겨요` : '';
-  renderStats();
   // 바뀐 것이 있을 때만 다시 그려 읽던 위치와 초점을 지킨다
   const key = JSON.stringify([state.owned, state.cards.map((c) => [c.id, c.first])]);
   if (key === drawnDex) {
@@ -329,13 +313,12 @@ async function start() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     cards = data.cards;
-    $('season').textContent = data.season;
   } catch (error) {
     console.error(error);
     $('error').textContent = '카드 목록을 불러오지 못했어요. 새로고침해 주세요.';
     return;
   }
-  $('odds').textContent = `무료, 횟수 제한 없음. 확률 ${RANKS.map((r) => `${r} ${RATES[r]}%`).join(', ')}`;
+  $('odds').textContent = `확률 ${RANKS.map((r) => `${r} ${RATES[r]}%`).join(', ')}`;
   $('envelope').onclick = $('pull').onclick = doPull;
   try { player = localStorage.getItem(KEY); } catch { /* 저장소가 막혀 있으면 매번 새로 정한다 */ }
   try { apply(await call()); }
