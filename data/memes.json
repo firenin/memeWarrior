@@ -500,6 +500,7 @@
     {"no": 494, "id": "cu_agf", "rank": "N", "name": "AGF 2026", "peak": "2026-12", "about": "애니메이션과 게임 팬 12만 228명이 킨텍스를 찾았다. 게임 체험 줄이 4시간을 넘긴 곳도 있었다.", "video": "oldxRRmn7kI", "credit": "고양특례시", "focus": 50, "slot": "정오", "history": [{"date":"2026-12-29","rank":"N"}]},
     {"no": 497, "id": "cu_seal", "rank": "N", "name": "낙엽 물범 다비드", "peak": "2026-11", "about": "폴란드 동물원의 26살 회색물범이 낙엽 위를 구르는 영상이 1,000만 회 넘게 재생됐다.", "video": "YzJw5r4f9F0", "credit": "연합뉴스 Yonhapnews", "focus": 45, "slot": "정오", "history": [{"date":"2026-12-29","rank":"N"}]},
     {"no": 499, "id": "cu_hogwarts", "rank": "N", "name": "해리포터 호그와트전", "peak": "2026-12", "about": "12월 17일 성수동에 문을 연 특별전. 움직이는 계단과 금지된 숲 등 영화 속 장소를 옮겼다.", "video": "oBOhJ19aD4E", "credit": "TVSeogi [서기]", "focus": 30, "slot": "정오", "history": [{"date":"2026-12-29","rank":"N"}]},
-    {"no": 500, "id": "cu_pokechamp", "rank": "N", "name": "포켓몬 챔피언스", "peak": "2026-06", "about": "포켓몬 배틀만 모은 게임이 6월 17일 스마트폰으로도 나와 누적 다운로드 1,000만 건을 넘겼다.", "video": "FksmFTTMOT0", "credit": "눈파티", "focus": 35, "slot": "정오", "history": [{"date":"2026-12-29","rank":"N"}]}
+    {"no": 500, "id": "cu_pokechamp", "rank": "N", "name": "포켓몬 챔피언스", "peak": "2026-06", "about": "포켓몬 배틀만 모은 게임이 6월 17일 스마트폰으로도 나와 누적 다운로드 1,000만 건을 넘겼다.", "video": "FksmFTTMOT0", "credit": "눈파티", "focus": 35, "slot": "정오", "history": [{"date":"2026-12-29","rank":"N"}]},
+    {"no": 502, "id": "aion_steam", "rank": "N", "name": "아이온2 스팀 플래티넘", "peak": "2026-12", "about": "10월에 스팀에 나온 아이온2 글로벌판이 올해 신작 매출 상위 12개 게임에 들었다.", "video": "YYelxy0eEsA", "credit": "AION 2 Official", "focus": 50, "slot": "저녁", "history": [{"date":"2026-12-30","rank":"N"}]}
   ]
 }
