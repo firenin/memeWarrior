@@ -102,3 +102,30 @@ test('관리자는 한 사람에게만 모든 아이템을 열어 주고, 그 �
   assert.equal((await send(home, env, 'POST', id, { minimi })).home.minimi.hat, wear);
   assert.equal((await send(home, env, 'POST', other, { minimi })).status, 403);
 });
+
+test('고른 물건을 값만큼 내고 사고, 모자라거나 이미 있으면 솔방울을 쓰지 않는다', async () => {
+  const { env, id } = await setup(45), buy = (item) => send(home, env, 'POST', id, { buy: item });
+  for (const { items } of Object.values(GOODS.KINDS)) for (const item of items) assert.ok(GOODS.priceOf(item) > 0, item); // 모든 물건을 살 수 있다
+  const twin = await buy('hair:twin'), price = GOODS.priceOf('hair:twin');
+  assert.deepEqual([twin.status, twin.item, twin.home.cones, twin.home.goods], [200, 'hair:twin', 45 - price, ['hair:twin']]);
+  assert.equal((await send(home, env, 'POST', id, { minimi: { ...EMPTY, hair: 'twin' } })).home.minimi.hair, 'twin');
+  assert.equal((await buy('hair:twin')).home.cones, 45 - price); // 두 번 눌러도 한 번만 낸다
+  for (const wrong of ['hair:bob', 'hair:__proto__', 'nothing', '']) assert.equal((await buy(wrong)).status, 400); // 처음부터 있는 것과 없는 것은 팔지 않는다
+  const both = await Promise.all([buy('room:sofa'), buy(GOODS.KINDS.room.items.find((i) => i !== 'room:sofa'))]); // 하나 살 돈으로 둘을 동시에
+  assert.deepEqual(both.map((r) => r.status).sort(), [200, 409]);
+  assert.equal((await send(home, env, 'GET', id)).home.cones, 45 - price - GOODS.priceOf('room:sofa'));
+  assert.equal((await send(home, env, 'POST', 'nobody', { buy: 'room:sofa' })).status, 401);
+});
+
+test('관리자가 한 사람이나 모두에게 솔방울을 보내고, 뽑기권은 그대로다', async () => {
+  const { env, id } = await setup(5); env.ADMIN_KEY = 'k';
+  const other = (await send(game, env, 'POST', null, { nick: '둘' })).id;
+  const give = async (body) => { const r = await admin.onRequestPost({ env, request: new Request('http://game.test/api/admin', { method: 'POST', headers: { Origin: 'http://game.test', 'X-Admin': 'k' }, body: JSON.stringify(body) }) }); return { status: r.status, ...await r.json() }; };
+  const before = (await send(game, env, 'GET', id)).tickets;
+  await give({ nick: '하나', amount: 500, cones: true });
+  const { players } = await give({ all: true, amount: 7, cones: true });
+  assert.deepEqual(Object.fromEntries(players.map((p) => [p.nick, p.cones])), { 하나: 512, 둘: 7 });
+  const now = await send(game, env, 'GET', id);
+  assert.deepEqual([now.cones, now.cone_gifts, now.tickets, (await send(game, env, 'GET', other)).cones], [512, 507, before, 7]);
+  assert.deepEqual([(await give({ nick: '하나', amount: 10001, cones: true })).status, (await give({ nick: '하나', amount: 101 })).status, (await give({ nick: '없음', amount: 1, cones: true })).status], [400, 400, 404]);
+});

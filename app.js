@@ -19,8 +19,9 @@ let cancelReveal = null, revealing = false;
 const sounds = createSoundPlayer();
 const musicHost = GAME.song ? el('div', 'music-host') : null;
 if (musicHost) { musicHost.hidden = true; document.querySelector('header').after(musicHost); }
-const music = GAME.song ? createSongPlayer({ host: musicHost, getLibrary: () => cards.filter((c) => recordOf(c)), reactions: (card) => voteNode(card), onSong: () => markPlaying(), onSound: (on) => home?.dance(on), details: (card) => songDetails(card), onPick: pickHighlight }) : null;
-const home = createHome({ moods: GAME.moods, getPlayer: () => player, getState: () => state, renderShop: renderMoods, onAccount: GAME.accounts ? () => openAccount() : null, onCones: (cones) => { turn++; state.cones = cones; home.update(); render(); }, onChange: () => { drawnDex = ''; render(); } });
+const library = () => cards.filter((c) => recordOf(c)); // 누구든 한 번이라도 뽑은 노래
+const music = GAME.song ? createSongPlayer({ host: musicHost, getLibrary: library, reactions: (card) => voteNode(card), onSong: () => markPlaying(), onSound: (on) => home?.dance(on), details: (card) => songDetails(card), onPick: pickHighlight }) : null;
+const home = createHome({ moods: GAME.moods, getPlayer: () => player, getState: () => state, renderShop: renderMoods, onAccount: GAME.accounts ? () => openAccount() : null, onCones: (cones) => { turn++; state.cones = cones; home.update(); render(); }, onChange: (at) => { drawnDex = ''; if (at?.mine && $('view-gacha').hidden) show('gacha'); render(); } });
 const albumOwned = () => home?.current && !home.current.mine ? home.current.owned : state.owned;
 
 function el(tag, className = '', text = '') {
@@ -88,15 +89,17 @@ function apply(next) {
   }
 }
 
-// 관리자가 보낸 뽑기권을 한 번만 알린다
+// 관리자가 보낸 뽑기권과 솔방울을 한 번만 알린다
 function notifyGift() {
-  if (!state.gifted) return;
-  try {
-    const more = state.gifted - Number(localStorage.getItem(GIFTED));
-    if (more <= 0) return;
-    localStorage.setItem(GIFTED, state.gifted);
-    notify(`관리자가 뽑기권 ${more}장을 보냈어요!`);
-  } catch { /* 저장소가 막혀 있으면 알리지 않는다 */ }
+  for (const [key, sum, what] of [[GIFTED, state.gifted, (n) => `뽑기권 ${n}장을`], [`${GIFTED}-cones`, state.cone_gifts, (n) => `솔방울 ${n}개를`]]) {
+    if (!sum) continue;
+    try {
+      const more = sum - Number(localStorage.getItem(key));
+      if (more <= 0) continue;
+      localStorage.setItem(key, sum);
+      notify(`관리자가 ${what(more)} 보냈어요!`);
+    } catch { /* 저장소가 막혀 있으면 알리지 않는다 */ }
+  }
 }
 
 // 카드가 추가되거나 등급이 바뀌었으면 새로 불러온다. 카드 창을 보는 중이면 닫은 뒤에 한다.
@@ -681,6 +684,7 @@ function showTen(results, { sound = false, gained = 0 } = {}) {
       if (amount) tiers.append(el('span', rank, `${rank} · ${amount}곡`));
     }
     const toolbar = el('div', 'amp-result-toolbar');
+    if (gained) tiers.append(el('span', 'amp-cones', `솔방울 +${gained}`));
     toolbar.append(intro, center, tiers);
     heading.push(bar, toolbar);
   }
@@ -748,7 +752,7 @@ async function doPull(amount = 1) {
     const card = cards.find((c) => c.id === id);
     if (!card) return location.reload(); // 카드 목록이 새로 바뀌었다
     const options = { tag: tagOf({ isNew, isFirst }), caption: isFirst ? (GAME.votes ? '' : '이 카드를 가장 먼저 뽑았어요!') : isNew ? '' : next.shards ? `중복 조각 +1 (${next.shards}/${TICKETS.shards})` : '중복 조각을 다 모아 뽑기권 1장을 받았어요!', before: next.tickets ? [[`한 번 더 뽑기 (${next.tickets}장)`, () => doPull()]] : [], sound: true };
-    if (gained && GAME.moods?.spins) options.caption = [options.caption, `솔방울 +${gained}`].filter(Boolean).join(' · ');
+    if (gained && GAME.moods) options.caption = [options.caption, `솔방울 +${gained}`].filter(Boolean).join(' · ');
     const cardView = cardNode(card, { tag: options.tag }); // 연출이 도는 동안 사진을 미리 불러온다
     showStage(card.rank, () => showOne(card, { ...options, cardView, ssr: card.rank === TOP }), [card]);
     apply(next);
@@ -836,7 +840,7 @@ function renderTickets() {
   $('tickets').hidden = !nick;
   if (!nick) return;
   $('ticket-count').textContent = `뽑기권 ${tickets}장`;
-  $('ticket-next').textContent = tickets >= TICKETS.max ? '· 가득 찼어요' : `· ${nextCharge(Date.now() / 1000)}시에 충전`;
+  $('ticket-next').textContent = (GAME.song ? '' : '· ') + (tickets >= TICKETS.max ? '가득 찼어요' : `${nextCharge(Date.now() / 1000)}시에 충전`);
   $('ticket-more').hidden = Boolean(GAME.song); // 앨범 게임은 조각과 확정 횟수를 적지 않는다
   $('ticket-more').replaceChildren(
     el('span', 'ticket-shards', `중복 조각 ${shards}/${TICKETS.shards}`),
@@ -852,6 +856,7 @@ let drawnDex = '', shownDex = [];
 function render() {
   for (const view of reactionViews) { if (view.box.isConnected) view.draw(); else reactionViews.delete(view); }
   music?.refresh();
+  if ($('random-play')) $('random-play').disabled = !library().some((c) => c.video);
   if (home) $('view-dex').querySelector('h2').textContent = home.current && !home.current.mine ? `${home.current.nick}님의 앨범 보관함` : '나의 앨범 보관함';
   $('progress').textContent = `${cards.filter((c) => albumOwned()[c.id]).length}/${cards.length}`;
   if ($('quest-hidden') && cards.length) { // 모두가 함께 찾은 노래
@@ -979,6 +984,7 @@ async function start() {
   if (!GAME.song) $('envelope').onclick = $('pull').onclick; // 앨범 게임의 미니룸은 보기만 한다
   $('pull-ten').onclick = doTen;
   if ($('go-shop')) $('go-shop').onclick = goShop;
+  if ($('random-play')) $('random-play').onclick = () => playSong(library());
   $('ask').onclick = askAdmin;
   $('restart').onclick = askRestart;
   try {
@@ -996,6 +1002,7 @@ async function start() {
   if (home) $('tab-gacha').addEventListener('click', () => { if (!home.shop && !home.current?.mine) void home.goOwn(); });
   setInterval(poll, POLL_MS);
   document.addEventListener('visibilitychange', poll);
+  if (home) addEventListener('focus', poll); // 관리자 홈 창에서 뽑고 돌아오면 솔방울을 바로 고쳐 적는다
   addEventListener('storage', (event) => { if (event.key === PULLED) void poll(); });
 }
 

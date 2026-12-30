@@ -17,6 +17,7 @@ const say = (text) => { $('message').textContent = text; };
 
 // 탭: 이 게임에 있는 일만 보인다. 보던 탭은 주소(#)에 남아 새로고침해도 이어진다
 const TABS = { tickets: true, wishes: Boolean(GAME.wishes), lights: Boolean(GAME.song), photos: Boolean(GAME.moods), players: true };
+if (GAME.moods) $('tab-tickets').dataset.name = '뽑기권·솔방울';
 const names = Object.keys(TABS).filter((name) => TABS[name]), tabs = {};
 for (const name of Object.keys(TABS)) $(`tab-${name}`).hidden = true;
 for (const name of names) {
@@ -116,11 +117,11 @@ function draw({ waiting, done, players, wishes, photos }) {
   $('waiting').replaceChildren(...(waiting.length ? waiting.map(requestNode) : [el('li', '기다리는 요청이 없어요.', 'none')]));
   $('done').replaceChildren(...(done.length ? done.map(requestNode) : [el('li', '아직 없어요.', 'none')]));
   const total = GAME.moods ? Object.values(GAME.moods.goods.KINDS).reduce((sum, { items }) => sum + items.length, 0) : 0;
-  $('items-head').hidden = !total;
+  $('items-head').hidden = $('cones-head').hidden = !total;
   $('player-count').textContent = `(${players.length})`;
   $('players').replaceChildren(...players.map((p) => {
     const row = el('tr');
-    row.append(...[p.nick, p.tickets, p.kinds, p.pulls, when(p.seen)].map((text) => el('td', text)));
+    row.append(...[p.nick, p.tickets, ...(total ? [p.cones] : []), p.kinds, p.pulls, when(p.seen)].map((text) => el('td', text)));
     if (total) {
       const cell = el('td', p.items >= total ? '모두 열림' : `${p.items}/${total} `);
       if (p.items < total) {
@@ -178,11 +179,13 @@ $('login').onsubmit = async (event) => {
   if (await run()) { localStorage.setItem(KEY, key); $('key').value = ''; say(''); }
 };
 $('logout').onclick = () => lock('로그아웃했어요.');
+$('gift-what').hidden = !GAME.moods;
+$('gift-kind').onchange = () => { $('gift-amount').max = $('gift-kind').value === 'cones' ? 10000 : 100; };
 $('gift').onsubmit = (event) => {
   event.preventDefault();
-  const nick = $('gift-to').value, amount = Number($('gift-amount').value);
-  if (!nick && !confirm(`모든 유저에게 ${amount}장씩 보낼까요?`)) return;
-  run(nick ? { nick, amount } : { all: true, amount }, `${nick ? `${nick} 님` : '모든 유저'}에게 ${amount}장을 보냈어요.`);
+  const nick = $('gift-to').value, amount = Number($('gift-amount').value), cones = GAME.moods && $('gift-kind').value === 'cones', what = cones ? `솔방울 ${amount}개` : `뽑기권 ${amount}장`;
+  if (!nick && !confirm(`모든 유저에게 ${what}씩 보낼까요?`)) return;
+  run({ ...(nick ? { nick } : { all: true }), ...(cones && { cones }), amount }, `${nick ? `${nick} 님` : '모든 유저'}에게 ${what}${cones ? '를' : '을'} 보냈어요.`);
 };
 open(names.includes(location.hash.slice(1)) ? location.hash.slice(1) : names[0]);
 if (key) run(); else lock('');

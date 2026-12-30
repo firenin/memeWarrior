@@ -15,7 +15,7 @@ async function view(db) {
   const [waiting, done, players, wishes, photos] = (await db.batch([
     db.prepare("SELECT r.n, p.nick, r.message, r.at FROM requests r JOIN players p ON p.id = r.player WHERE r.status = 'wait' ORDER BY r.n DESC LIMIT 100"),
     db.prepare("SELECT r.n, p.nick, r.message, r.at, r.status, r.given FROM requests r JOIN players p ON p.id = r.player WHERE r.status <> 'wait' ORDER BY r.n DESC LIMIT 20"),
-    db.prepare('SELECT nick, tickets, seen, (SELECT COUNT(*) FROM owned WHERE player = players.id) AS kinds, (SELECT TOTAL(count) FROM owned WHERE player = players.id) AS pulls, (SELECT COUNT(*) FROM goods WHERE player = players.id) AS items FROM players ORDER BY seen DESC, rowid DESC LIMIT 300'),
+    db.prepare('SELECT nick, tickets, cones, seen, (SELECT COUNT(*) FROM owned WHERE player = players.id) AS kinds, (SELECT TOTAL(count) FROM owned WHERE player = players.id) AS pulls, (SELECT COUNT(*) FROM goods WHERE player = players.id) AS items FROM players ORDER BY seen DESC, rowid DESC LIMIT 300'),
     db.prepare("SELECT w.n, p.nick, w.title, w.artist, w.memo, w.at, w.status FROM wishes w JOIN players p ON p.id = w.player ORDER BY w.status = 'wait' DESC, w.n DESC LIMIT 100"),
     db.prepare('SELECT h.public_id AS home, p.nick, f.version, f.at, (SELECT COUNT(*) FROM photo_reports WHERE version = f.version) AS reports FROM photos f JOIN homes h ON h.player = f.player JOIN players p ON p.id = f.player WHERE f.version IN (SELECT version FROM photo_reports) ORDER BY reports DESC, f.at DESC LIMIT 200'),
   ])).map((r) => r.results);
@@ -49,8 +49,9 @@ export async function onRequestPost({ request, env }) {
     return view(db);
   }
   const amount = body?.amount;
-  if (!Number.isInteger(amount) || amount < 0 || amount > 100) return json({ error: 'amount' }, 400);
-  const add = 'UPDATE players SET tickets = tickets + ?1, gifted = gifted + ?1';
+  const cones = body?.cones === true && Boolean(GAME.moods) && body.answer === undefined; // 뽑기권 대신 솔방울을 보낸다
+  if (!Number.isInteger(amount) || amount < 0 || amount > (cones ? 10000 : 100)) return json({ error: 'amount' }, 400);
+  const add = cones ? 'UPDATE players SET cones = cones + ?1, cone_gifts = cone_gifts + ?1' : 'UPDATE players SET tickets = tickets + ?1, gifted = gifted + ?1';
 
   if (Number.isInteger(body.answer)) { // 요청에 답하기. 0장이면 거절
     // 한 트랜잭션이고 대기 중일 때만 주므로 두 번 눌러도 한 번만 들어간다

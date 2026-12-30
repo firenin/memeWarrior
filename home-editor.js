@@ -12,11 +12,11 @@ const group = (title, cls = 'deco-row') => { const box = node('div', '', 'deco-g
 // 세 화면의 공통 틀. body()는 저장할 값을 돌려준다
 function frame(title, save, body) {
   const dialog = node('dialog', '', 'home-editor'), head = node('div', '', 'deco-head'), main = node('div', '', 'deco-main'), stage = node('div', '', 'deco-stage'), side = node('div', '', 'deco-side');
-  const tabs = node('div', '', 'deco-tabs'), panel = node('div', '', 'deco-panel'), cancel = node('button', '취소'), done = node('button', '저장하기', 'primary'), status = node('p', '', 'deco-status');
-  const ui = { dialog, stage, tabs, panel, status, dirty: false };
+  const tabs = node('div', '', 'deco-tabs'), panel = node('div', '', 'deco-panel'), cancel = node('button', '취소'), done = node('button', '저장하기', 'primary'), status = node('p', '', 'deco-status'), shop = node('div', '', 'deco-shop');
+  const ui = { dialog, stage, tabs, panel, status, shop, dirty: false }; shop.hidden = true;
   dialog.setAttribute('aria-label', title); status.setAttribute('role', 'status');
   tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', '종류');
-  head.append(node('h2', title), cancel, done); side.append(tabs, panel); main.append(stage, side); dialog.append(head, status, main);
+  head.append(node('h2', title), cancel, done); side.append(tabs, panel, shop); main.append(stage, side); dialog.append(head, status, main);
   const leave = () => { if (!ui.dirty || confirm('저장하지 않고 닫을까요?')) dialog.close(); };
   cancel.onclick = leave;
   dialog.oncancel = (event) => { event.preventDefault(); leave(); };
@@ -29,8 +29,10 @@ function frame(title, save, body) {
   };
   // 탭: { 이름표: [제목, 내용을 만드는 함수] }
   ui.fill = (panels, after) => {
-    const open = (key) => { for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.tab === key)); panel.replaceChildren(...panels[key][1]()); panel.scrollTop = 0; after(); };
+    let now = '';
+    const open = (key) => { now = key; ui.idle?.(); for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.tab === key)); panel.replaceChildren(...panels[key][1]()); panel.scrollTop = 0; after(); };
     for (const [key, [name]] of Object.entries(panels)) { const b = node('button', name); b.dataset.tab = key; b.onclick = () => open(key); tabs.append(b); }
+    ui.refresh = () => { const at = panel.scrollTop; open(now); panel.scrollTop = at; };
     open(Object.keys(panels)[0]);
   };
   document.body.append(dialog); dialog.showModal();
@@ -44,16 +46,32 @@ const field = (ui, target, title, key, max, tag = 'input') => {
   return wrap;
 };
 
-// 아직 뽑지 않은 물건은 뒤쪽에 흐리게 보이고, 누르면 어떻게 얻는지 알려 준다
-const locker = ({ goods, spins }, home, status) => {
-  const locked = (id) => !goods.free(id) && !home.goods?.includes(id);
+// 아직 없는 물건은 뒤쪽에 값과 함께 보이고, 누르면 솔방울로 살 수 있다. 사면 바로 입거나 놓는다
+const locker = ({ goods }, home, ui, buy) => {
+  const locked = (id) => !goods.free(id) && !home.goods?.includes(id), bar = ui.shop;
+  const cone = (text, cls = '') => { const n = node('span', '', cls); n.innerHTML = goods.ICON; n.append(text); return n; };
+  const wallet = () => bar.replaceChildren(node('span', '가진 솔방울'), cone(`${home.cones ?? 0}개`, 'deco-cones'));
+  const offer = (id, use) => {
+    const price = goods.priceOf(id), short = price - (home.cones ?? 0), pay = node('button', '사기', 'primary');
+    pay.disabled = short > 0; ui.status.textContent = '';
+    pay.onclick = async () => {
+      pay.disabled = true;
+      try {
+        const now = await buy(id);
+        home.goods = now.goods; home.cones = now.cones;
+        ui.refresh(); use(); ui.status.textContent = `${withObject(goods.nameOf(id))} 샀어요.`;
+      } catch (error) { pay.disabled = false; ui.status.textContent = error.message === 'empty' ? '솔방울이 모자라요.' : '사지 못했어요. 잠시 뒤 다시 눌러 주세요.'; }
+    };
+    bar.replaceChildren(node('b', goods.nameOf(id)), cone(`${price}개`, 'deco-cones'), node('small', short > 0 ? `${short}개 모자라요` : `가진 솔방울 ${home.cones}개`), pay);
+  };
+  bar.hidden = false; ui.idle = wallet; wallet();
   return {
     locked,
     sort: (key, items) => Object.entries(items).sort(([a], [b]) => locked(`${key}:${a}`) - locked(`${key}:${b}`)),
     wire(button, id, use) {
       if (!locked(id)) { button.onclick = use; return; }
-      button.classList.add('locked'); button.append(node('i', '🔒', 'deco-lock'));
-      button.onclick = () => { status.textContent = spins ? `솔방울로 ${withObject(goods.nameOf(id))} 뽑으면 쓸 수 있어요.` : '아직 쓸 수 없는 아이템이에요.'; };
+      button.classList.add('locked'); button.append(cone(goods.priceOf(id), 'deco-price'));
+      button.onclick = () => { for (const b of ui.panel.querySelectorAll('.wanted')) b.classList.remove('wanted'); button.classList.add('wanted'); offer(id, use); };
     },
   };
 };
@@ -91,7 +109,7 @@ export function prize({ kind, moods, cones, spin, wear }) {
 }
 
 // 방 꾸미기: 가구를 하나씩 골라 방에 놓고 끌어서 옮긴다
-export function room({ home, moods, save, tab }) {
+export function room({ home, moods, save, buy, tab }) {
   const decor = moods.decor, { FLOOR, WALL } = decor, stageView = roomView({ decor, minimi: moods.minimi, cls: 'deco-room' }), view = stageView.canvas;
   const nameOf = (id) => (WALL[id] ?? FLOOR[id]).name;
   let room = structuredClone(home.decor), picked = null, drag = null;
@@ -100,13 +118,13 @@ export function room({ home, moods, save, tab }) {
   const before = new Map(pals.map((g) => [g.home, JSON.stringify(g)])), looks = new Map(home.guests.map((g) => [g.home, g.minimi])), here = () => pals.filter((g) => !g.hidden);
   const palOf = (which) => (typeof which === 'string' && which !== 'me' ? here()[Number(which.slice(5))] : null);
   const snap = () => JSON.stringify([room, pals]);
-  const past = [], ui = frame('방 꾸미기', save, () => { const moved = pals.filter((g) => before.get(g.home) !== JSON.stringify(g)).map(({ nick, ...g }) => g); return { decor: room, ...(moved.length && { guests: moved }) }; }), { stage, panel, status } = ui;
-  const locks = locker(moods, home, status);
+  const past = [], ui = frame('내 방 꾸미기', save, () => { const moved = pals.filter((g) => before.get(g.home) !== JSON.stringify(g)).map(({ nick, ...g }) => g); return { decor: room, ...(moved.length && { guests: moved }) }; }), { stage, panel, status } = ui;
+  const locks = locker(moods, home, ui, buy);
   const undo = node('button', '되돌리기'), clear = node('button', '모두 치우기');
   ui.closed = () => stageView.stop();
   view.setAttribute('tabindex', '0');
   view.setAttribute('role', 'application');
-  view.setAttribute('aria-label', '내 미니룸. 화살표 키로 고른 물건을 옮기고 Delete 키로 치워요');
+  view.setAttribute('aria-label', '내 방. 화살표 키로 고른 물건을 옮기고 Delete 키로 치워요');
   const tools = node('div', '', 'deco-tools'), label = node('b'), flip = node('button', '뒤집기'), remove = node('button', '치우기');
   tools.append(label, flip, remove, undo, clear);
   stage.append(view, tools);
@@ -206,19 +224,19 @@ export function room({ home, moods, save, tab }) {
   ui.fill({
     floor: ['가구', () => goods(FLOOR)],
     hang: ['벽 장식', () => goods(WALL)],
-    base: ['벽지·바닥', () => [choices('벽지', 'wall', decor.COLORS.wall, swatch), choices('바닥', 'floor', decor.COLORS.floor, swatch), choices('커튼', 'curtain', decor.COLORS.curtain, swatch), choices('창밖', 'view', decor.VIEWS, word), field(ui, room, '방 이름', 'name', 20)]],
+    base: ['벽지·바닥', () => [choices('벽지', 'wall', decor.COLORS.wall, swatch), choices('바닥', 'floor', decor.COLORS.floor, swatch), choices('커튼', 'curtain', decor.COLORS.curtain, swatch), choices('창밖', 'view', decor.VIEWS, word)]],
     ...(pals.length && { pals: ['친구', crowd] }),
   }, draw);
   if (tab && pals.length) panel.parentElement.querySelector(`[data-tab="${tab}"]`)?.click();
 }
 
 // 캐릭터 꾸미기: 부위마다 입혀 보고 고른다. 고르는 그림에는 지금 모습에 그것만 바꿔 입은 캐릭터가 나온다
-export function minimi({ home, moods, save }) {
+export function minimi({ home, moods, save, buy }) {
   const { PARTS, COLORS, EMPTY } = moods.minimi;
   let me = { ...EMPTY, ...home.minimi };
   const past = [], ui = frame('캐릭터 꾸미기', save, () => ({ minimi: me })), { canvas: view, paint: show } = screen(BODY.w, BODY.h, 4, 'deco-me');
   const actor = performer(moods.minimi, () => { if (actor.frame) show((pen) => pen.drawImage(actor.frame, 0, 0)); });
-  const locks = locker(moods, home, ui.status);
+  const locks = locker(moods, home, ui, buy);
   let dancing = false, round = 0;
   ui.closed = () => { round++; actor.stop(); };
   const undo = node('button', '되돌리기'), random = node('button', '아무거나 입기'), basic = node('button', '처음 모습'), tools = node('div', '', 'deco-tools'), worn = node('div', '', 'deco-worn');

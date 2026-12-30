@@ -3,8 +3,11 @@ import { DECOR } from './decor.js';
 import { MINIMI } from './minimi.js';
 
 const COST = 10; // 물건 하나를 뽑는 데 드는 솔방울
+// 골라서 살 때의 값. 작은 것, 옷과 머리, 방 물건, 춤 순으로 비싸다
+const PRICE = { eyes: 10, mouth: 10, face: 10, shoes: 10, hair: 20, hat: 20, top: 20, bottom: 20, hand: 20, back: 20, room: 20, dance: 40 };
+const ICON = '<svg viewBox="0 0 20 22" width="20" height="22" aria-hidden="true"><path d="M10 1c-2 0-3 2-3 4C3 7 1 11 2 15c1 4 5 6 8 6s7-2 8-6c1-4-1-8-5-10 0-2-1-4-3-4z" fill="#b98a70" stroke="#3b3030" stroke-width="1.8"/><path d="M5 8q2.500 3 5 0 2.500 3 5 0M3 13q3.500 3.500 7 0 3.500 3.500 7 0" fill="none" stroke="#3b3030" stroke-width="1.5"/></svg>';
 const EARN = { first: 3, fresh: 1, again: 2 }; // 노래 한 곡마다: 아무도 못 찾은 노래, 내 앨범에 처음 온 노래, 중복 노래
-// 처음부터 쓸 수 있는 물건. 여기 없는 것은 모두 뽑기에서 나온다
+// 처음부터 쓸 수 있는 물건. 여기 없는 것은 모두 솔방울로 얻는다
 const FREE = {
   hair: ['bowl', 'part', 'bob', 'long', 'buzz'], eyes: ['dot', 'shine', 'smile'], mouth: ['cat', 'smile', 'flat'], face: ['none'], hat: ['none', 'cap'], top: ['tee', 'stripe', 'hoodie'],
   bottom: ['pants', 'shorts', 'skirt'], shoes: ['sneakers', 'loafers'], hand: ['none'], back: ['none'], dance: ['nod', 'wave'],
@@ -20,4 +23,4 @@ const KINDS = {
 // 꾸민 값(방이나 캐릭터)에 들어 있는, 뽑아야 쓸 수 있는 물건들
 const used = (part, value) => [...new Set(part === 'decor' ? value.items.map(([name]) => `room:${name}`) : Object.keys(MINIMI.PARTS).map((key) => `${key}:${value[key]}`))].filter((id) => !free(id));
 
-export const GOODS = { COST, EARN, KINDS, free, used, nameOf: (id) => itemOf(id).name };
+export const GOODS = { COST, ICON, priceOf: (id) => PRICE[id.split(':')[0]], EARN, KINDS, free, used, nameOf: (id) => itemOf(id).name };

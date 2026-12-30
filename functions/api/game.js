@@ -19,7 +19,7 @@ const charge = (db, id) =>
 
 const RANKS_SQL = 'SELECT card, rank, date, time, up, down FROM ranks ORDER BY hour';
 const stateQueries = (db, id) => [
-  db.prepare(`SELECT nick, tickets, shards, pity, gifted, ${GAME.moods ? 'cones, ' : ''}${GAME.accounts ? 'EXISTS (SELECT 1 FROM accounts WHERE player = players.id) AS member, ' : ''}(SELECT status FROM requests WHERE player = players.id ORDER BY n DESC LIMIT 1) AS request FROM players WHERE id = ?`).bind(id),
+  db.prepare(`SELECT nick, tickets, shards, pity, gifted, ${GAME.moods ? 'cones, cone_gifts, ' : ''}${GAME.accounts ? 'EXISTS (SELECT 1 FROM accounts WHERE player = players.id) AS member, ' : ''}(SELECT status FROM requests WHERE player = players.id ORDER BY n DESC LIMIT 1) AS request FROM players WHERE id = ?`).bind(id),
   db.prepare('SELECT card, count FROM owned WHERE player = ?').bind(id),
   db.prepare('SELECT id, pulls, owners, first_nick AS first FROM cards'),
   db.prepare('SELECT COUNT(*) AS players FROM players'),

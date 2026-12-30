@@ -29,7 +29,8 @@
         <h2>선물하기</h2>
         <form id="gift">
           <label>받는 사람 <select id="gift-to"></select></label>
-          <label>장수 <input id="gift-amount" type="number" min="1" max="100" value="10" required></label>
+          <label id="gift-what" hidden>보낼 것 <select id="gift-kind"><option value="tickets">뽑기권</option><option value="cones">솔방울</option></select></label>
+          <label>수량 <input id="gift-amount" type="number" min="1" max="100" value="10" required></label>
           <button>보내기</button>
         </form>
       </section>
@@ -65,7 +66,7 @@
     <div id="tab-players" data-name="유저">
       <section>
         <h2>유저 <span id="player-count"></span></h2>
-        <div class="table"><table><thead><tr><th>닉네임</th><th>뽑기권</th><th>카드</th><th>뽑기</th><th>마지막 접속</th><th id="items-head" hidden>꾸미기 아이템</th></tr></thead><tbody id="players"></tbody></table></div>
+        <div class="table"><table><thead><tr><th>닉네임</th><th>뽑기권</th><th id="cones-head" hidden>솔방울</th><th>카드</th><th>뽑기</th><th>마지막 접속</th><th id="items-head" hidden>꾸미기 아이템</th></tr></thead><tbody id="players"></tbody></table></div>
       </section>
     </div>
   </div>

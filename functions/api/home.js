@@ -48,6 +48,19 @@ async function spin(db, id, kind) {
   return json({ error: 'busy' }, 409);
 }
 
+// 고른 물건 하나를 솔방울로 산다. 이미 가진 물건이면 솔방울을 쓰지 않는다
+async function buy(db, id, item) {
+  const { KINDS, priceOf } = GAME.moods.goods, home = await own(db, id), token = crypto.randomUUID();
+  if (!home) return json({ error: 'unknown player' }, 401);
+  if (!Object.values(KINDS).some(({ items }) => items.includes(item))) return json({ error: 'format' }, 400);
+  await db.batch([
+    db.prepare('INSERT OR IGNORE INTO goods (player, item, token) SELECT id, ?2, ?3 FROM players WHERE id = ?1 AND cones >= ?4').bind(id, item, token, priceOf(item)),
+    db.prepare('UPDATE players SET cones = cones - ?3 WHERE id = ?1 AND EXISTS (SELECT 1 FROM goods WHERE player = ?1 AND token = ?2)').bind(id, token, priceOf(item)),
+  ]);
+  const has = await db.prepare('SELECT 1 FROM goods WHERE player = ? AND item = ?').bind(id, item).first();
+  return has ? view(db, home.public_id, id, { item }) : json({ error: 'empty' }, 409);
+}
+
 const PAIR = '((player = ?1 AND friend = ?2) OR (player = ?2 AND friend = ?1))';
 // 친구를 신청하거나 받아들이고(friend), 끊거나 물린다(unfriend). 친구 방에는 내 캐릭터를 두고 오고(leave) 데려온다(take)
 const TIES = {
@@ -119,6 +132,7 @@ export async function onRequestPost({ request, env }) {
   }
   for (const kind of Object.keys(TIES)) if (body[kind] !== undefined) return tie(env.DB, id, kind, body[kind]);
   if (typeof body.spin === 'string') return Object.hasOwn(GAME.moods.goods.KINDS, body.spin) ? spin(env.DB, id, body.spin) : json({ error: 'format' }, 400);
+  if (typeof body.buy === 'string') return buy(env.DB, id, body.buy);
   // 방, 캐릭터, 프로필은 따로 저장한다. 보낸 것만 바뀐다
   const set = {}, needs = [];
   for (const part of ['decor', 'minimi']) if (body[part] !== undefined) {

@@ -9,8 +9,8 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   const $ = (q) => document.querySelector(q);
   const node = (tag, text = '', cls = '') => { const n = document.createElement(tag); n.textContent = text; n.className = cls; return n; };
   const roomBase = $('#envelope').innerHTML, view = roomView(moods);
-  let shown = false, dancing = false, party = 0, openTab = ''; // 방에 캐릭터가 있는지, 노래가 나오는지, 놀러 가서 잠깐 추는 중인지
-  const show = (what) => { shown = true; $('#envelope').append(view.canvas, view.tags); view.show({ ...what, dancing: dancing || party > 0 }).catch((error) => console.warn('방을 그리지 못했어요', error)); };
+  let dancing = false, openTab = ''; // 노래가 나오는지, 꾸미기를 열 때 볼 탭
+  const show = (what) => { $('#envelope').append(view.canvas, view.tags); view.show({ ...what, dancing: true }).catch((error) => console.warn('방을 그리지 못했어요', error)); };
   // 뽑기 안내 옆의 마스코트. 누르면 신나서 뛰고, 노래가 나오면 춤추고, 뽑기권이 없으면 존다
   const buddy = moods.mascot && $('.quest') ? mascotView(moods.mascot) : null, seat = node('button', '', 'quest-mascot');
   const settle = () => { if (buddy && shop) buddy.act(dancing ? 'dance' : getState().nick && !getState().tickets ? 'sleep' : 'rest'); };
@@ -25,9 +25,12 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   }
   // 솔방울 뽑기: 뽑기권 아래에 둔다
   const { goods } = moods, purse = node('div', '', 'cones'), count = node('b'), spins = [];
-  const cone = '<svg viewBox="0 0 20 22" width="20" height="22" aria-hidden="true"><path d="M10 1c-2 0-3 2-3 4C3 7 1 11 2 15c1 4 5 6 8 6s7-2 8-6c1-4-1-8-5-10 0-2-1-4-3-4z" fill="#b98a70" stroke="#3b3030" stroke-width="1.8"/><path d="M5 8q2.500 3 5 0 2.500 3 5 0M3 13q3.500 3.500 7 0 3.500 3.500 7 0" fill="none" stroke="#3b3030" stroke-width="1.5"/></svg>';
+  const cone = goods.ICON;
   const cones = () => getState().cones ?? 0;
-  const drawPurse = () => { count.textContent = `솔방울 ${cones().toLocaleString()}개`; for (const b of spins) b.disabled = cones() < goods.COST; };
+  // 내 방 위 양쪽: 왼쪽에 가진 솔방울, 오른쪽에 뽑으러 가는 버튼
+  const wallet = node('p', '', 'room-cones'), walletCount = node('b'), goPull = node('button', '♪ 노래 뽑으러 가기', 'room-pull');
+  wallet.title = '솔방울'; wallet.innerHTML = cone; wallet.append(node('span', '솔방울'), walletCount); goPull.type = 'button'; goPull.onclick = () => $('#pull').click();
+  const drawPurse = () => { walletCount.textContent = `${cones().toLocaleString()}개`; count.textContent = `솔방울 ${cones().toLocaleString()}개`; for (const b of spins) b.disabled = cones() < goods.COST; };
   if (moods.spins && $('.room-desk')) {
     const line = node('p'); line.innerHTML = cone; line.append(count, node('span', '노래를 뽑으면 모여요'));
     purse.append(node('h3', '꾸미기 아이템 뽑기'), line);
@@ -52,7 +55,7 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   controls.setAttribute('aria-label', '미니홈피 메뉴');
   edit.setAttribute('aria-label', '내 홈 꾸미기');
   $('header').append(controls);
-  const roomFooter = node('div', '', 'home-room-footer'), roomHint = node('p', '', 'home-room-hint'), album = node('button', '', 'home-album-link');
+  const roomFooter = node('div', '', 'home-room-footer'), roomHint = node('p', '친구가 모은 노래도 함께 둘러보세요.', 'home-room-hint'), album = node('button', '', 'home-album-link');
   album.type = 'button'; album.onclick = () => $('#tab-dex').click();
   roomFooter.append(roomHint, album); $('#envelope').after(roomFooter);
   roomFooter.after(edit, social);
@@ -64,16 +67,15 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
     button.disabled = true; message.textContent = '';
     try {
       const home = await call('', body);
-      if (body.leave) { clearTimeout(party); party = setTimeout(() => { party = 0; if (!dancing && !shop) void view.dance(false); }, 12000); } // 놀러 온 기념으로 다 같이 춘다
       render(home);
     } catch { message.textContent = FAILED; } finally { button.disabled = false; }
   };
   const drawCrowd = ({ guests, friends, mine: own, public_id: at, nick: host }) => {
-    crowd.hidden = own && !guests.length; crowdTitle.hidden = !guests.length;
+    crowd.hidden = !moods.friends || own && !guests.length; crowdTitle.hidden = !guests.length;
     crowdList.replaceChildren(...guests.map((g) => { const go = node('button', g.hidden ? `${g.nick} · 숨겨 둠` : g.nick, 'home-guest'); go.type = 'button'; go.onclick = () => load(g.mine ? { own: true } : { nickname: g.nick }); return go; }));
     const state = friends[0]?.state, [label, body] = own ? ['친구 배치하기'] : guests.some((g) => g.mine) ? ['내 캐릭터 데려가기', { take: at }] : state === 'friend' ? ['내 캐릭터 두고 가기', { leave: at }] : state === 'asked' ? ['친구 신청 취소', { unfriend: at }] : state === 'asking' ? [`${host}님의 친구 신청 받기`, { friend: at }] : ['친구 신청', { friend: at }];
     stay.textContent = label;
-    stay.onclick = () => { if (own) { openTab = 'pals'; quickEdit.click(); } else if (!getPlayer()) message.textContent = '닉네임을 정하면 친구를 신청할 수 있어요.'; else void tie(stay, body); };
+    stay.onclick = () => { if (own) { openTab = 'pals'; edit.querySelector('[data-editor="room"]').click(); } else if (!getPlayer()) message.textContent = '닉네임을 정하면 친구를 신청할 수 있어요.'; else void tie(stay, body); };
   };
   const drawFriends = ({ friends, mine: own }) => {
     const asking = own ? friends.filter((f) => f.state === 'asking') : [];
@@ -89,38 +91,34 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   };
   // 친구 목록에서 누르면 그 친구 홈으로 가지 않고 내 홈에 머문다
   const settleFriend = async (button, body) => { button.disabled = true; try { await call('', body); render(await call()); } catch { message.textContent = FAILED; button.disabled = false; } };
-  const quickEdit = node('button', '방 꾸미기', 'room-quick-edit');
-  quickEdit.type = 'button'; quickEdit.onclick = () => edit.querySelector('[data-editor="room"]').click();
-  $('.miniroom-label').append(quickEdit);
-  $('#pull').before($('#sound-toggle')); // 뽑기 버튼 아래에는 뽑기권만 둔다
+  ($('#random-play') ?? $('#pull')).before($('#sound-toggle')); // 뽑기 버튼 아래에는 뽑기권만 둔다
   const invite = node('p', `새로운 노래${moods.spins ? '와 꾸미기 아이템은' : '는'} 관리자 홈에서 만나요.`, 'home-shop-invite');
   $('.actions').prepend(invite);
   const context = (kind) => {
     const own = kind === 'own', store = kind === 'shop';
     const main = $('.home-main');
     const sections = store
-      ? ['.quest', '.actions', '.room-desk', '#error', '.intro', '.miniroom-label', '#envelope', '.home-guests', '.home-room-footer', '.home-edit', '.home-social']
-      : ['.intro', '.miniroom-label', '#envelope', '.home-guests', '.home-room-footer', '.home-edit', '.home-social', '.quest', '.room-desk', '.actions', '#error'];
+      ? ['.quest', '.actions', '.room-desk', '#error', '.intro', '#envelope', '.home-guests', '.home-room-footer', '.home-edit', '.home-social']
+      : ['.intro', '#envelope', '.home-guests', '.home-room-footer', '.home-edit', '.home-social', '.quest', '.room-desk', '.actions', '#error'];
     // 화면 순서와 키보드·스크린리더가 만나는 순서를 함께 맞춘다.
     for (const selector of sections) { const section = main.querySelector(selector); if (section) main.append(section); }
     role.textContent = store ? '관리자 미니홈피' : own ? '나의 미니홈피' : '친구의 미니홈피';
     description.textContent = store ? `노래${moods.spins ? '와 꾸미기 아이템을' : '를'} 만나는 곳.` : own ? '내 방과 캐릭터를 꾸미고, 모은 음악을 즐기는 곳.' : '친구의 방과 모은 음악에서 취향을 발견해 보세요.';
-    lines('.miniroom-label b', own ? '나의 미니룸' : '친구의 미니룸');
     lines('.sound-note b', store ? '♫ 오늘은 어떤 노래일까요?' : own ? '작은 방, 나만의 취향' : '반가워요, 어서 오세요');
-    lines('.sound-note > span', store ? '뽑은 노래는 내 음악앨범에 담겨요.' : '모은 노래는 음악앨범에서 만나 보세요.');
+    lines('.sound-note > span', store ? '뽑은 노래는 내 음악앨범에 담겨요.' : own ? '모은 노래는 관리자 홈에 있어요.' : '모은 노래는 음악앨범에서 만나 보세요.');
+    $('#envelope').setAttribute('aria-label', own ? '내 방' : '친구의 방'); $('#envelope').setAttribute('role', 'group');
+    (own ? tools : $('.room-desk .who')).append($('#restart')); // 새로 시작하기는 내 홈과 관리자 홈에서 보인다
     $('#tab-gacha').textContent = store ? '관리자 홈' : '내 홈';
-    for (const selector of ['.intro', '.miniroom-label', '#envelope']) $(selector).hidden = store; // 관리자 홈에는 미니룸이 없다
-    social.hidden = roomFooter.hidden = store; if (store) crowd.hidden = true;
-    quickEdit.hidden = !own || !getPlayer();
+    for (const selector of ['.intro', '#envelope']) $(selector).hidden = store; // 관리자 홈에는 방이 없다
+    for (const tab of ['#tab-dex', '#tab-wish']) if ($(tab)) $(tab).hidden = own; // 내 홈에는 음악앨범과 노래 요청이 없다. 관리자 홈에서 연다
+    social.hidden = store || !moods.friends; roomFooter.hidden = store || own; if (store) crowd.hidden = true;
     if (store) social.open = false;
   };
   const drawMember = () => { member.hidden = !onAccount || !getState().nick || shop || !current?.mine; member.textContent = getState().member ? '계정' : '가입하기'; };
   const roomSummary = () => {
     drawMember();
-    if (!current || shop) return;
-    const owned = current.mine ? getState().owned : current.owned;
-    album.textContent = `${current.mine ? '나의 음악앨범' : '친구의 음악앨범'} · ${Object.keys(owned ?? {}).length}곡`;
-    roomHint.textContent = current.mine ? (current.decor.items.length ? '오늘의 취향을 이 방에 담아 보세요.' : '첫 가구를 놓고 나만의 방을 시작해 보세요.') : '친구가 모은 노래도 함께 둘러보세요.';
+    if (!current || shop || current.mine) return;
+    album.textContent = `친구의 음악앨범 · ${Object.keys(current.owned ?? {}).length}곡`;
   };
   async function call(query = '', body) {
     const response = await fetch(`/api/home${query}`, { method: body ? 'POST' : 'GET', headers: { ...(getPlayer() && { 'X-Player': getPlayer() }) }, ...(body && { body: JSON.stringify(body) }) });
@@ -148,6 +146,7 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   const resetRoom = () => { const n = $('#envelope'); n.innerHTML = roomBase; n.removeAttribute('style'); return n; };
   const EMPTY = { public_id: '', nick: '', title: '', subtitle: '', intro: '', sign: '', cover: 0, note: '', mood: '', decor: moods.decor.EMPTY, minimi: moods.minimi.EMPTY, photo: null, accent: '#54939d', mine: true, owned: {}, visits: { today: 0, total: 0 }, guests: [], friends: [] };
   function render(home) {
+    if (!moods.friends) home = { ...home, guests: [], friends: [] };
     current = home; shop = false; buddy?.stop();
     document.body.dataset.home = home.mine ? 'own' : 'guest';
     context(home.mine ? 'own' : 'guest');
@@ -163,8 +162,7 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
     $('.cover-art').innerHTML = `<svg viewBox="0 0 200 224" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${cover.art}</svg>`;
     if (home.photo) { const image = node('img'); image.alt = ''; image.src = `/api/photo?home=${home.public_id}&v=${home.photo}`; $('.cover-art').replaceChildren(image); }
     report.hidden = home.mine || !home.photo;
-    resetRoom(); show({ room: decor, me: home.minimi, nick: home.guests.some((g) => !g.hidden) ? home.nick : '', guests: home.guests.filter((g) => !g.hidden).map((g) => ({ me: { ...g.minimi, dance: g.dance || g.minimi.dance }, at: g.at, nick: g.nick })) }); drawCrowd(home); drawFriends(home);
-    lines('.miniroom-label span', decor.name || (decor.items.length ? '' : '아직 빈 방이에요'));
+    resetRoom(); if (home.mine) $('#envelope').append(wallet, goPull); drawPurse(); show({ room: decor, me: home.minimi, nick: home.guests.some((g) => !g.hidden) ? home.nick : '', guests: home.guests.filter((g) => !g.hidden).map((g) => ({ me: { ...g.minimi, dance: g.dance || g.minimi.dance }, at: g.at, nick: g.nick })) }); drawCrowd(home); drawFriends(home);
     document.documentElement.style.setProperty('--home-accent', home.accent);
     owner.textContent = home.mine ? `${home.nick}님의 미니홈피` : `${home.nick}님의 미니홈피 방문 중`;
     edit.hidden = !home.mine; mine.hidden = home.mine; share.hidden = share.disabled = false;
@@ -201,7 +199,7 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
     const url = new URL(location.href); url.search = ''; url.hash = ''; url.searchParams.set('home', current.public_id);
     try { await navigator.clipboard.writeText(url.href); message.textContent = '홈 주소를 복사했어요.'; } catch { message.textContent = url.href; }
   };
-  for (const [kind, name, hint, symbol] of [['room', '미니룸 꾸미기', '가구 · 벽지 · 바닥', '⌂'], ['minimi', '캐릭터 꾸미기', '옷 · 헤어 · 표정', '☺'], ['profile', '프로필 편집', '사진 · 소개 · 기분', '✎']]) {
+  for (const [kind, name, hint, symbol] of [['room', '내 방 꾸미기', '가구 · 벽지 · 바닥', '⌂'], ['minimi', '캐릭터 꾸미기', '옷 · 헤어 · 표정', '☺'], ['profile', '프로필 편집', '사진 · 소개 · 기분', '✎']]) {
     const button = node('button');
     button.type = 'button'; button.dataset.symbol = symbol; button.dataset.editor = kind;
     button.append(node('b', name), node('small', hint));
@@ -210,7 +208,7 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
       const editors = await import('./home-editor.js');
       try { render(await call()); } catch { /* 다른 창에서 뽑은 물건은 다음에 열 때 보인다 */ }
       if (!current?.mine) return;
-      if (!document.querySelector('.home-editor')) editors[kind]({ home: current, moods, sendPhoto, tab: openTab, save: async (body) => render(await call('', body)) });
+      if (!document.querySelector('.home-editor')) editors[kind]({ home: current, moods, sendPhoto, tab: openTab, save: async (body) => render(await call('', body)), buy: async (item) => { const { home } = await call('', { buy: item }); onCones(home.cones); return home; } });
       openTab = '';
     };
     edit.append(button);
@@ -221,11 +219,11 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
     // 뽑기는 관리자 홈에서 한다. 이미 와 있으면 문구를 그대로 둔다
     enterShop() {
       if (shop) return;
-      clearTimeout(party); party = 0; serial++; current = null; shop = true;
+      serial++; current = null; shop = true;
       document.body.dataset.home = 'shop';
       context('shop');
       document.documentElement.style.removeProperty('--home-accent');
-      view.stop(); shown = false;
+      view.stop();
       for (const n of document.querySelectorAll('.blank')) n.classList.remove('blank');
       $('.flow').classList.remove('still'); $('.cover-sticker').hidden = false;
       renderShop();
@@ -237,9 +235,9 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
     },
     cheer() { if (shop) buddy?.act('cheer', 4000); },
     get shop() { return shop; },
-    // 노래가 나오는 동안 방의 캐릭터가 춤춘다
-    dance(on) { if (on === dancing) return; dancing = on; if (shown) void view.dance(on || party > 0); settle(); },
+    // 노래가 나오는 동안 관리자 홈의 방울이가 춤춘다. 방의 캐릭터는 늘 고른 춤을 춘다
+    dance(on) { if (on === dancing) return; dancing = on; settle(); },
     get current() { return current; },
-    update() { settle(); if (moods.spins) drawPurse(); if (current?.mine) { current.nick = getState().nick; current.owned = getState().owned; owner.textContent = `${current.nick}님의 미니홈피`; } roomSummary(); },
+    update() { settle(); drawPurse(); if (current?.mine) { current.nick = getState().nick; current.owned = getState().owned; owner.textContent = `${current.nick}님의 미니홈피`; } roomSummary(); },
   };
 }

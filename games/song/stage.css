@@ -26,9 +26,6 @@ main { flex: 1; width: 100%; max-width: none; padding: 25px 24px 35px; border-le
 .intro h2 { margin: 0 0 12px; color: #5d4e43; font: 700 clamp(25px, 3.1vw, 32px)/1.45 "Noto Sans KR", Dotum, sans-serif; letter-spacing: -1.1px; }
 .intro h2 em { color: #e78645; font-style: normal; }
 .intro > p { color: #9a8e81; font-size: 11px; line-height: 1.9; }
-.miniroom-label { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 2px; padding: 0 0 7px; border-bottom: 1px solid #d8d5cc; font-size: 10px; }
-.miniroom-label b { color: #4b9eac; font: 700 12px/1.2 Arial, sans-serif; }
-.miniroom-label span { color: #a99b8a; font: 9px var(--song-mono); }
 .envelope { position: relative; width: min(385px, 100%); margin: -3px 0 0; padding: 6px 0; background: #fbf7f0 !important; border: 1px solid #e7e0d4; border-radius: 2px; filter: none; transition: background .2s; }
 .envelope:hover { transform: none; }
 .envelope text, .stage-object text { font-family: var(--song-mono); }
@@ -218,9 +215,6 @@ nav button { min-height: 60px; font-family: inherit; font-size: 16px; }
 .era-label b { font-size: 14px; }
 .intro h2 { font-size: clamp(30px, 3.4vw, 40px); line-height: 1.4; }
 .intro > p { color: #746352; font-size: 16px; line-height: 1.8; }
-.miniroom-label { gap: 10px; font-size: 14px; }
-.miniroom-label b { font-size: 17px; }
-.miniroom-label span { color: #806d58; font-size: 14px; }
 .actions { gap: 10px; }
 .actions button { min-height: 50px; padding: 12px 15px; font-size: 17px; }
 #sound-toggle { min-height: 46px; padding: 10px 12px; color: #71604c; font-size: 15px; }
@@ -331,9 +325,6 @@ header { padding: 20px 24px; }
 .intro { padding: 3px 0 12px; border-bottom: 1px solid #cbd3ca; }
 .intro h2 { margin: 0 0 9px; color: #4d929c; font-size: clamp(30px, 3vw, 40px); letter-spacing: -1.3px; }
 .intro > p { color: #6f7568; font-size: 16px; line-height: 1.8; }
-.miniroom-label { margin-top: 3px; padding-bottom: 8px; border-bottom: 1px solid #cbd3ca; }
-.miniroom-label b { color: #54939d; font-size: 18px; }
-.miniroom-label span { color: #858b7e; font-size: 14px; }
 .home-main .envelope { width: 100%; margin: -18px 0 0; padding: 12px 0; border-color: #d3d8cd; background: linear-gradient(#f8f9f3, #f2eee3) !important; box-shadow: inset 0 0 25px #cac9b423; }
 .home-main .envelope svg { width: 100%; max-height: 440px; }
 .home-main .actions { padding-top: 15px; gap: 9px; }
@@ -380,8 +371,6 @@ header { padding: 20px 24px; }
   .home-heading { font-size: 12px; }
   .home-heading b { font-size: 11px; }
   .intro h2 { font-size: 32px; }
-  .miniroom-label { flex-wrap: wrap; gap: 4px; }
-  .miniroom-label span { font-size: 14px; }
   .home-main .envelope { margin-top: -16px; }
   .home-main .actions .primary { flex: 1 1 105px; min-height: 50px; padding: 12px 8px; font-size: 17px; }
   .profile-era { justify-content: start; padding-left: 3px; }
@@ -465,18 +454,10 @@ dialog:has(.single) .dialog-actions button:first-child:nth-last-child(4) { borde
 
 /* 미니룸 아래에 붙는 안내판: 뽑기권과 주인 이름 */
 .room-desk { width: 100%; margin-top: -18px; border: 1px solid #d3d8cd; border-top: 3px solid #c9a77c; background: #fffdf6; }
-.room-desk:has(#tickets[hidden]) { display: none; }
-.room-desk #tickets { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; padding: 11px 16px; border: 0; background: none; color: #6f6250; }
-.room-desk #tickets[hidden] { display: none; }
-.room-desk #ticket-count { margin-right: 4px; font: inherit; font-size: 21px; font-weight: 700; }
-.room-desk #ticket-next, .room-desk #ticket-more { font-size: 14px; line-height: 1.6; }
-.room-desk #ticket-more { display: flex; flex-wrap: wrap; gap: 4px 6px; }
-.room-desk .ticket-divider { display: none; }
-.room-desk .ticket-shards, .room-desk .ticket-pity { padding: 2px 9px; border-radius: 4px; background: #eef3ea; color: #56695a; white-space: nowrap; }
 .room-desk .who { justify-content: space-between; padding: 4px 16px; border-top: 1px dotted #c6cabe; }
 .room-desk #me { min-width: 0; color: #3f7580; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
 .room-desk #restart { font-size: 14px; }
-@media (max-width: 760px) { .room-desk { margin-top: -16px; } .room-desk #tickets, .room-desk .who { padding-inline: 12px; } }
+@media (max-width: 760px) { .room-desk { margin-top: -16px; } .room-desk .who { padding-inline: 12px; } }
 
 /* 제목 줄: 부제는 제목 오른쪽 빈 곳에서 왼쪽으로 흐른다 */
 .home-main .intro { display: flex; align-items: center; gap: 18px; width: 100%; padding: 0 0 12px; }
@@ -609,7 +590,6 @@ footer p { margin: 0; word-break: keep-all; }
 .home-message { width: 100%; margin: 0; overflow-wrap: anywhere; }
 .home-message:empty { display: none; }
 .profile-diary, .profile-sign, .cover-note, .cover-sticker { white-space: pre-line; }
-.miniroom-label b { color: var(--home-accent, #54939d); }
 /* 재생 영역은 팝업 밖의 상단에 한 개만 둔다. */
 .music-host { position: sticky; top: 0; z-index: 100; padding: 8px 12px; background: #ecece5f5; border-bottom: 1px solid #cbd3ca; }
 .music-host[hidden] { display: none; }
@@ -645,7 +625,6 @@ dialog.song-card-dialog { overflow-y: auto; overscroll-behavior: contain; }
 .home-main .home-heading { grid-row: 1; }
 .home-main .home-controls { grid-row: 2; width: 100%; }
 .home-main .intro { grid-row: 3; }
-.home-main .miniroom-label { grid-row: 4; }
 .home-main .envelope, .home-main #error { grid-area: 5 / 1; }
 .home-main .room-desk { grid-row: 6; }
 .home-main .actions { grid-row: 7; }
@@ -831,7 +810,6 @@ body:not([data-home="shop"]) #view-gacha { grid-template-columns: minmax(0, 1fr)
 [data-home="shop"] .home-main .room-desk { grid-row: 5; margin: 0 0 18px; border: 2px solid #4d929c; border-top: 1px dotted #8fb9bf; border-radius: 0 0 10px 10px; }
 [data-home="shop"] .home-main #error:empty { display: none; }
 [data-home="shop"] .home-main .intro { grid-row: 7; }
-[data-home="shop"] .home-main .miniroom-label { grid-row: 8; }
 [data-home="shop"] .home-main .envelope { grid-area: 9 / 1; padding-top: 6px; }
 [data-home="shop"] .home-controls { justify-content: space-between; margin: 0 0 12px; padding: 0; border: 0; background: none; }
 [data-home="shop"] .home-controls > b { flex: 1; }
@@ -852,13 +830,12 @@ body:not([data-home="shop"]) #view-gacha { grid-template-columns: minmax(0, 1fr)
   [data-home="shop"] .home-main .envelope { margin-top: 0; }
 }
 /* 충전 시각은 바로 위 뽑기권 줄에 있으므로, 요청 상자가 나오면 같은 자리의 안내는 숨긴다 */
-.room-desk #ticket-more[hidden] { display: none; }
 /* 플레이어 제목 앞의 지금 티어 */
 .song-title { display: flex; align-items: flex-start; gap: 8px; }
 .song-tier { flex: none; min-width: 26px; padding: 3px 5px; border: 1px solid #8b7b67; border-radius: 3px; font: 700 16px/1.2 var(--song-mono); text-align: center; }
 @media (max-width: 640px) { .song-tier { min-width: 22px; padding: 2px 4px; font-size: 14px; } }
 /* 뽑기 버튼은 관리자 홈에만 있고, 다른 홈에는 그리로 가는 버튼 하나만 둔다 */
-body:not([data-home="shop"]) .home-main .actions :is(#pull, #pull-ten, #sound-toggle) { display: none; }
+body:not([data-home="shop"]) .home-main .actions :is(#random-play, #pull, #pull-ten, #sound-toggle) { display: none; }
 [data-home="shop"] #go-shop { display: none; }
 .home-main .actions #go-shop { flex: 1 1 100%; min-height: 60px; font-size: 20px; }
 #go-shop::before { content: '♪'; margin-right: 8px; color: #fff6db; font: 17px Arial, sans-serif; }
@@ -994,7 +971,6 @@ body:not([data-home="shop"]) .home-main .actions :is(#pull, #pull-ten, #sound-to
 .prize-actions button[hidden] { display: none; }
 .home-editor .deco-item.locked canvas { filter: grayscale(1); opacity: .4; }
 .home-editor .deco-item.locked span { color: #7d7870; }
-.deco-lock { position: absolute; right: 5px; top: 4px; font-size: 14px; font-style: normal; }
 
 /* 등급마다 다른 음반처럼 보이게 한다: S 금박 한정판 → A 주황 테두리와 빛 → B 노란 띠 → C 연두 책등 → D 아무 장식 없는 흰 종이 */
 .S { --tier: #c8202f; --deep: #8c1022; --on: #fff3c4; --wash: #ffe3a8; } .A { --tier: #f58220; --deep: #b4500a; --on: #2e1500; --wash: #ffd9b0; } .B { --tier: #ffd23f; --deep: #96700a; --on: #3a2c00; --wash: #fff2bd; }
