@@ -6,7 +6,7 @@
 
 - 다른 말이 있을 때까지 솔솔노래(`games/song`, 코드 이름 songWarrior)만 작업한다. memeWarrior와 gifWarrior의 화면과 동작은 바꾸지 않는다. 함께 쓰는 코드(`app.js`, `core.js`, `functions/`)를 고치면 두 게임이 그대로인지 확인한다.
 - 큰 흐름: 노래 뽑기 → 솔방울(코인) → 미니미·방 물건 뽑기. 미니미와 춤이 킬러 콘텐츠다.
-- 꺼 둔 것(`games/song/game.js`): 메일 가입 `accounts`(제목이 정해질 때까지 미룸), 꾸미기 아이템 뽑기 `moods.spins`, 친구 기능 `moods.friends`. gifWarrior와 솔솔노래의 매일 자동 추가도 멈춰 둔 상태다.
+- 꺼 둔 것(`games/song/game.js`): 메일 가입 `accounts`(제목이 정해질 때까지 미룸), 꾸미기 아이템 뽑기 `moods.spins`, 친구 기능 `moods.friends`. 세 게임의 카드 자동 추가도 멈춰 둔 상태다.
 - 닉네임을 정한 뒤 자동으로 뽑지 않는다. 뽑기는 관리자 홈(`/?shop`)에서 직접 누른다.
 
 ## 지킬 것
