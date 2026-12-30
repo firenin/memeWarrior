@@ -19,7 +19,7 @@ const charge = (db, id) =>
 
 const RANKS_SQL = 'SELECT card, rank, date, time, up, down FROM ranks ORDER BY hour';
 const stateQueries = (db, id) => [
-  db.prepare('SELECT nick, tickets, shards, pity, gifted, (SELECT status FROM requests WHERE player = players.id ORDER BY n DESC LIMIT 1) AS request FROM players WHERE id = ?').bind(id),
+  db.prepare(`SELECT nick, tickets, shards, pity, gifted, ${GAME.moods ? 'cones, ' : ''}${GAME.accounts ? 'EXISTS (SELECT 1 FROM accounts WHERE player = players.id) AS member, ' : ''}(SELECT status FROM requests WHERE player = players.id ORDER BY n DESC LIMIT 1) AS request FROM players WHERE id = ?`).bind(id),
   db.prepare('SELECT card, count FROM owned WHERE player = ?').bind(id),
   db.prepare('SELECT id, pulls, owners, first_nick AS first FROM cards'),
   db.prepare('SELECT COUNT(*) AS players FROM players'),
@@ -29,10 +29,11 @@ const stateQueries = (db, id) => [
   db.prepare('SELECT card, SUM(dir > 0) AS up, SUM(dir < 0) AS down, SUM(CASE WHEN player = ? THEN dir ELSE 0 END) AS mine FROM votes GROUP BY card').bind(id),
   db.prepare('SELECT CAST(TOTAL(CASE WHEN day = ? THEN count END) AS INTEGER) AS today, CAST(TOTAL(count) AS INTEGER) AS total FROM visits').bind(dayOf(seconds())),
   db.prepare('SELECT title, artist, status FROM wishes WHERE player = ? ORDER BY n DESC LIMIT 30').bind(id),
+  db.prepare('SELECT card, COUNT(*) AS count, MAX(player = ?) AS mine FROM likes GROUP BY card').bind(id),
 ];
 function toState(out) {
-  const [me, owned, cards, count, feed, online, ranks, votes, visits, wishes] = out.slice(-10).map((r) => r.results);
-  return { version, nick: null, ...me[0], owned: Object.fromEntries(owned.map((r) => [r.card, r.count])), cards, players: count[0].players, feed: feed.reverse(), online: online.map((r) => r.nick), visits: visits[0], wishes, ranks, votes: Object.fromEntries(votes.map(({ card, ...v }) => [card, v])) };
+  const [me, owned, cards, count, feed, online, ranks, votes, visits, wishes, likes] = out.slice(-11).map((r) => r.results);
+  return { version, nick: null, ...me[0], owned: Object.fromEntries(owned.map((r) => [r.card, r.count])), cards, players: count[0].players, feed: feed.reverse(), online: online.map((r) => r.nick), visits: visits[0], wishes, ranks, likes: Object.fromEntries(likes.map(({ card, count, mine }) => [card, { count, mine: Boolean(mine) }])), votes: Object.fromEntries(votes.map(({ card, ...v }) => [card, v])) };
 }
 
 export async function onRequestGet({ request, env }) {
@@ -55,8 +56,19 @@ export async function onRequestPost({ request, env }) {
   if (typeof body?.restart === 'string') return restart(env.DB, id, body.restart);
   if (typeof body?.request === 'string') return ask(env.DB, id, body.request);
   if (GAME.votes && [1, 0, -1].includes(body?.dir) && data.cards.some((c) => c.id === body.vote)) return vote(env.DB, id, body.vote, body.dir);
+  if (GAME.votes && typeof body?.liked === 'boolean' && data.cards.some((c) => c.id === body.like)) return like(env.DB, id, body.like, body.liked);
   if (GAME.wishes && typeof body?.title === 'string' && typeof body.artist === 'string') return wish(env.DB, id, body);
   return json({ error: 'bad request' }, 400);
+}
+
+// 좋아요는 1인 1개. 같은 요청을 반복해도 늘어나지 않으며 등급에는 영향을 주지 않는다.
+async function like(db, id, card, liked) {
+  const state = toState(await db.batch([
+    liked ? db.prepare('INSERT OR IGNORE INTO likes (card, player) SELECT ?1, id FROM players WHERE id = ?2').bind(card, id)
+      : db.prepare('DELETE FROM likes WHERE card = ? AND player = ?').bind(card, id),
+    ...stateQueries(db, id),
+  ]));
+  return state.nick ? json(state) : json({ error: 'unknown player' }, 401);
 }
 
 // 붐업·붐다운을 남기거나 바꾼다. 0이면 거둔다
@@ -107,6 +119,10 @@ async function restart(db, id, value) {
     db.prepare('UPDATE OR IGNORE players SET nick = ?2 WHERE id = ?1').bind(id, nick),
     db.prepare(`UPDATE cards SET owners = owners - 1 WHERE id IN (SELECT card FROM owned WHERE player = ?1) AND ${renamed}`).bind(id, nick),
     db.prepare(`DELETE FROM owned WHERE player = ?1 AND ${renamed}`).bind(id, nick),
+    // 처음 온 사람처럼 뽑기권을 채우고 조각과 보장 횟수도 처음으로 돌린다. 더 많이 남았으면 줄이지 않는다
+    ...(GAME.freshTickets ? [db.prepare('UPDATE players SET tickets = MAX(tickets, ?3), shards = 0, pity = 0 WHERE id = ?1 AND nick = ?2').bind(id, nick, TICKETS.join)] : []),
+    // 솔방울과 뽑은 물건도 지우고, 그 물건으로 꾸민 방과 캐릭터를 처음 모습으로 돌린다
+    ...(GAME.moods ? [db.prepare(`DELETE FROM goods WHERE player = ?1 AND ${renamed}`).bind(id, nick), db.prepare(`UPDATE homes SET decor = '', minimi = '' WHERE player = ?1 AND ${renamed}`).bind(id, nick), db.prepare('UPDATE players SET cones = 0 WHERE id = ?1 AND nick = ?2').bind(id, nick), db.prepare(`DELETE FROM guests WHERE ?1 IN (host, player) AND ${renamed}`).bind(id, nick), db.prepare(`DELETE FROM friends WHERE ?1 IN (player, friend) AND ${renamed}`).bind(id, nick)] : []),
     charge(db, id),
     ...stateQueries(db, id),
   ]));
@@ -176,6 +192,11 @@ async function pull(db, id, amount = 1) {
   ]);
   // 중복이면 조각 하나, 다 모이면 바로 뽑기권 한 장으로 바뀐다. 가진 수가 이번에 나온 수와 같으면 한 장은 새 카드다
   writes.push(db.prepare('UPDATE players SET tickets = tickets + CAST((shards + d.dup) / ?3 AS INTEGER), shards = (shards + d.dup) % ?3 FROM (SELECT SUM(j.value - (o.count = j.value)) AS dup FROM json_each(?2) AS j JOIN owned AS o ON o.player = ?1 AND o.card = j.key) AS d WHERE id = ?1').bind(id, JSON.stringify(times), TICKETS.shards));
+  // 노래마다 솔방울을 준다. 아래의 results와 같은 방법으로 센다
+  if (GAME.moods) {
+    const { first, fresh, again } = GAME.moods.goods.EARN;
+    writes.push(db.prepare('UPDATE players SET cones = cones + d.got FROM (SELECT SUM((j.value - (o.count = j.value)) * ?5 + (o.count = j.value) * CASE WHEN c.pulls = j.value THEN ?3 ELSE ?4 END) AS got FROM json_each(?2) AS j JOIN owned AS o ON o.player = ?1 AND o.card = j.key JOIN cards AS c ON c.id = j.key) AS d WHERE id = ?1').bind(id, JSON.stringify(times), first, fresh, again));
+  }
   const best = drawn.filter((c) => c.rank === TOP);
   for (const card of best) writes.push(db.prepare('INSERT INTO feed (nick, card) VALUES (?, ?)').bind(nick, card.id));
   if (best.length) writes.push(db.prepare('UPDATE players SET pity = ? WHERE id = ?').bind(pity, id));
@@ -190,5 +211,6 @@ async function pull(db, id, amount = 1) {
     const later = --left[card]; // 이번 묶음에서 이 뒤에 또 나온 수
     return { card, isNew: state.owned[card] - later === 1, isFirst: state.cards.find((c) => c.id === card).pulls - later === 1 };
   });
-  return json({ ...(amount === 1 ? results[0] : { results }), ...state });
+  const earn = GAME.moods?.goods.EARN, gained = earn && results.reduce((sum, r) => sum + (r.isFirst ? earn.first : r.isNew ? earn.fresh : earn.again), 0);
+  return json({ ...(earn && { gained }), ...(amount === 1 ? results[0] : { results }), ...state });
 }

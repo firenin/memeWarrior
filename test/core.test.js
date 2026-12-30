@@ -43,6 +43,7 @@ test('실제 뽑기 분포가 표시 확률과 맞다', () => {
 
 test('조사', () => {
   assert.deepEqual(['산타 카리나', '거제시장', 'BAD'].map(core.withObject), ['산타 카리나를', '거제시장을', 'BAD을(를)']);
+  assert.deepEqual(['솔솔', '민지', 'qwe', 'tom', '친구10', '친구2'].map(core.withSubject), ['솔솔이', '민지가', 'qwe가', 'tom이', '친구10이', '친구2가']);
 });
 
 test('티어 기록과 목록 버전', () => {

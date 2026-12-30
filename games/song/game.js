@@ -1,3 +1,8 @@
+import { DECOR } from './decor.js';
+import { MINIMI } from './minimi.js';
+import { MASCOT } from './mascot.js';
+import { GOODS } from './goods.js';
+
 // 80~90년대생이 좋아할 노래 게임
 const TAPE = `<svg viewBox="0 0 300 200" aria-hidden="true" stroke="#494158" stroke-width="1.5" stroke-linejoin="round">
   <rect class="body" x="9" y="10" width="282" height="180" rx="12" fill="#cdc8d6"/>
@@ -46,31 +51,19 @@ const COVERS = [
     <g fill="#4e3042"><circle cx="112" cy="184" r="5"/><path d="M107 190h10v14h-2v10h-6v-10h-2z"/><circle cx="130" cy="186" r="5"/><path d="M125 192h10l2 13h-3v9h-6v-9h-5z"/></g>` },
 ];
 
-// 미니룸. 색(colors)은 object.svg의 변수를 바꾸고, view는 창밖, table은 책상 위, prop은 화분 자리에 그린다. 빠진 것은 원래 그림을 쓴다
-const ROOMS = [
-  { name: '음악이 흐르는 나의 작은 방' },
-  { name: '잠 안 오는 새벽 두 시...', colors: { wall: '#8f8fb5', wall2: '#8080a8', floor: '#a08a84', sky: '#2f3560', hill: '#414a72', curtain: '#6c5f92', sofa: '#b9a9d0', sofa2: '#9c8bbb', sofa3: '#8272a3', shirt: '#7fa7c9' },
-    view: '<circle cx="83" cy="63" r="6" fill="#ffeeb0"/><path fill="#fff6cf" d="M50 74h2v2h-2zM60 82h2v2h-2zM75 78h2v2h-2zM54 90h1.5v1.5H54z"/>',
-    prop: '<circle cx="261" cy="112" r="17" fill="#ffe9a0" opacity=".22" shape-rendering="auto"/><path fill="#6a5a6c" d="M260 118h3v26h-3zM254 143h15v4h-15z"/><path fill="#ffe6a3" d="M255 104h13v3h2v4h2v7h-21v-7h2v-4h2z"/>' },
-  { name: '비 오는 날엔 이불 밖이 위험해', colors: { wall: '#d3dedf', wall2: '#c4d1d4', floor: '#c4ad90', sky: '#8ba3b0', hill: '#76948d', curtain: '#8fa9b4', sofa: '#e5d3ac', sofa2: '#d3bc8c', sofa3: '#b99f6e', shirt: '#e2bd4f' },
-    view: '<path d="m52 70-3 9M62 72l-3 9M74 62l-3 9M85 62l-3 9M93 52l-3 9M56 90l-3 9M80 82l-3 9M92 74l-3 9M47 82l-3 9" stroke="#e6f1f5" stroke-width="1.3"/>',
-    prop: '<path fill="#6f8790" d="M254 128h15v18h-15z"/><path fill="#8ea5ad" d="M254 128h15v3h-15z"/><path fill="#d96f62" d="M256 110h5v18h-5zM257 106h3v4h-3z"/><path fill="#e6bd52" d="M263 113h4v15h-4z"/><path fill="#6b5140" d="M257 100h2v6h-2zM259 99h4v2h-4z"/>' },
-  { name: '버디버디 접속 중... 쪽지 주세요', colors: { wall: '#dce8c8', wall2: '#cfddb9', floor: '#d3b283', sky: '#f6c99a', hill: '#d9917c', curtain: '#e8b45e', sofa: '#f1b98f', sofa2: '#e19e70', sofa3: '#c78255', shirt: '#6fa58a' },
-    view: '<circle cx="82" cy="70" r="7" fill="#fff0bd"/>',
-    table: '<path d="m172 110 24 10v24l-24-10z" fill="#e9e3d2" stroke="#a89f8a"/><path d="m196 120 14-6v22l-14 8z" fill="#cbc3ae" stroke="#a89f8a"/><path d="m172 110 14-6 24 10-14 6z" fill="#f6f1e4" stroke="#a89f8a"/><path d="m175 115 18 7.5v15L175 130z" fill="#5aa0c4" stroke="#7f8a88"/><path d="m178 120 9 4m-9 1 12 5m-12 0 7 3" stroke="#fff" stroke-width="1.6"/><path d="m160 131 21 9 7-3-21-9z" fill="#f6f1e4" stroke="#a89f8a"/>' },
-  { name: '첫눈 오면 만나기로 했잖아', colors: { wall: '#f0dcd6', wall2: '#e7cfc8', floor: '#c9a988', sky: '#a9bdd3', hill: '#f4f8fb', curtain: '#b85c5c', sofa: '#a9c7ae', sofa2: '#8db094', sofa3: '#739679', shirt: '#c8544f' },
-    view: '<g fill="#fff"><circle cx="52" cy="74" r="1.7"/><circle cx="60" cy="84" r="1.5"/><circle cx="65" cy="68" r="1.7"/><circle cx="76" cy="75" r="1.6"/><circle cx="84" cy="58" r="1.7"/><circle cx="91" cy="68" r="1.5"/><circle cx="80" cy="66" r="1.3"/><circle cx="48" cy="90" r="1.5"/></g>',
-    prop: '<path fill="#8a6547" d="M259 142h6v7h-6z"/><path fill="#5f9070" d="M260 104h4v5h3v5h3v5h-2v4h4v6h-2v4h4v8h-24v-8h4v-4h-2v-6h4v-4h-2v-5h3v-5h3z"/><path fill="#ffd966" d="M260 99h4v5h-4z"/><path fill="#e0685f" d="M257 116h3v3h-3zM264 125h3v3h-3zM254 134h3v3h-3z"/><path fill="#f6e3a4" d="M264 114h3v3h-3zM257 127h3v3h-3zM266 135h3v3h-3z"/>' },
-  { name: '도토리 다 털어서 도배했어요 ♡', colors: { wall: '#fadce2', wall2: '#f4cdd6', floor: '#e2c3a4', sky: '#c3e4ee', hill: '#f3adc0', curtain: '#ee9db0', sofa: '#fff1f3', sofa2: '#f7cfd8', sofa3: '#e3a9b7', shirt: '#b18fd0' },
-    view: '<g fill="#f6a9bf"><path d="M52 74h3v2h-3zM63 78h3v2h-3zM74 66h3v2h-3zM86 58h3v2h-3zM90 72h3v2h-3zM56 88h3v2h-3z"/></g>',
-    table: '<path d="m178 124 14 6 12-5-14-6z" fill="#fff" stroke="#d99fae"/><path d="m178 124 14 6v9l-14-6zM192 130l12-5v9l-12 5z" fill="#ffe3ea" stroke="#d99fae"/><path d="m183 121 14 6" stroke="#e8748f" stroke-width="2.5"/><path d="M191 116v-7" stroke="#e8748f"/><path d="M191 109c-2-3-1-4 0-4s2 1 0 4z" fill="#ffc64d" stroke="none"/>',
-    prop: '<path d="M262 142c-3-12 3-20 0-32M258 142c-1-10-4-14-6-22" fill="none" stroke="#c78a9a"/><path fill="#ef7d98" d="M256 92h4v2h4v-2h4v2h3v8h-2v3h-3v3h-3v3h-2v-3h-3v-3h-3v-3h-2v-8h3z"/><path fill="#a9cfe6" d="M247 106h8v2h2v8h-2v3h-8v-3h-2v-8h2z"/><path fill="#d99fae" d="M255 140h12v7h-12z"/>' },
-];
+// 유저 홈의 기본값. 아직 아무것도 꾸미지 않은 상태로 보인다
+const EMPTY_COVER = { alt: '비어 있음', ink: '#8b938d', note: ['아직 사진이', '없어요'], sticker: [], mood: '· · ·', art: `
+    <path fill="#eef0ea" d="M0 0h200v224H0z"/><path d="M34 84h132v106H34z" fill="none" stroke="#c3cac2" stroke-width="2.5" stroke-dasharray="7 6"/><g fill="none" stroke="#b4bdb4" stroke-width="3" stroke-linejoin="round"><path d="M74 122h13l5-8h16l5 8h13v36H74z"/><circle cx="100" cy="139" r="10"/></g>` };
 
-// 새로고침할 때마다 바뀌는 미니홈피 문구. 자기소개는 두 줄씩이고, 왼쪽 틀이 좁으니 한 줄은 12자 안팎으로 쓴다
+// 관리자 홈에 들어갈 때마다 바뀌는 미니홈피 문구. 자기소개는 두 줄씩이고, 왼쪽 틀이 좁으니 한 줄은 12자 안팎으로 쓴다
 const MOODS = {
   covers: COVERS,
-  rooms: ROOMS,
+  homeCovers: [EMPTY_COVER, ...COVERS], // 유저가 고르는 목록. 0번이 기본값
+  decor: DECOR, // 유저가 하나하나 꾸미는 방
+  minimi: MINIMI, // 유저가 부위마다 꾸미는 캐릭터
+  mascot: MASCOT, // 뽑기를 안내하는 마스코트
+  goods: GOODS, // 솔방울로 뽑는 물건
+  spins: false, // 꾸미기 아이템 뽑기를 보일지. 숨긴 동안에도 솔방울은 쌓인다
   titles: ['그땐그랬지', '그 시절 우리', '추억 소환 중', '퍼가요~♡', '나랑 일촌 맺을래?', '라떼는 말이야', '도토리 다섯 개만', '오늘 투데이 몇이야?', '너의 BGM은 뭐니?', '있잖아... 보고 싶어'],
   flow: [
     '퍼가요~♡', '일촌 신청 받아 주세요 ^-^', '투데이 올려 주고 가요~', '방명록 안 남기고 가면 미워할 거예요 ㅠ_ㅠ', '도토리 5개만 선물해 주세요 ♡',
@@ -92,23 +85,39 @@ export const GAME = {
   moods: MOODS,
   title: 'SolSolSong 솔솔노래',
   expandRecent: true,
-  joinNote: '♫ 10곡을 뽑으면 노래가 재생될 수 있어요. 조용한 곳이라면 소리를 확인해 주세요.',
+  joinNote: '♫ 닉네임을 정하면 내 미니홈피가 생겨요. 음악을 뽑고 나만의 방을 꾸며 보세요.',
   song: (card) => ({ video: card.video, start: card.start }), // 10연 결과에서 틀 노래
+  accounts: false, // 메일 가입. 게임 이름이 정해지고 보내는 메일을 준비하면 켠다
+  freshTickets: true, // 새로 시작하면 뽑기권을 처음처럼 30장으로 채운다
   wishes: true, // 노래 추가 요청을 받는다
   votes: true, // 등급 올림·내림 요청을 받는다
   stage: {
-    message: '그 시절의 한 곡을 꺼내는 중…', special: '나만 간직하고 싶은 명곡이에요!', time: [2300, 3600],
+    message: '다시, 그 노래를 만나는 순간', special: '오래 기다린 나만의 명곡', time: [2600, 4400],
     object: TAPE, // 메인의 붐박스 대신 뽑혀 나온 카세트를 보여 준다
-    extra: `<div class="mix-head"><span>MY MUSIC ROOM / SOLSOLSONG</span><b>STEREO</b></div>
-      <div class="rack">${SPINES.map((color, i) => `<i style="--c:${color}"${i === 4 ? ' class="pick"' : ''}></i>`).join('')}</div>
-      <div class="mix-meter">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${(i * 7) % 18}"></i>`).join('')}</div>
-      <div class="mix-phases"><span>01 SELECT</span><span>02 LOADING</span><span>03 READY</span></div>`,
+    extra: `<div class="deck-scene">
+      <div class="deck-caption"><span>SOLSOL / MEMORY ARCHIVE</span><b>ANALOG STEREO</b></div>
+      <div class="deck-shelf">${SPINES.map((color, i) => `<i style="--spine:${color};--n:${i}"${i === 4 ? ' class="chosen"' : ''}><span>${String(i + 1).padStart(2, '0')}</span></i>`).join('')}</div>
+      <div class="deck-aura"></div><div class="deck-orbit"></div>
+      <div class="deck-machine">
+        <div class="deck-brand">SOLSOL <small>STEREO CASSETTE DECK</small></div>
+        <div class="deck-face"><div class="deck-speaker"></div>
+          <div class="deck-window"><span class="deck-reel"></span><i></i><span class="deck-reel"></span><b>AUTO REVERSE</b></div>
+          <div class="deck-display"><span>PLAY</span><b>90:00</b><div>${Array.from({ length: 9 }, (_, i) => `<i style="--n:${i}"></i>`).join('')}</div></div>
+        </div>
+        <div class="deck-keys"><i>REW</i><i>PLAY ▸</i><i>PAUSE</i><i>EJECT</i></div>
+      </div>
+      <div class="deck-card"><span>SOLSOL ARCHIVE</span><div class="deck-card-disc"></div><b>그때의 한 곡</b><small>MY MEMORY / SIDE A</small></div>
+      <div class="deck-master">ORIGINAL MASTER<span>기다려 온 그 순간</span></div>
+      <div class="deck-readout"><span>당신의 추억을 고르는 중</span><span>테이프를 플레이어에 넣는 중</span><span>다시, 그 시절로</span></div>
+      <div class="deck-progress"><i></i></div>
+      <div class="deck-phase"><span>01 SELECT</span><span>02 PLAY</span><span>03 REVEAL</span></div>
+    </div>`,
   },
   line: (card) => `${card.by} · ${card.year}년`,
   alt: (card) => `${card.by} ${card.name}`,
   photos: (card) => ['maxresdefault', 'sddefault', 'hqdefault'].map((size) => ({ src: `https://i.ytimg.com/vi/${card.video}/${size}.jpg`, focus: `${card.focus ?? 50}% 50%` })),
   credits: (card) => [{ text: `사진 출처: 유튜브 ${card.credit}` }],
   link: (card) => ['노래 듣기', `https://www.youtube.com/watch?v=${card.video}`],
-  searchText: (card) => card.name + card.by,
+  searchText: (card) => card.name + (card.alias ?? '') + card.by, // alias: 영어 제목을 한글로 읽은 것
   sort: (a, b) => a.year - b.year,
 };

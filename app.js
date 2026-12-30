@@ -1,12 +1,15 @@
-import { RANKS, TICKETS, TOP, VOTE_GAP, WISHES, dayOf, nextCharge, plain, recentCards, tierHistory, versionOf, withChanges, withObject } from './core.js';
+import { RANKS, TICKETS, TOP, VOTE_GAP, WISHES, dayOf, nextCharge, plain, recentCards, tierHistory, versionOf, withChanges, withObject, withSubject } from './core.js';
 import { GAME } from './game.js';
 import { checkNick } from './nickname.js';
 import { createSoundPlayer } from './sound.js';
+import { createSongPlayer } from './song-player.js';
+import { createHome } from './home.js';
+import { mascotView } from './pixel.js';
 
 const KEY = 'memewarrior-player'; // 이 브라우저가 누구인지 증명하는 비밀 값
 const GIFTED = 'memewarrior-gifted'; // 이미 알린 선물 수
 const VISITED = 'memewarrior-visited'; // 마지막으로 방문자 수에 더한 날
-const POLL_MS = 8000;
+const POLL_MS = GAME.song ? 30000 : 8000;
 const OFFLINE = '서버에 연결하지 못했어요. 잠시 뒤 자동으로 다시 시도해요.';
 const $ = (id) => document.getElementById(id);
 let files = []; // 카드 목록 파일 그대로. cards는 여기에 요청으로 바뀐 등급을 더한 것
@@ -14,6 +17,11 @@ let cards = [], player = null, busy = false, turn = 0, lastFeed = null;
 let state = { nick: null, owned: {}, cards: [], players: 0, feed: [], online: [] };
 let cancelReveal = null, revealing = false;
 const sounds = createSoundPlayer();
+const musicHost = GAME.song ? el('div', 'music-host') : null;
+if (musicHost) { musicHost.hidden = true; document.querySelector('header').after(musicHost); }
+const music = GAME.song ? createSongPlayer({ host: musicHost, getLibrary: () => cards.filter((c) => recordOf(c)), reactions: (card) => voteNode(card), onSong: () => markPlaying(), onSound: (on) => home?.dance(on), details: (card) => songDetails(card), onPick: pickHighlight }) : null;
+const home = createHome({ moods: GAME.moods, getPlayer: () => player, getState: () => state, renderShop: renderMoods, onAccount: GAME.accounts ? () => openAccount() : null, onCones: (cones) => { turn++; state.cones = cones; home.update(); render(); }, onChange: () => { drawnDex = ''; render(); } });
+const albumOwned = () => home?.current && !home.current.mine ? home.current.owned : state.owned;
 
 function el(tag, className = '', text = '') {
   const node = document.createElement(tag);
@@ -31,6 +39,30 @@ async function call(options = {}) {
   return body;
 }
 
+// ── 하이라이트 위치: 내가 고른 곳, 모두의 값, 카드에 적힌 값 순서로 쓴다 ──
+const setStart = (id, at) => { for (const c of [...files, ...cards]) if (c.id === id) c.start = at; };
+async function loadHighlights() {
+  if (!music) return;
+  try {
+    const response = await fetch('api/highlight', { headers: { ...(player && { 'X-Player': player }) }, signal: AbortSignal.timeout(8000) });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const { starts, mine } = await response.json();
+    for (const [id, at] of Object.entries({ ...starts, ...mine })) setStart(id, at);
+  } catch (error) { console.warn('하이라이트 위치를 불러오지 못했어요', error); }
+}
+async function pickHighlight(card, at) {
+  let key = null; // 이 브라우저에서 관리자 페이지에 들어가 있으면 관리자 값으로 저장한다
+  try { key = localStorage.getItem('warrior-admin'); } catch { /* 저장소가 막힘 */ }
+  const send = async (headers) => { const response = await fetch('api/highlight', { method: 'POST', headers, body: JSON.stringify({ card: card.id, at }), signal: AbortSignal.timeout(8000) }); return [response.ok, await response.json()]; };
+  let [ok, got] = await send(key ? { 'X-Admin': key } : { ...(player && { 'X-Player': player }) });
+  if (!ok && key && got.error === 'wrong key') [ok, got] = await send({ ...(player && { 'X-Player': player }) });
+  if (!ok) throw new Error(got.error);
+  setStart(card.id, at); card.start = at;
+  if (got.count === undefined) return '모두의 하이라이트로 저장했어요.';
+  if (got.admin) return '내 하이라이트로 저장했어요.';
+  return got.count >= got.need ? '저장했어요. 모두의 하이라이트가 됐어요!' : `내 하이라이트로 저장했어요. ${got.need - got.count}명이 더 비슷한 곳을 고르면 모두에게 바뀌어요.`;
+}
+
 let mergedRanks = '[]';
 function mergeRanks(ranks = []) {
   const key = JSON.stringify(ranks);
@@ -46,12 +78,13 @@ function apply(next) {
   const news = lastFeed === null ? [] : next.feed.filter((item) => item.n > lastFeed);
   lastFeed = Math.max(lastFeed ?? 0, ...next.feed.map((item) => item.n));
   state = next;
+  home?.update();
   render();
   notifyGift();
   for (const { nick, card } of news) {
-    const name = cards.find((c) => c.id === card)?.name;
+    const info = cards.find((c) => c.id === card);
     // 내 SSR은 봉투 연출이 끝난 뒤에 알려 결과를 미리 드러내지 않는다
-    if (name) setTimeout(notify, nick === next.nick ? 3600 : 0, `${nick} 유저가 ${withObject(name)} 뽑았습니다!`);
+    if (info) setTimeout(notify, nick === next.nick ? 3600 : 0, GAME.song ? `[${nick}]${withSubject(nick).slice(nick.length)} [${info.name} - ${info.by}] 뽑았습니다!` : `${nick} 유저가 ${withObject(info.name)} 뽑았습니다!`);
   }
 }
 
@@ -133,7 +166,8 @@ function cardNode(card, { tag = '', as = 'div', lazy = false } = {}) {
   };
   photo.onerror = nextPhoto;
   // 유튜브가 오류 대신 120px짜리 기본 이미지를 돌려주는 경우도 있다.
-  photo.onload = () => { if (photo.naturalWidth <= 120) nextPhoto(); };
+  photo.style.visibility = 'hidden'; // 기본 이미지가 잠깐 비치지 않게 진짜 그림이 온 뒤에 보인다
+  photo.onload = () => { if (photo.naturalWidth <= 120) nextPhoto(); else photo.style.visibility = ''; };
   loadPhoto();
   pic.append(photo);
   pic.append(el('span', 'rank', card.rank));
@@ -144,6 +178,16 @@ function cardNode(card, { tag = '', as = 'div', lazy = false } = {}) {
   return node;
 }
 
+// 지금 나오는 노래의 그림에는 재생 표시 대신 움직이는 막대를 보인다
+function markPlaying() {
+  for (const pic of document.querySelectorAll('.pic.playable')) pic.classList.toggle('playing', pic.dataset.card === music.playing);
+  for (const row of document.querySelectorAll('.amp-track-row')) {
+    const current = row.dataset.card === music.playing;
+    row.classList.toggle('is-playing', current);
+    if (current) row.setAttribute('aria-current', 'true'); else row.removeAttribute('aria-current');
+  }
+}
+
 function clearReveal() {
   sounds.stop();
   cancelReveal?.();
@@ -152,16 +196,21 @@ function clearReveal() {
   $('dialog').classList.remove('summon', 'ssr-summon', 'ssr-result');
 }
 
-function openDialog(nodes, actions) {
+function openDialog(nodes, actions, actionHost = null) {
+  const actionBar = $('dialog-actions');
+  $('dialog').append(actionBar); // 제목 쪽의 버튼도 내용 교체 전에 보존한다.
   clearReveal();
   $('dialog-body').replaceChildren(...nodes);
-  $('dialog-actions').replaceChildren(...actions.map(([label, run]) => {
+  actionBar.replaceChildren(...actions.map(([label, run]) => {
     const button = el('button', '', label);
     button.onclick = () => run(button);
     return button;
   }));
+  if (actionHost) actionHost.append(actionBar);
   if (!$('dialog').open) {
-    $('dialog').showModal();
+    const songCard = GAME.song && nodes.some((n) => n.classList?.contains('single') || n.classList?.contains('ten') || n.classList?.contains('stage'));
+    $('dialog').classList.toggle('song-card-dialog', Boolean(songCard));
+    if (songCard) $('dialog').show(); else $('dialog').showModal();
     if ($('notice').matches(':popover-open')) { $('notice').hidePopover(); $('notice').showPopover(); } // 새로 연 창보다 위로
   }
   $('dialog').scrollTop = 0;
@@ -205,30 +254,52 @@ function tierNode(card) {
   return box;
 }
 
+// 솔솔플레이어의 펼쳐보기에 넣을 곡 설명
+function songDetails(card) {
+  const record = recordOf(card), owner = el('p');
+  if (record?.first) owner.append('최초 보유자 ', el('strong', '', record.first), ` (${shareOf(record)} 보유 중)`);
+  return [el('p', 'song-year', `${card.year}년 발매`), el('p', '', card.about), ...(record?.first ? [owner] : [])];
+}
+
+const reactionViews = new Set(); // 같은 곡이 카드 창과 플레이어에 함께 보일 수 있어 모두 같이 갱신한다
+// 다른 요청이 끝나기를 기다렸다가 보낸다. 누른 것이 말없이 버려지지 않게 한다
+const idle = async () => { while (busy) await new Promise((resolve) => setTimeout(resolve, 50)); };
+const reactionError = (error) => {
+  console.error(error);
+  return error.status === 401 ? '닉네임 기록을 찾지 못했어요. 새로고침한 뒤 닉네임을 다시 정해 주세요.' : '반영하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+};
 // 등급 올림·내림 요청(붐업·붐다운). 같은 것을 다시 누르면 거둔다
 function voteNode(card) {
   if (!GAME.votes || !state.nick) return [];
-  const box = el('div', 'vote-box'), row = el('div', 'vote-row'), note = el('p', 'vote-note');
-  const draw = (text = `매시 정각 집계 · ${VOTE_GAP}표 이상 앞서면 등급이 바뀌어요`) => {
+  const box = el('div', 'vote-box'), row = el('div', 'vote-row'), note = el('p', 'vote-note'), like = el('button', 'like');
+  const usual = `매시 정각 집계 · ${VOTE_GAP}표 이상 앞서면 등급이 바뀌어요`;
+  const draw = (text = usual) => {
     const { up = 0, down = 0, mine = 0 } = state.votes?.[card.id] ?? {};
     [[up, 1], [down, -1]].forEach(([count, dir], i) => {
       row.children[i].lastChild.textContent = `${count}표`;
       row.children[i].setAttribute('aria-pressed', String(mine === dir));
     });
+    const liked = state.likes?.[card.id] ?? { count: 0, mine: false };
+    like.textContent = `♥ 좋아요 ${liked.count}`;
+    like.setAttribute('aria-pressed', String(liked.mine));
     note.textContent = text;
+    note.classList.toggle('usual', text === usual);
   };
-  for (const [arrow, label, dir, end] of [['▲', '붐업', 1, TOP], ['▼', '붐다운', -1, RANKS[0]]]) {
+  for (const [arrow, label, dir, end] of [['👍', '붐업', 1, TOP], ['👎', '붐다운', -1, RANKS[0]]]) {
     const button = el('button', dir > 0 ? 'up' : 'down'), icon = el('i', '', arrow);
     icon.setAttribute('aria-hidden', 'true');
     button.append(icon, el('span', '', label), el('b'));
-    button.disabled = card.rank === end;
-    button.onclick = async () => {
-      if (busy) return;
+    const locked = card.rank === end;
+    button.setAttribute('aria-disabled', String(locked));
+    button.onclick = async (event) => {
+      if (event.detail > 1) return; // 두 번 눌러 바로 취소되는 것을 막는다
+      if (locked) return draw(dir > 0 ? `이미 가장 높은 ${end}등급이라 붐업할 수 없어요.` : `이미 가장 낮은 ${end}등급이라 붐다운할 수 없어요.`);
+      await idle();
       busy = true;
       turn++;
       const again = state.votes?.[card.id]?.mine === dir;
-      try { apply(await call({ method: 'POST', body: JSON.stringify({ vote: card.id, dir: again ? 0 : dir }) })); draw(again ? `${label}을 취소했어요.` : `${label}했어요! 다시 누르면 취소돼요.`); }
-      catch (error) { console.error(error); draw('반영하지 못했어요. 잠시 뒤 다시 눌러 주세요.'); }
+      try { apply(await call({ method: 'POST', body: JSON.stringify({ vote: card.id, dir: again ? 0 : dir }) })); draw(); }
+      catch (error) { draw(reactionError(error)); }
       finally { busy = false; }
     };
     row.append(button);
@@ -236,14 +307,41 @@ function voteNode(card) {
   note.setAttribute('role', 'status');
   row.setAttribute('role', 'group');
   row.setAttribute('aria-label', '등급 투표');
+  like.onclick = async (event) => {
+    if (event.detail > 1) return;
+    await idle();
+    busy = true; turn++;
+    const liked = !state.likes?.[card.id]?.mine;
+    try { apply(await call({ method: 'POST', body: JSON.stringify({ like: card.id, liked }) })); draw(); }
+    catch (error) { draw(reactionError(error)); }
+    finally { busy = false; }
+  };
+  row.append(like);
+  reactionViews.add({ box, draw });
   box.append(row, note);
   draw();
   return [box];
 }
 
-function showOne(card, { tag = '', caption = '', before = [], reveal = true, ssr = false, cardView = null, sound = false, mine = true } = {}) {
+function showOne(card, { tag = '', caption = '', before = [], reveal = true, ssr = false, cardView = null, sound = false, mine = true, list = null } = {}) {
   const box = el('div', reveal ? 'single reveal' : 'single');
   box.append(cardView ?? cardNode(card, { tag }));
+  // 카드 창과 10곡 목록은 그대로 두고 위쪽 플레이어에서 튼다
+  const listen = () => void playSong(list ?? cards.filter((c) => recordOf(c)), card);
+  if (music) {
+    const pic = box.querySelector('.pic');
+    pic.classList.add('playable');
+    pic.dataset.card = card.id;
+    const mark = el('span', 'play-mark');
+    mark.setAttribute('aria-hidden', 'true');
+    mark.append(el('i'), el('i'), el('i'));
+    pic.append(mark);
+    pic.tabIndex = 0;
+    pic.setAttribute('role', 'button');
+    pic.setAttribute('aria-label', `${card.name} 듣기`);
+    pic.onclick = listen;
+    pic.onkeydown = (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); listen(); } };
+  }
   const source = el('p', 'caption', GAME.votes ? '' : caption);
   for (const { text, url } of GAME.credits(card)) {
     if (!url) { source.append(` ${text}`); continue; }
@@ -264,81 +362,36 @@ function showOne(card, { tag = '', caption = '', before = [], reveal = true, ssr
     box.querySelector('.text').append(tierNode(card), ...(record?.first ? [owner] : []), ...(caption ? [el('p', 'caption', caption)] : []), source);
     below = [];
   }
-  openDialog([...(ssr ? [title] : []), box, ...below], [
+  if (GAME.moods && !box.querySelector('.song-card-info')) {
+    const cardBody = box.querySelector('.card'), info = el('div', 'song-card-info');
+    info.append(cardBody.querySelector('.text'));
+    const votes = cardBody.querySelector(':scope > .vote-box');
+    if (votes) info.append(votes);
+    cardBody.append(info);
+  }
+  const chrome = [];
+  if (GAME.song) {
+    const bar = el('div', 'amp-titlebar');
+    bar.append(el('span', '', 'SOLSOL / TRACK INFO'), el('small', '', numberOf(card)));
+    chrome.push(bar);
+  }
+  openDialog([...chrome, ...(ssr ? [title] : []), box, ...below], [
     ...before,
-    [GAME.link(card)[0], () => window.open(GAME.link(card)[1], '_blank', 'noopener')],
+    [GAME.link(card)[0], music ? listen : () => window.open(GAME.link(card)[1], '_blank', 'noopener')],
     ...(mine ? [['공유하기', (button) => share(card, button)]] : []),
     close,
   ]);
+  if (music) markPlaying();
   if (ssr) $('dialog').classList.add('ssr-result');
   if (sound) void sounds.play(ssr ? 'ssr' : 'reveal');
 }
 
-// ── 10연 결과에서 노래 한 곡 틀기. 카드 창 안에 두어 카드를 눌러 봐도 이어지고, 창을 닫거나 다시 뽑으면 멈춘다 ──
-let song = null; // { box, player }
-let youtube = null;
-const LABEL = '♪ 뽑은 노래 중 한 곡';
-const loadYoutube = () => (youtube ??= new Promise((resolve, reject) => {
-  if (window.YT?.Player) return resolve(window.YT);
-  window.onYouTubeIframeAPIReady = () => resolve(window.YT);
-  const script = el('script');
-  script.src = 'https://www.youtube.com/iframe_api';
-  script.onerror = () => { youtube = null; script.remove(); reject(new Error('유튜브를 불러오지 못했다')); };
-  document.head.append(script);
-}));
-
-function stopSong() {
-  try { song?.player?.destroy(); } catch { /* 아직 준비되지 않은 플레이어 */ }
-  song?.box.remove();
-  song = null;
-}
-
-async function playSong(found) {
-  stopSong();
-  const box = el('div', 'song-player'), screen = el('div', 'song-screen'), side = el('div', 'song-side'), label = el('p', 'song-label', LABEL);
-  const title = el('p', 'song-title'), next = el('button', '', '다른 곡 듣기'), off = el('button', '', '끄기');
-  title.setAttribute('role', 'status');
-  side.append(label, title, next, off);
-  box.append(screen, side);
-  $('dialog-body').before(box);
-  const mine = song = { box, player: null };
-  // 같은 곡이 잇달아 나오지 않도록 섞은 차례대로 튼다
-  const queue = [...new Set(found)].map((card) => [Math.random(), card]).sort((a, b) => a[0] - b[0]).map(([, card]) => card);
-  let at = 0, failed = 0, jumped = false;
-  const current = () => queue[at % queue.length];
-  const show = () => { title.textContent = `${current().name} - ${current().by}`; };
-  const go = () => { at++; jumped = false; show(); const { video, start } = GAME.song(current()); mine.player.loadVideoById({ videoId: video, startSeconds: start ?? 0 }); };
-  show();
-  next.disabled = true;
-  off.onclick = stopSong;
-  try {
-    const YT = await loadYoutube();
-    if (song !== mine) return; // 불러오는 동안 창을 닫았다
-    const spot = el('div'), { video, start } = GAME.song(current());
-    screen.append(spot);
-    mine.player = new YT.Player(spot, {
-      width: '100%', height: '100%', videoId: video,
-      playerVars: { autoplay: 1, start: start ?? 0, playsinline: 1, rel: 0 },
-      events: {
-        onReady: ({ target }) => { next.disabled = false; next.onclick = () => { failed = 0; go(); }; target.playVideo(); },
-        onStateChange: ({ data, target }) => {
-          if (data !== YT.PlayerState.PLAYING) return;
-          label.textContent = LABEL;
-          // 시작 위치를 아직 못 채운 곡은 길이의 3분의 1 지점부터 튼다
-          if (!jumped && GAME.song(current()).start === undefined && target.getDuration() > 0) target.seekTo(target.getDuration() / 3, true);
-          jumped = true;
-        },
-        // 휴대폰처럼 자동 재생이 막힌 곳에서는 유튜브의 재생 버튼을 눌러야 한다
-        onAutoplayBlocked: () => { label.textContent = '♪ 화면의 재생 버튼을 눌러 주세요'; },
-        // 지워졌거나 다른 사이트에서 틀 수 없는 영상이면 다음 곡으로
-        onError: () => { if (song !== mine) return; if (++failed < queue.length) go(); else stopSong(); },
-      },
-    });
-  } catch (error) { console.warn(error); if (song === mine) stopSong(); }
-}
+// 팝업을 닫아도 상단 음악 플레이어는 유지한다.
+const stopSong = () => music?.stop();
+const playSong = (found, first = null) => music?.play(found, first);
 
 // 뽑는 순간의 연출. 모양은 게임마다 다르고(stage.css), 끝날 때의 빛 색으로 등급을 살짝 알려 준다
-function showStage(rank, done) {
+function showStage(rank, done, previews = []) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
   const ssr = rank === TOP, stage = el('div', `stage ${rank}`);
   if (ssr) {
@@ -356,13 +409,27 @@ function showStage(rank, done) {
   if (GAME.stage.object) object.innerHTML = GAME.stage.object;
   else object.append($('envelope').querySelector('svg').cloneNode(true));
   extra.innerHTML = GAME.stage.extra; // game.js에 적힌 고정된 그림
+  if (GAME.song) {
+    extra.querySelector('.deck-caption')?.classList.add('amp-titlebar');
+    const face = extra.querySelector('.deck-card'), lead = previews.find((card) => card.rank === rank) ?? previews[0];
+    if (face && lead) {
+      const cover = cardNode(lead).querySelector('.pic');
+      face.classList.add('has-cover');
+      face.replaceChildren(el('span', '', 'SOLSOL / NEW TRACK'), cover, el('b', '', lead.name), el('small', '', GAME.line(lead)));
+    }
+    const firstLine = extra.querySelector('.deck-readout > span');
+    if (firstLine && previews.length > 1) firstLine.textContent = `${previews.length}곡의 추억을 고르는 중`;
+  }
   const message = el('p', 'stage-message', ssr ? GAME.stage.special : GAME.stage.message);
-  stage.append(el('span', 'stage-glow'), object, extra, message);
+  const buddy = GAME.moods?.mascot ? mascotView(GAME.moods.mascot, 'mascot stage-mascot') : null; // 뽑는 동안 곁에서 기다린다
+  buddy?.act('wait');
+  stage.append(el('span', 'stage-glow'), object, extra, ...(buddy ? [buddy.canvas] : []), message);
   for (const node of stage.children) if (node !== message) node.setAttribute('aria-hidden', 'true');
   message.setAttribute('role', 'status');
 
   let active = true;
-  const finish = () => { if (active && $('dialog').open) done(); };
+  const finish = () => { buddy?.stop(); if (active && $('dialog').open) done(); };
+  if (ssr) $('dialog').addEventListener('close', () => home?.cheer(), { once: true });
   const time = (GAME.stage.time ?? [1400, 2600])[ssr ? 1 : 0];
   stage.style.setProperty('--time', `${time}ms`);
   openDialog([stage], [['바로 확인', finish]]);
@@ -372,7 +439,8 @@ function showStage(rank, done) {
   if (ssr) { void sounds.play('charge'); sounds.preload('ssr'); }
   revealing = true;
   const timer = setTimeout(finish, time);
-  cancelReveal = () => { active = false; clearTimeout(timer); };
+  if (ssr && buddy) setTimeout(() => { if (active && buddy.canvas.isConnected) buddy.act('cheer'); }, time * 0.65);
+  cancelReveal = () => { active = false; clearTimeout(timer); buddy?.stop(); };
 }
 
 // ── 노래 추가 요청(그 화면이 있는 게임만) ──
@@ -447,7 +515,7 @@ function askRestart() {
   error.setAttribute('role', 'alert');
   const kinds = Object.keys(state.owned).length;
   const form = el('form', 'nick');
-  form.append(el('h2', '', '새로 시작하기'), el('p', '', `${state.nick} 닉네임과 모은 카드 ${kinds}종이 모두 지워지고 되돌릴 수 없어요. 남은 뽑기권 ${state.tickets}장은 그대로 이어져요. 이미 남긴 최초 보유 기록과 SSR 알림에는 옛 닉네임이 남아요.`), input, error);
+  form.append(el('h2', '', '새로 시작하기'), el('p', '', `${state.nick} 닉네임과 모은 카드 ${kinds}종${GAME.moods?.goods ? ', 솔방울과 뽑은 물건' : ''}이 모두 지워지고 되돌릴 수 없어요. ${GAME.freshTickets ? `뽑기권은 처음처럼 ${Math.max(TICKETS.join, state.tickets)}장으로 시작해요.` : `남은 뽑기권 ${state.tickets}장은 그대로 이어져요.`} 이미 남긴 최초 보유 기록과 ${TOP} 알림에는 옛 닉네임이 남아요.`), input, error);
   form.onsubmit = async (event) => {
     event?.preventDefault();
     if (busy) return;
@@ -472,6 +540,64 @@ const NICK_ERRORS = {
   blocked: '쓸 수 없는 말이 들어 있어요. 다른 닉네임을 골라 주세요.',
   taken: '이미 누가 쓰고 있어요. 다른 닉네임을 골라 주세요.',
 };
+// ── 메일로 가입하고 이어서 하기 ──
+const MAIL_ERRORS = {
+  format: '메일 주소를 다시 확인해 주세요.', send: '메일을 보내지 못했어요. 잠시 뒤 다시 눌러 주세요.', 'too many': '오늘은 더 보낼 수 없어요. 내일 다시 해 주세요.',
+  code: '번호가 달라요. 메일을 다시 확인해 주세요.', expired: '번호를 쓸 수 있는 시간이 지났거나 여러 번 틀렸어요. 번호를 다시 받아 주세요.',
+  'no account': '이 메일로 가입한 기록이 없어요. 닉네임을 정하고 시작해 주세요.', joined: '이미 다른 메일로 가입했어요.',
+};
+async function account(body) {
+  const response = await fetch('api/account', { method: 'POST', headers: { ...(player && { 'X-Player': player }) }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) }), data = await response.json();
+  if (!response.ok) throw Object.assign(new Error(data.error), data);
+  return data;
+}
+const useAccount = (id) => { try { localStorage.setItem(KEY, id); } catch { /* 저장소가 막힘 */ } location.reload(); };
+function askMail({ login = false, mail = '', sent = false, note = '' } = {}) {
+  const form = el('form', 'nick'), error = el('p', 'nick-error', note), input = el('input'), age = el('input'), code = el('input');
+  error.setAttribute('role', 'alert');
+  Object.assign(input, { type: 'email', autocomplete: 'email', placeholder: '메일 주소', maxLength: 254, value: mail, readOnly: sent }); input.setAttribute('aria-label', '메일 주소');
+  Object.assign(code, { inputMode: 'numeric', autocomplete: 'one-time-code', placeholder: '인증 번호 6자리', maxLength: 6 }); code.setAttribute('aria-label', '인증 번호');
+  age.type = 'checkbox'; const agree = el('label', 'nick-agree'); agree.append(age, '만 14세 이상이에요');
+  form.noValidate = true;
+  form.append(el('h2', '', login ? '이어서 하기' : '내 기록 지키기'), el('p', '', sent ? `${mail}로 인증 번호를 보냈어요. 안 보이면 스팸함도 확인해 주세요.` : login ? '가입한 메일로 인증 번호를 보내 드려요.' : '메일로 가입하면 휴대폰을 바꾸거나 브라우저를 지워도 노래와 미니홈피가 그대로 남아요. 비밀번호는 없어요.'), ...(sent ? [code] : [input, ...(login ? [] : [agree, (() => { const p = el('p', 'nick-small', '메일 주소는 인증 번호를 보내고 내 기록을 찾는 데만 써요. '), a = el('a', '', '개인정보 처리방침'); a.href = '/privacy.html'; a.target = '_blank'; p.append(a); return p; })()])]), error);
+  const run = async (work) => {
+    if (busy) return; busy = true; error.textContent = '';
+    for (const b of $('dialog-actions').children) b.disabled = true;
+    let next = null;
+    try { next = await work(); } catch (failure) { error.textContent = failure.message === 'wait' ? `${failure.left}초 뒤에 다시 받을 수 있어요.` : MAIL_ERRORS[failure.message] ?? MAIL_ERRORS.send; }
+    finally { busy = false; for (const b of $('dialog-actions').children) b.disabled = false; }
+    next?.();
+  };
+  const ask = () => {
+    const to = input.value.trim();
+    if (!sent && !login && !age.checked) { error.textContent = '만 14세 이상인지 확인해 주세요.'; return age.focus(); }
+    return run(async () => { await account({ mail: to }); return () => askMail({ login, mail: to, sent: true }); });
+  };
+  const confirm = (swap = false, digits = code.value.trim()) => run(async () => {
+    const got = await account({ mail, code: digits, ...(swap && { swap }) });
+    if (got.other) return () => openDialog([(() => { const box = el('div', 'nick'); box.append(el('h2', '', `${got.other}님, 반가워요`), el('p', '', `이 메일로 가입한 기록을 불러올게요. 이 브라우저의 ${got.nick} 닉네임과 모은 노래로는 다시 돌아올 수 없어요.`)); return box; })()], [[`${got.other} 불러오기`, () => account({ mail, code: digits, swap: true }).then(({ id }) => useAccount(id), () => askMail({ login, mail, note: MAIL_ERRORS.expired }))], ['그대로 두기', () => $('dialog').close()]]);
+    if (!got.joined) return () => useAccount(got.id);
+    return () => { state.member = 1; render(); home?.update(); $('dialog').close(); notify('가입했어요! 이제 어디서나 이어서 할 수 있어요.'); };
+  });
+  form.onsubmit = (event) => { event.preventDefault(); void (sent ? confirm() : ask()); };
+  openDialog([form], [sent ? ['확인', () => confirm()] : ['인증 번호 받기', ask], ...(sent ? [['번호 다시 받기', ask], ['메일 바꾸기', () => askMail({ login, mail })]] : []), login ? ['돌아가기', () => (state.nick ? $('dialog').close() : askNick())] : ['나중에', () => $('dialog').close()]]);
+  (sent ? code : input).focus();
+}
+// 가입한 사람에게는 로그아웃과 가입 해지를 보여 준다
+function openAccount() {
+  if (!state.member) return askMail();
+  const box = el('div', 'nick'), error = el('p', 'nick-error');
+  box.append(el('h2', '', `${state.nick}님의 계정`), el('p', '', '메일로 가입했어요. 다른 기기에서는 첫 화면의 "이미 가입했어요"로 이어서 할 수 있어요.'), error);
+  openDialog([box], [
+    ['로그아웃', () => { try { localStorage.removeItem(KEY); } catch { /* 저장소가 막힘 */ } location.reload(); }],
+    ['가입 해지', async () => { if (!globalThis.confirm('메일 기록을 지울까요? 노래와 미니홈피는 이 브라우저에만 남아요.')) return; try { await account({ leave: true }); state.member = 0; render(); home?.update(); $('dialog').close(); notify('가입을 해지했어요.'); } catch { error.textContent = '해지하지 못했어요. 잠시 뒤 다시 눌러 주세요.'; } }],
+    close,
+  ]);
+}
+// 처음 온 사람은 10곡을 뽑고, 그 창을 닫으면 가입을 권한다
+let welcome = false;
+$('dialog').addEventListener('close', () => setTimeout(() => { if (welcome && !$('dialog').open && !busy && !revealing) { welcome = false; if (!state.member) askMail(); } }, 300));
+
 function askNick(message = '') {
   const input = el('input');
   input.maxLength = 10;
@@ -481,7 +607,7 @@ function askNick(message = '') {
   const error = el('p', 'nick-error', message);
   error.setAttribute('role', 'alert');
   const form = el('form', 'nick');
-  form.append(el('h2', '', '닉네임을 정해 주세요'), el('p', '', '가입 없이 이 브라우저에서 계속 쓰는 이름이에요. 다른 사람에게도 보이니 실명은 피해 주세요.'), ...(GAME.joinNote ? [el('p', 'nick-sound', GAME.joinNote)] : []), input, error);
+  form.append(el('h2', '', '닉네임을 정해 주세요'), el('p', '', GAME.accounts ? '다른 사람에게도 보이는 이름이에요. 실명은 피해 주세요.' : '가입 없이 이 브라우저에서 계속 쓰는 이름이에요. 다른 사람에게도 보이니 실명은 피해 주세요.'), ...(GAME.joinNote ? [el('p', 'nick-sound', GAME.joinNote)] : []), input, error);
   const submit = async (event) => {
     event?.preventDefault();
     if (busy) return;
@@ -496,13 +622,14 @@ function askNick(message = '') {
       try { localStorage.setItem(KEY, id); } catch { $('error').textContent = '이 브라우저에는 저장할 수 없어서 창을 닫으면 닉네임과 카드를 잃어요.'; }
       apply(next);
       $('dialog').close();
+      if (home && !home.shop) await home.load({ own: true });
     } catch (failure) {
       error.textContent = NICK_ERRORS[failure.message] ?? '등록하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
       input.focus();
     } finally { busy = false; }
   };
   form.onsubmit = submit;
-  openDialog([form], [['시작하기', () => submit()]]);
+  openDialog([form], [['시작하기', () => submit()], ...(GAME.accounts ? [['이미 가입했어요', () => askMail({ login: true })]] : [])]);
   input.focus();
 }
 
@@ -510,40 +637,98 @@ function outOfTickets(left = 0) {
   if ($('dialog').open) $('dialog').close();
   state.tickets = left;
   render();
-  $('error').textContent = left ? `10연 뽑기에는 뽑기권 10장이 필요해요. 지금은 ${left}장 있어요.` : `뽑기권을 다 썼어요. ${nextCharge(Date.now() / 1000)}시에 다시 충전돼요.`;
-  if (!left && $('ticket-request') && !$('ask').hidden) {
+  $('error').textContent = left ? `10연 뽑기에는 뽑기권 10장이 필요해요. 지금은 ${left}장 있어요.` : GAME.song ? '' : `뽑기권을 다 썼어요. ${nextCharge(Date.now() / 1000)}시에 다시 충전돼요.`; // 앨범 게임은 뽑기권 줄에 이미 보인다
+  if (!left && GAME.song && !$('ask').hidden) {
     $('ask').scrollIntoView({ block: 'nearest' });
     $('ask').focus({ preventScroll: true });
   }
 }
 
 // 열 장을 한눈에. 등급이 높은 카드부터 놓는다
-function showTen(results, { sound = false } = {}) {
+function showTen(results, { sound = false, gained = 0 } = {}) {
   const found = results.map((r) => ({ ...r, info: cards.find((c) => c.id === r.card) }))
     .sort((a, b) => RANKS.indexOf(b.info.rank) - RANKS.indexOf(a.info.rank));
   const grid = el('div', 'slots ten');
   grid.append(...found.map((r, i) => {
     const node = cardNode(r.info, { as: 'button', tag: tagOf(r), lazy: true });
     node.style.setProperty('--i', i);
-    node.onclick = () => showOne(r.info, { reveal: false, before: [['10장 다시 보기', () => showTen(results)]] });
+    if (GAME.song) {
+      node.dataset.card = r.info.id;
+      node.classList.add('amp-track-row');
+      node.title = `${r.info.name} - ${r.info.by} (${r.info.year})`;
+      node.querySelector('.text').prepend(el('span', 'amp-track-number', `${String(i + 1).padStart(2, '0')} / TRACK`));
+    }
+    node.onclick = () => showOne(r.info, { reveal: false, list: found.map((f) => f.info), before: [['10장 다시 보기', () => showTen(results, { gained })]] });
     return node;
   }));
-  const fresh = results.filter((r) => r.isNew).length;
-  openDialog([grid, el('p', 'caption', `새 카드 ${fresh}장 · 중복 ${10 - fresh}장 · 조각 ${state.shards}/${TICKETS.shards}`)], [
-    ...(state.tickets >= 10 ? [[`10연 한 번 더 (${state.tickets}장)`, doTen]] : []),
+  const fresh = results.filter((r) => r.isNew).length, firsts = GAME.votes ? results.filter((r) => r.isFirst).length : 0;
+  const heading = [];
+  let actionHost = null;
+  if (GAME.song) {
+    const bar = el('div', 'amp-titlebar');
+    bar.append(el('b', 'amp-bolt', 'ϟ'), el('span', '', 'SOLSOL PLAYLIST'), el('small', '', '10 TRACKS'));
+    bar.firstChild.setAttribute('aria-hidden', 'true');
+    const intro = el('div', 'amp-result-head'), copy = el('div'), count = el('div', 'amp-track-count');
+    copy.append(el('h2', '', '이번에 담은 10곡'), el('p', 'amp-result-hint', '곡을 누르면 정보와 노래 듣기가 열려요.'));
+    count.append(el('b', '', '10'), el('span', '', '곡 수집 완료'));
+    intro.append(copy, count);
+    const center = el('div', 'amp-result-center');
+    actionHost = center;
+    const tiers = el('div', 'amp-result-tiers');
+    tiers.setAttribute('aria-label', '뽑힌 등급별 곡 수');
+    for (const rank of [...RANKS].reverse()) {
+      const amount = found.filter((r) => r.info.rank === rank).length;
+      if (amount) tiers.append(el('span', rank, `${rank} · ${amount}곡`));
+    }
+    const toolbar = el('div', 'amp-result-toolbar');
+    toolbar.append(intro, center, tiers);
+    heading.push(bar, toolbar);
+  }
+  openDialog([...heading, grid, ...(GAME.song ? [] : [el('p', 'caption', `${firsts ? `숨겨진 노래 ${firsts}곡 발견! · ` : ''}새 카드 ${fresh}장 · 중복 ${10 - fresh}장 · 조각 ${state.shards}/${TICKETS.shards}${gained && GAME.moods?.spins ? ` · 솔방울 +${gained}` : ''}`)])], [
+    ...(GAME.song || state.tickets >= 10 ? [[`${GAME.song ? '한 번 더' : '10연 한 번 더'} (${state.tickets}장)`, doTen]] : []),
     close,
-  ]);
+  ], actionHost);
+  if (GAME.song) {
+    const retry = $('dialog-actions').firstChild;
+    retry.disabled = !(state.tickets >= 10);
+    retry.title = retry.disabled ? '다시 뽑으려면 뽑기권 10장이 필요해요.' : '10곡을 다시 뽑아요.';
+    if (retry.disabled) retry.nextElementSibling?.focus({ preventScroll: true });
+    markPlaying();
+  }
   if (sound) {
+    welcome = GAME.accounts && !state.member && Object.keys(state.owned).length <= 10; // 처음 뽑은 10곡을 닫으면 가입을 권한다
     void sounds.play(found[0].info.rank === TOP ? 'ssr' : 'reveal');
-    if (GAME.song && sounds.enabled) void playSong(found.map((r) => r.info));
+    if (GAME.song) void playSong(found.map((r) => r.info));
   }
 }
 
+// 뽑기는 새 창으로 뜨는 관리자 홈에서 한다. 이미 열려 있으면 듣던 노래가 끊기지 않게 그 창을 앞으로 꺼낸다
+const PULLED = 'solsol-pulled'; // 바뀌면 열려 있는 다른 창도 바로 새로 읽는다
+let shopWindow = null;
+function openShop() {
+  if (shopWindow && !shopWindow.closed) { shopWindow.focus(); return true; }
+  const width = Math.min(1240, screen.availWidth), height = Math.min(920, screen.availHeight);
+  shopWindow = window.open('/?shop', 'solsol-shop', `popup,width=${width},height=${height},left=${Math.max(0, (screen.availWidth - width) / 2)},top=${Math.max(0, (screen.availHeight - height) / 2)}`);
+  if (!shopWindow) return false;
+  stopSong();
+  shopWindow.focus();
+  return true;
+}
+function goShop() {
+  if (!player) return askNick();
+  if (openShop()) return;
+  home.enterShop(); // 새 창이 막힌 브라우저에서는 이 창에서 옮겨 간다
+  scrollTo(0, 0);
+  void countVisit();
+}
 const doTen = () => doPull(10);
 async function doPull(amount = 1) {
   if (busy || revealing) return;
   if (!player) return askNick();
   if (state.nick && state.tickets < amount) return outOfTickets(state.tickets);
+  if (home && !home.shop) return goShop();
+  if (home) await countVisit();
+  if (busy) return; // 방문을 세는 동안 시작된 중복 뽑기를 막는다
   stopSong();
   void sounds.unlock();
   for (const name of ['open', 'charge', 'reveal', 'ssr']) sounds.preload(name);
@@ -551,19 +736,21 @@ async function doPull(amount = 1) {
   turn++;
   $('error').textContent = '';
   try {
-    const { card: id, isNew, isFirst, results, ...next } = await call({ method: 'POST', ...(amount === 10 && { body: '{"count":10}' }) });
+    const { card: id, isNew, isFirst, results, gained = 0, ...next } = await call({ method: 'POST', ...(amount === 10 && { body: '{"count":10}' }) });
+    if (home) try { localStorage.setItem(PULLED, Date.now()); } catch { /* 다른 창은 다음 확인 때 바뀐다 */ }
     if (results) {
       const infos = results.map((r) => cards.find((c) => c.id === r.card));
       if (infos.includes(undefined)) return location.reload(); // 카드 목록이 새로 바뀌었다
       apply(next);
-      showStage(RANKS.findLast((rank) => infos.some((c) => c.rank === rank)), () => showTen(results, { sound: true }));
+      showStage(RANKS.findLast((rank) => infos.some((c) => c.rank === rank)), () => showTen(results, { sound: true, gained }), infos);
       return;
     }
     const card = cards.find((c) => c.id === id);
     if (!card) return location.reload(); // 카드 목록이 새로 바뀌었다
     const options = { tag: tagOf({ isNew, isFirst }), caption: isFirst ? (GAME.votes ? '' : '이 카드를 가장 먼저 뽑았어요!') : isNew ? '' : next.shards ? `중복 조각 +1 (${next.shards}/${TICKETS.shards})` : '중복 조각을 다 모아 뽑기권 1장을 받았어요!', before: next.tickets ? [[`한 번 더 뽑기 (${next.tickets}장)`, () => doPull()]] : [], sound: true };
+    if (gained && GAME.moods?.spins) options.caption = [options.caption, `솔방울 +${gained}`].filter(Boolean).join(' · ');
     const cardView = cardNode(card, { tag: options.tag }); // 연출이 도는 동안 사진을 미리 불러온다
-    showStage(card.rank, () => showOne(card, { ...options, cardView, ssr: card.rank === TOP }));
+    showStage(card.rank, () => showOne(card, { ...options, cardView, ssr: card.rank === TOP }), [card]);
     apply(next);
   } catch (error) {
     console.error(error);
@@ -576,7 +763,7 @@ async function doPull(amount = 1) {
 
 // 내 카드는 그대로, 남만 가진 카드는 회색, 아무도 못 뽑은 카드는 ???
 function dexNode(card) {
-  const record = recordOf(card), count = state.owned[card.id];
+  const record = recordOf(card), count = albumOwned()[card.id];
   if (!record) {
     const node = el('div', `card locked ${card.rank}`);
     node.append(el('span', 'rank', card.rank), el('b', '', '???'), el('span', 'no', numberOf(card)));
@@ -586,6 +773,7 @@ function dexNode(card) {
   const first = el('span', 'first');
   first.append(...ownerLines(record));
   node.lastChild.append(first);
+  if (GAME.votes) node.lastChild.append(el('span', 'like-count', `♥ ${state.likes?.[card.id]?.count ?? 0}`));
   node.onclick = () => showOne(card, { caption: GAME.votes ? (count ? '' : '아직 내 카드가 아니에요.') : `${count ? '' : '아직 내 카드가 아니에요 · '}${ownersOf(recordOf(card))} ·`, reveal: false, mine: Boolean(count) });
   if (!count) node.classList.add('missing');
   return node;
@@ -598,20 +786,20 @@ function dexCards() {
   const query = $('dex-search').value.normalize('NFC').toLowerCase().replace(/\s/g, '');
   const number = query.replace(/^no\.?/, '');
   return cards.filter((card) => {
-    const mine = Boolean(state.owned[card.id]), known = Boolean(recordOf(card));
+    const mine = Boolean(albumOwned()[card.id]), known = Boolean(recordOf(card));
     if (dexRank.value && card.rank !== dexRank.value) return false;
     if (have && have !== (mine ? 'mine' : known ? 'missing' : 'locked')) return false;
     if (!query) return true;
     if (/^\d+$/.test(number)) return card.no === Number(number) || (known && GAME.searchText(card).includes(query));
     return known && GAME.searchText(card).toLowerCase().replace(/\s/g, '').includes(query); // 아무도 못 뽑은 카드의 이름은 알려 주지 않는다
-  }).sort((a, b) => (sort === 'rank' ? RANKS.indexOf(b.rank) - RANKS.indexOf(a.rank) : sort === 'peak' ? GAME.sort(a, b) : 0) || a.no - b.no);
+  }).sort((a, b) => (sort === 'rank' ? RANKS.indexOf(b.rank) - RANKS.indexOf(a.rank) : sort === 'peak' ? GAME.sort(a, b) : sort === 'likes' ? (state.likes?.[b.id]?.count ?? 0) - (state.likes?.[a.id]?.count ?? 0) : 0) || a.no - b.no);
 }
 
 function renderRanks() {
   const buttons = ['', ...RANKS.toReversed()].map((rank) => {
     const all = cards.filter((c) => !rank || c.rank === rank);
     const button = el('button', rank, rank || '전체');
-    button.append(el('span', '', `${all.filter((c) => state.owned[c.id]).length}/${all.length}`));
+    button.append(el('span', '', `${all.filter((c) => albumOwned()[c.id]).length}/${all.length}`));
     button.setAttribute('aria-pressed', String(dexRank.value === rank));
     button.onclick = () => { dexRank.value = rank; renderDex(); [...$('dex-ranks').children].find((b) => b.getAttribute('aria-pressed') === 'true').focus(); };
     return button;
@@ -646,14 +834,10 @@ function renderOnline() {
 function renderTickets() {
   const { nick, tickets, shards, pity, request } = state;
   $('tickets').hidden = !nick;
-  if ($('ticket-request')) {
-    $('ticket-request').hidden = !nick || tickets > 0;
-    $('ticket-request').classList.toggle('pending', request === 'wait');
-    $('ticket-request-title').textContent = request === 'wait' ? '뽑기권 요청을 보냈어요' : '뽑기권이 다 떨어졌어요';
-  }
   if (!nick) return;
   $('ticket-count').textContent = `뽑기권 ${tickets}장`;
   $('ticket-next').textContent = tickets >= TICKETS.max ? '· 가득 찼어요' : `· ${nextCharge(Date.now() / 1000)}시에 충전`;
+  $('ticket-more').hidden = Boolean(GAME.song); // 앨범 게임은 조각과 확정 횟수를 적지 않는다
   $('ticket-more').replaceChildren(
     el('span', 'ticket-shards', `중복 조각 ${shards}/${TICKETS.shards}`),
     el('span', 'ticket-divider', ' · '),
@@ -666,18 +850,28 @@ function renderTickets() {
 
 let drawnDex = '', shownDex = [];
 function render() {
-  $('progress').textContent = `${cards.filter((c) => state.owned[c.id]).length}/${cards.length}`;
+  for (const view of reactionViews) { if (view.box.isConnected) view.draw(); else reactionViews.delete(view); }
+  music?.refresh();
+  if (home) $('view-dex').querySelector('h2').textContent = home.current && !home.current.mine ? `${home.current.nick}님의 앨범 보관함` : '나의 앨범 보관함';
+  $('progress').textContent = `${cards.filter((c) => albumOwned()[c.id]).length}/${cards.length}`;
+  if ($('quest-hidden') && cards.length) { // 모두가 함께 찾은 노래
+    const found = cards.filter((c) => recordOf(c)).length;
+    $('quest-hidden').textContent = `${(cards.length - found).toLocaleString()}곡`;
+    $('quest-found').textContent = `${found.toLocaleString()} / ${cards.length.toLocaleString()}곡 발견`;
+    $('quest-bar').value = found / cards.length;
+  }
   renderOnline();
   renderTickets();
   renderWishes();
-  if ($('visit-today') && state.visits) for (const name of ['today', 'total']) $(`visit-${name}`).textContent = state.visits[name].toLocaleString();
+  if ((!home || home.shop) && $('visit-today') && state.visits) for (const name of ['today', 'total']) $(`visit-${name}`).textContent = state.visits[name].toLocaleString();
   $('restart').hidden = !state.nick;
   $('me').replaceChildren(...(state.nick ? [
     el('span', 'profile-owner', `${state.nick} 님의 `),
     el('span', 'profile-destination', '콜렉션에 담겨요'),
+    ...(GAME.accounts && !state.member ? [(() => { const b = el('button', 'join-mail', '가입하고 기록 지키기'); b.type = 'button'; b.onclick = () => askMail(); return b; })()] : []),
   ] : []));
   // 바뀐 것이 있을 때만 다시 그려 읽던 위치와 초점을 지킨다
-  const key = JSON.stringify([mergedRanks, state.owned, state.cards.map((c) => [c.id, c.first]), dexRank.value, $('dex-have').value, $('dex-sort').value, $('dex-search').value]);
+  const key = JSON.stringify([mergedRanks, albumOwned(), state.likes, state.cards.map((c) => [c.id, c.first]), dexRank.value, $('dex-have').value, $('dex-sort').value, $('dex-search').value]);
   if (key === drawnDex) {
     shownDex.forEach((card, i) => { const line = $('dex').children[i].querySelector('.first'); if (line) line.replaceChildren(...ownerLines(recordOf(card))); });
     return;
@@ -716,6 +910,17 @@ function renderRecent() {
   $('recent-left').replaceChildren(...items.slice(0, 3));
   $('recent-right').replaceChildren(...items.slice(3));
   $('recent').hidden = false;
+  const title = document.querySelector('.recent-title');
+  if (!GAME.expandRecent || title.querySelector('button')) return;
+  // 큰 화면에서는 새 노래를 펼쳐 두고, 휴대폰에서는 필요할 때 연다.
+  const fold = el('button', 'recent-fold', GAME.moods ? '새로 담은 노래' : 'NEW PLAYLIST');
+  const set = (open) => { fold.setAttribute('aria-expanded', String(open)); $('view-gacha').classList.toggle('recent-open', open); };
+  const wide = matchMedia('(min-width: 1280px)');
+  let chosen = false;
+  fold.onclick = () => { chosen = true; set(fold.getAttribute('aria-expanded') !== 'true'); };
+  if (GAME.moods) wide.addEventListener('change', () => { if (!chosen) set(wide.matches); });
+  title.append(fold);
+  set(Boolean(GAME.moods && wide.matches));
 }
 
 function visited() { try { return localStorage.getItem(VISITED); } catch { return null; } }
@@ -723,13 +928,13 @@ function visited() { try { return localStorage.getItem(VISITED); } catch { retur
 // 미니홈피 문구(있는 게임만). 새로고침할 때마다 바꾸고, 바로 앞에 나온 것은 피한다
 function renderMoods() {
   if (!GAME.moods) return;
-  const { titles, covers, rooms, flow, diary, sign } = GAME.moods, KEPT = 'memewarrior-moods';
+  const { titles, covers, flow, diary, sign } = GAME.moods, KEPT = 'memewarrior-moods';
   let last = [];
   try { last = JSON.parse(localStorage.getItem(KEPT)) ?? []; } catch { /* 못 읽으면 아무거나 고른다 */ }
   const pick = (count, before) => { const at = Math.floor(Math.random() * count); return at === before ? (at + 1) % count : at; };
-  const next = [pick(diary.length, last[0]), pick(sign.length, last[1]), pick(covers.length, last[2]), pick(rooms.length, last[3]), pick(titles.length, last[4])];
+  const next = [pick(diary.length, last[0]), pick(sign.length, last[1]), pick(covers.length, last[2]), pick(titles.length, last[3])];
   const heading = document.querySelector('.intro h1, .intro h2');
-  if (heading) heading.textContent = titles[next[4]];
+  if (heading) heading.textContent = titles[next[3]];
   try { localStorage.setItem(KEPT, JSON.stringify(next)); } catch { /* 저장소가 막혀 있어도 고른 문구는 보인다 */ }
   const cover = covers[next[2]], frame = document.querySelector('.profile-art');
   if (frame) {
@@ -738,10 +943,6 @@ function renderMoods() {
     frame.querySelector('.cover-art').innerHTML = `<svg viewBox="0 0 200 224" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${cover.art}</svg>`;
     document.querySelector('.profile-mood b').textContent = cover.mood;
   }
-  const room = rooms[next[3]], label = document.querySelector('.miniroom-label span');
-  if (label) label.textContent = room.name;
-  for (const [name, color] of Object.entries(room.colors ?? {})) $('envelope').style.setProperty(`--${name}`, color);
-  for (const name of ['view', 'table', 'prop']) if (room[name] && $(`room-${name}`)) $(`room-${name}`).innerHTML = room[name];
   for (const [name, lines] of [['cover-note', cover.note], ['cover-sticker', cover.sticker], ['profile-diary', diary[next[0]]], ['profile-sign', sign[next[1]]]]) {
     document.querySelector(`.${name}`)?.replaceChildren(...lines.flatMap((line, i) => (i ? [el('br'), line] : [line])));
   }
@@ -750,6 +951,14 @@ function renderMoods() {
   for (const span of spans) span.textContent = text;
   // 문구 길이가 달라도 같은 빠르기로 흐른다(1초에 36px)
   for (const span of spans) span.style.animationDuration = `${Math.round(spans[0].offsetWidth / 36)}s`;
+}
+
+// 관리자 홈의 Today·Total. 브라우저마다 하루 한 번만 더한다
+async function countVisit() {
+  const today = String(dayOf(Date.now() / 1000));
+  if (visited() === today) return;
+  try { localStorage.setItem(VISITED, today); } catch { /* 저장소가 막혀 있으면 올 때마다 센다 */ }
+  try { apply(await call({ headers: { 'X-Visit': '1' } })); } catch (error) { console.warn('방문을 세지 못했어요', error); }
 }
 
 async function start() {
@@ -764,21 +973,30 @@ async function start() {
     $('error').textContent = '카드 목록을 불러오지 못했어요. 새로고침해 주세요.';
     return;
   }
-  $('envelope').onclick = $('pull').onclick = () => doPull();
+  try { player = localStorage.getItem(KEY); } catch { /* 저장소가 막혀 있으면 매번 새로 정한다 */ }
+  void loadHighlights();
+  $('pull').onclick = () => doPull();
+  if (!GAME.song) $('envelope').onclick = $('pull').onclick; // 앨범 게임의 미니룸은 보기만 한다
   $('pull-ten').onclick = doTen;
+  if ($('go-shop')) $('go-shop').onclick = goShop;
   $('ask').onclick = askAdmin;
   $('restart').onclick = askRestart;
-  try { player = localStorage.getItem(KEY); } catch { /* 저장소가 막혀 있으면 매번 새로 정한다 */ }
   try {
-    const today = String(dayOf(Date.now() / 1000)), first = $('visit-today') && visited() !== today;
+    const today = String(dayOf(Date.now() / 1000)), first = !home && $('visit-today') && visited() !== today;
     apply(await call(first ? { headers: { 'X-Visit': '1' } } : {}));
     if (first) try { localStorage.setItem(VISITED, today); } catch { /* 저장소가 막혀 있으면 열 때마다 센다 */ }
   }
   catch (error) { console.error(error); render(); $('error').textContent = OFFLINE; }
   $('pull').disabled = $('pull-ten').disabled = false;
-  if (!player || (lastFeed !== null && !state.nick)) askNick();
+  if (home && new URL(location.href).searchParams.has('shop')) {
+    home.enterShop();
+    if (player && state.nick) await countVisit();
+  } else if (home) await home.load();
+  if ((!player || (lastFeed !== null && !state.nick)) && (!home?.current || home.current.mine)) askNick();
+  if (home) $('tab-gacha').addEventListener('click', () => { if (!home.shop && !home.current?.mine) void home.goOwn(); });
   setInterval(poll, POLL_MS);
   document.addEventListener('visibilitychange', poll);
+  addEventListener('storage', (event) => { if (event.key === PULLED) void poll(); });
 }
 
 $('tab-gacha').onclick = () => show('gacha');
@@ -789,14 +1007,15 @@ if ($('tab-wish')) {
 }
 $('dex-have').onchange = $('dex-sort').onchange = $('dex-search').oninput = renderDex;
 $('dialog').addEventListener('close', clearReveal);
-$('dialog').addEventListener('close', stopSong);
 $('dialog').addEventListener('cancel', clearReveal);
 function renderSoundSetting() {
   $('sound-toggle').hidden = !sounds.available;
-  $('sound-toggle').textContent = sounds.enabled ? '소리 켜짐' : '소리 꺼짐';
+  const label = GAME.song ? '효과음' : '소리';
+  $('sound-toggle').textContent = `${label} ${sounds.enabled ? '켜짐' : '꺼짐'}`;
   $('sound-toggle').setAttribute('aria-pressed', String(sounds.enabled));
 }
 $('sound-toggle').onclick = () => { sounds.setEnabled(!sounds.enabled); renderSoundSetting(); };
 renderSoundSetting();
-renderMoods();
+if (!home) renderMoods();
+if (GAME.votes) $('dex-sort').add(new Option('좋아요순', 'likes'));
 start();

@@ -1,0 +1,241 @@
+/* 내 홈은 꾸미고 감상하는 공간, 관리자 홈은 음악과 아이템을 만나는 공간. */
+body[data-home] { width: min(1480px, calc(100% - 40px)); }
+body[data-home] #view-gacha { grid-template-columns: minmax(0, 1fr); align-items: start; padding: 24px; gap: 24px; }
+body[data-home] #view-gacha .pull-box { display: grid; grid-template-columns: 212px minmax(0, 1fr); grid-template-rows: auto; align-items: start; gap: 24px; width: 100%; }
+body[data-home] #view-gacha .home-main { grid-area: auto; display: grid; grid-template-rows: none; grid-auto-rows: auto; align-content: start; justify-items: stretch; gap: 0; width: 100%; padding: 0; }
+body[data-home] #view-gacha .home-main > * { grid-area: auto; min-width: 0; }
+body[data-home] #view-gacha .home-profile { grid-area: auto; display: block; min-width: 0; }
+body[data-home] .home-profile .profile-paper { display: block; height: auto; min-height: 0; padding: 14px; }
+body[data-home] .profile-paper::after { top: auto; bottom: 28px; }
+body[data-home] .home-controls { order: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; margin: 0 0 20px; padding: 0 0 18px; border: 0; border-bottom: 1px solid #d9dfd5; border-radius: 0; background: transparent; }
+.home-identity { min-width: 0; }
+.home-role { display: inline-block; margin-bottom: 6px; padding: 3px 9px; border: 1px solid #c8dcd0; border-radius: 4px; background: #edf5ed; color: #557c66; font-size: 13px; line-height: 1.6; font-weight: 700; }
+.home-owner { display: block; color: #3e6658; font-size: clamp(21px, 2.1vw, 27px); line-height: 1.5; letter-spacing: -.7px; overflow-wrap: anywhere; }
+.home-description { margin-top: 6px; color: #78816f; font-size: 16px; line-height: 1.8; text-wrap: pretty; }
+.home-tools { display: flex; flex-wrap: wrap; justify-content: end; align-items: center; gap: 7px; padding-top: 4px; }
+body[data-home] .home-tools button { min-height: 44px; padding: 10px 13px; border-color: #c8d3c8; border-radius: 5px; background: #fffef9; color: #62785f; font-size: 15px; line-height: 1.4; box-shadow: none; }
+body[data-home] .home-tools button:hover:not(:disabled) { background: #edf5ed; }
+body[data-home] .home-edit { order: 6; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+body[data-home] .home-edit[hidden] { display: none; }
+body[data-home] .home-edit button { position: relative; display: grid; align-content: center; gap: 5px; min-width: 0; min-height: 91px; padding: 14px 12px 14px 52px; border: 1px solid #b6cfc0; border-radius: 8px; background: linear-gradient(135deg, #f7fbf2, #edf5ea); color: #426e59; text-align: left; box-shadow: 0 2px 0 #d8e4d5; }
+.home-edit button::before { content: attr(data-symbol); position: absolute; left: 15px; top: 50%; translate: 0 -50%; font: 30px/1 Arial, sans-serif; color: #709a78; }
+.home-edit button b { font-size: 17px; line-height: 1.5; letter-spacing: -.4px; }
+.home-edit button small { color: #7d8a70; font-size: 13px; line-height: 1.6; white-space: nowrap; }
+body[data-home] .home-edit button:hover { border-color: #82aa8c; background: #e5f1df; }
+body[data-home] .home-edit button[data-editor="minimi"] { border-color: #d8c3b0; background: linear-gradient(135deg, #fff9ef, #f6ecdf); color: #936a45; box-shadow: 0 2px 0 #e7d9c8; }
+.home-edit button[data-editor="minimi"]::before { color: #b58e67; }
+.home-edit button[data-editor="minimi"] small { color: #a08b70; }
+body[data-home] .home-edit button[data-editor="profile"] { border-color: #c5d5d8; background: linear-gradient(135deg, #f7fbfa, #eaf2f4); color: #557e89; box-shadow: 0 2px 0 #d7e3e5; }
+.home-edit button[data-editor="profile"]::before { color: #80a0a7; }
+.home-social { order: 7; margin-top: 14px; color: #687e65; font-size: 15px; }
+.home-social summary { width: fit-content; min-height: 36px; padding: 5px 0; cursor: pointer; }
+.home-social[open] summary { margin-bottom: 8px; }
+body[data-home] .home-find { display: flex; flex-wrap: nowrap; gap: 8px; width: 100%; }
+body[data-home] .home-find input { flex: 1; min-width: 0; min-height: 46px; padding: 10px 12px; border-color: #c8d3c8; background: #fff; font: 16px/1.5 "Noto Sans KR", sans-serif; }
+body[data-home] .home-find button { flex: none; min-height: 46px; padding: 10px 15px; border-color: #a9c2b2; background: #edf5ed; color: #4d785c; font-size: 16px; }
+body[data-home] .home-message { grid-column: 1 / -1; color: #6d7d62; font-size: 15px; line-height: 1.7; }
+body[data-home] .home-main .intro { order: 2; flex-wrap: wrap; align-items: baseline; gap: 5px 18px; margin: 0 0 16px; padding: 0; border: 0; }
+body[data-home] .home-main .intro h2 { margin: 0; color: var(--home-accent, #4d929c); font: 700 clamp(26px, 2.6vw, 34px)/1.5 "Noto Sans KR", sans-serif; letter-spacing: -.8px; overflow-wrap: anywhere; }
+body[data-home] .home-main .intro h2.blank { color: #9aab98; font-size: 24px; }
+body:not([data-home="shop"]) .home-main .intro:has(h2.blank):has(.flow .blank) { display: none; }
+body[data-home] .home-main .intro .flow { flex-basis: 190px; color: #86917d; font-size: 15px; line-height: 1.8; }
+body[data-home] .home-main .miniroom-label { order: 3; margin: 0; padding: 12px 16px; border: 1px solid #c6d7c9; border-bottom: 0; border-radius: 9px 9px 0 0; background: #eef5eb; }
+body[data-home] .miniroom-label b { font-family: inherit; font-size: 17px; }
+body[data-home] .miniroom-label span { color: #85917c; font-family: inherit; font-size: 14px; overflow-wrap: anywhere; }
+.miniroom-label > span { flex: 1; text-align: right; }
+body[data-home] .room-quick-edit { flex: none; min-height: 36px; padding: 6px 10px; border-color: #b2c8b5; background: #fffef9; color: #55775b; font-size: 14px; line-height: 1.5; box-shadow: none; }
+body[data-home] .home-main .envelope { order: 4; display: grid; place-items: center; align-self: auto; width: 100%; min-height: 350px; margin: 0; padding: 14px 10px; border: 1px solid #c6d7c9; border-top: 1px solid #dce7d9; border-bottom: 0; border-radius: 0; background: radial-gradient(ellipse at 50% 58%, #f7f5e8, #f0f3e9) !important; }
+body[data-home] .home-main .room-dots { width: auto; height: 326px; max-width: 100%; max-height: none; object-fit: contain; }
+/* 놀러 온 친구: 방 바로 아래에 이름을 늘어놓는다. */
+.home-guests { order: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 16px; border: 1px solid #c6d7c9; border-top: 1px dashed #d4dfcd; border-bottom: 0; background: #fffef9; color: #55775b; font-size: 14px; }
+.home-guests[hidden], .home-guests [hidden] { display: none; }
+.home-guest-list { display: flex; flex: 1 1 160px; flex-wrap: wrap; gap: 6px; min-width: 0; }
+body[data-home] .home-guest { min-height: 36px; max-width: 100%; padding: 5px 12px; border: 1px solid #c6d7c9; border-radius: 18px; background: #f3f7f0; color: #46664c; font-size: 14px; line-height: 1.5; box-shadow: none; overflow-wrap: anywhere; }
+.home-friends { display: grid; gap: 6px; margin-bottom: 10px; }
+.home-friends:empty { display: none; }
+.home-friend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.home-friend > :nth-child(2) { margin-left: auto; }
+body[data-home] .home-friend > button:not(.home-guest) { min-height: 36px; padding: 5px 10px; border-color: #d3d8cd; background: #fffef9; color: #687e65; font-size: 14px; line-height: 1.5; box-shadow: none; }
+/* 방 안 이름표와 친구 배치 */
+.room-tag { position: absolute; z-index: 1; padding: 1px 6px; transform: translateX(-50%); border-radius: 8px; background: #3b3030cc; color: #fff; font: 700 12px/1.5 "Noto Sans KR", sans-serif; white-space: nowrap; pointer-events: none; }
+.room-tag.host { background: #2f6f7acc; }
+.deco-pals { display: grid; gap: 8px; }
+.deco-pal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid #d3d8cd; border-radius: 8px; background: #fffef9; font-size: 15px; }
+.deco-pal b { flex: 1 1 90px; overflow-wrap: anywhere; }
+.deco-pal.away b { opacity: .55; }
+.deco-pal select { min-height: 44px; max-width: 190px; padding: 6px 8px; border: 1px solid #c8d3c8; border-radius: 6px; background: #fff; color: inherit; font: 16px/1.4 "Noto Sans KR", sans-serif; }
+.deco-pal button { min-height: 44px; }
+body[data-home] .home-stay { min-height: 44px; margin-left: auto; padding: 9px 14px; border-color: #d8c3b0; background: #fff6e9; color: #94653c; font-size: 16px; line-height: 1.5; box-shadow: none; }
+.home-room-footer { order: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 16px; border: 1px solid #c6d7c9; border-top: 1px dashed #d4dfcd; border-radius: 0 0 9px 9px; background: #fffef9; }
+.home-room-hint { flex: 1 1 180px; color: #89927d; font-size: 14px; line-height: 1.8; text-wrap: pretty; }
+body[data-home] .home-album-link { min-height: 44px; padding: 9px 12px; border-color: #b7c9bb; background: #f3f7f0; color: #55765b; font-size: 16px; line-height: 1.5; box-shadow: none; }
+body:not([data-home="shop"]) .room-desk { display: none; }
+body[data-home] .home-main .actions { order: 8; align-items: center; gap: 12px; margin: 20px 0 0; padding: 16px 18px; border: 1px solid #e2d5c4; border-radius: 8px; background: #f7f2e9; }
+.home-shop-invite { flex: 1 1 220px; color: #93806a; font-size: 15px; line-height: 1.8; text-wrap: pretty; }
+body[data-home] .home-main .actions #go-shop { flex: 0 1 auto; min-height: 48px; padding: 11px 17px; border-color: #cdb08d; border-radius: 5px; background: #fffdf8; color: #94653c; font-size: 17px; line-height: 1.5; box-shadow: 0 2px 0 #dfd0bd; }
+body[data-home] #go-shop::before { color: #ad8156; }
+body[data-home] .home-main #error { order: 10; grid-area: auto; place-self: stretch; width: auto; max-width: none; margin: 12px 0 0; padding: 12px 15px; border: 1px solid #e3c8b2; border-radius: 6px; background: #fff5e8; color: #a16b44; font-size: 15px; line-height: 1.7; text-align: left; transform: none; pointer-events: auto; }
+body[data-home] .home-main #error::before, body[data-home] .home-main #error::after { content: none; }
+body[data-home="guest"] .home-role { background: #f3edf7; border-color: #d6c9e0; color: #8b719c; }
+body[data-home="guest"] .home-owner { color: #7f6c8e; }
+body[data-home="guest"] .home-controls { margin-bottom: 20px; }
+
+/* 관리자 홈: 안내 → 효과음과 뽑기 → 뽑기권과 요청을 한 덩어리로 둔다. */
+body[data-home="shop"] .home-role { background: #fff2e0; border-color: #e6c9a0; color: #a5743e; }
+body[data-home="shop"] .home-owner { color: #8c693e; }
+body[data-home="shop"] .home-controls { grid-template-columns: minmax(0, 1fr) auto; margin-bottom: 18px; padding-bottom: 18px; }
+body[data-home="shop"] .home-social, body[data-home="shop"] .home-room-footer, body[data-home="shop"] .home-shop-invite { display: none; }
+body[data-home="shop"] #view-gacha .quest { order: 2; width: 100%; margin: 0; padding: 22px 22px 16px; border: 1px solid #b6cfd0; border-bottom: 0; border-radius: 10px 10px 0 0; background: #eaf4f2; color: #547574; }
+body[data-home="shop"] .quest h2 { padding-top: 4px; color: #3d777a; font-size: clamp(23px, 2.3vw, 28px); line-height: 1.5; letter-spacing: -.8px; }
+.quest-lead { margin: 7px 0 14px; color: #7f9690; font-size: 16px; line-height: 1.8; }
+body[data-home="shop"] .quest-mascot { width: 106px; margin: -4px -2px 0 16px; }
+body[data-home="shop"] .quest-count { gap: 6px 14px; margin: 12px 0 8px; color: #7a9187; font-size: 14px; }
+body[data-home="shop"] .quest-count b { color: #b9854a; font-size: 22px; }
+body[data-home="shop"] .quest progress { height: 7px; background: #d1e2d8; }
+body[data-home="shop"] .quest ol { grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+body[data-home="shop"] .quest li { font-size: 14px; line-height: 1.7; }
+body[data-home="shop"] .quest li b { color: #537f7a; font-size: 16px; }
+body[data-home="shop"] .quest li::before { background: #7fa599; }
+.quest-guide { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #c0d7ca; color: #6b8c7d; font-size: 14px; }
+.quest-guide summary { min-height: 30px; cursor: pointer; }
+body[data-home="shop"] #view-gacha .home-main .actions { order: 3; display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px; margin: 0; padding: 8px 22px 20px; border: 1px solid #b6cfd0; border-width: 0 1px; border-radius: 0; background: #eaf4f2; }
+body[data-home="shop"] .home-main .actions .primary { flex: 1 1 140px; min-height: 62px; padding: 13px; font-size: 20px; line-height: 1.5; }
+body[data-home="shop"] .home-main .actions #pull { border-color: #d5b084; color: #a47340; background: #fffdf6; box-shadow: 0 2px 0 #d4b996; }
+body[data-home="shop"] .home-main .actions #pull-ten { flex-grow: 1.4; background: linear-gradient(#e9a05e, #d98847); border-color: #c38049; box-shadow: inset 0 1px #ffd4ac, 0 3px 0 #b67a49; }
+body[data-home="shop"] .home-main #sound-toggle { grid-column: 1 / -1; justify-self: end; width: auto; min-height: 40px; margin: 0; padding: 4px 12px; border-color: #c2d6cd; background: #f7fbf5; color: #7c9382; font-size: 14px; box-shadow: none; }
+body[data-home="shop"] #view-gacha .home-main .room-desk { order: 4; margin: 0; border: 1px solid #b6cfd0; border-top: 1px dashed #bfcec1; border-radius: 0 0 10px 10px; background: #fffdf8; }
+body[data-home="shop"] .room-desk #tickets { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 14px; padding: 16px 22px; }
+body[data-home="shop"] .room-desk #ticket-count { color: #b88044; font-size: 22px; }
+body[data-home="shop"] .room-desk #ticket-more { gap: 6px; }
+body[data-home="shop"] .room-desk #ask { min-height: 50px; padding: 10px 20px; border: 1px solid #c38049; border-radius: 6px; background: linear-gradient(#e9a05e, #d98847); color: #fff; font-size: 17px; font-weight: 700; }
+body[data-home="shop"] .room-desk #ask-note { margin: 0; color: #8a6a45; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+body[data-home="shop"] .room-desk #ask-note:empty { display: none; }
+body[data-home="shop"] .home-main:has(#ask:not([hidden]), #ask-note:not(:empty)) #error { display: none; }
+body[data-home="shop"] #view-gacha .home-main #error { order: 6; margin: 0 0 20px; }
+body[data-home="shop"] #recent { align-self: start; display: block; height: auto; min-height: 0; padding: 16px; border: 1px solid #d5ded1; border-radius: 9px; background: #f4f7ef; }
+body[data-home="shop"] .recent .recent-title { margin: 0 0 12px; border: 0; }
+body[data-home="shop"] .recent-fold, body[data-home="shop"] #view-gacha:not(.recent-open) .recent-fold { flex-direction: row; justify-content: space-between; width: 100%; height: auto; min-height: 40px; padding: 0; border: 0; background: none; color: #749073; font: 700 18px/1.6 "Noto Sans KR", sans-serif; letter-spacing: -.5px; writing-mode: horizontal-tb; }
+body[data-home="shop"] #view-gacha:not(.recent-open) .recent-fold::after { transform: rotate(45deg); }
+body[data-home="shop"] .recent .recent-lists { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-height: clamp(280px, calc(100dvh - 240px), 620px); padding: 0 3px 0 0; overflow-y: auto; }
+body[data-home="shop"] #view-gacha:not(.recent-open) .recent-lists { display: none; }
+body[data-home="shop"] .recent li { padding: 14px 12px; border-color: #dde3d4; background: #fffef8; box-shadow: 0 2px 0 #e8eddf; }
+body[data-home="shop"] .recent-head { align-items: start; font-size: 17px; }
+body[data-home="shop"] .recent-about { color: #8b967f; font-size: 15px; }
+body[data-home="shop"] .recent-meta { color: #a2a98e; font-size: 13px; }
+@media (min-width: 1280px) {
+  body[data-home="shop"] #view-gacha, body[data-home="shop"] #view-gacha:not(.recent-open) { grid-template-columns: minmax(0, 1fr) 268px; }
+  body[data-home="shop"] #view-gacha .pull-box { grid-template-columns: 190px minmax(0, 1fr); gap: 22px; }
+  body[data-home="shop"] #view-gacha:not(.recent-open) .recent .recent-title { margin: 0; }
+}
+@media (min-width: 961px) and (max-width: 1279px) {
+  body[data-home] #view-gacha .pull-box { grid-template-columns: 190px minmax(0, 1fr); gap: 20px; }
+  body[data-home="shop"] .recent .recent-lists { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: none; }
+}
+@media (max-width: 960px) {
+  body[data-home] #view-gacha .pull-box { display: flex; flex-direction: column; gap: 24px; }
+  body[data-home] #view-gacha .home-main { order: 0; }
+  body[data-home] #view-gacha .home-profile { order: 1; width: 100%; }
+  body[data-home] .home-profile .profile-paper { display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: start; gap: 10px 16px; padding: 16px; }
+  body[data-home] .profile-paper::before, body[data-home] .profile-paper::after { content: none; }
+  body[data-home] .profile-paper .profile-art { grid-column: 1; grid-row: 1 / 5; width: 100%; min-height: 150px; padding: 10px 8px; }
+  body[data-home] .profile-paper .profile-mood { grid-column: 2; margin: 0; justify-content: start; border: 0; padding: 0; }
+  body[data-home] .profile-paper .profile-visits { grid-column: 2; justify-content: start; margin: 0; }
+  body[data-home] .profile-paper .profile-diary, body[data-home] .profile-paper .profile-sign { grid-column: 2; margin: 0; font-size: 15px; line-height: 1.8; }
+  body[data-home] .profile-paper .cover-note { font-size: 14px; }
+  body[data-home] .profile-paper .cover-sticker { font-size: 11px; }
+}
+@media (max-width: 760px) {
+  body[data-home] { width: calc(100% - 16px); padding: 11px; }
+  body[data-home] header { padding: 18px 14px 14px; gap: 15px; }
+  body[data-home] h1 { font-size: 25px; }
+  body[data-home] .sound-note { display: none; }
+  body[data-home] nav { gap: 6px; }
+  body[data-home] nav button { min-width: 0; min-height: 48px; padding: 8px 6px; font-size: 15px; }
+  body[data-home] #progress { display: block; margin: 3px 0 0; font-size: 12px; }
+  body[data-home] #view-gacha { padding: 18px 12px 24px; gap: 20px; }
+  body[data-home] .home-controls { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-bottom: 18px; margin-bottom: 18px; }
+  .home-owner { font-size: 24px; }
+  .home-description { font-size: 15px; }
+  .home-tools { grid-row: 2; justify-content: start; padding: 0; }
+  body[data-home] .home-tools button { min-height: 44px; padding: 8px 12px; font-size: 14px; }
+  body[data-home] .home-edit { gap: 7px; }
+  body[data-home] .home-edit button { min-height: 104px; padding: 10px 5px; gap: 5px; text-align: center; }
+  .home-edit button::before { position: static; translate: none; font-size: 25px; }
+  .home-edit button b { font-size: 14px; letter-spacing: -.6px; }
+  .home-edit button small { font-size: 11px; letter-spacing: -.4px; white-space: normal; }
+  .home-social { font-size: 14px; }
+  .home-social summary, .quest-guide summary { min-height: 44px; }
+  body[data-home] .home-main .intro h2 { font-size: 27px; }
+  body[data-home] .home-main .intro .flow { flex-basis: 100%; font-size: 15px; }
+  body[data-home] .home-main .miniroom-label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 8px; padding: 10px 12px; }
+  body[data-home] .miniroom-label > span { grid-column: 1; grid-row: 2; text-align: left; }
+  body[data-home] .room-quick-edit { grid-column: 2; grid-row: 1 / span 2; min-height: 44px; }
+  body[data-home] .miniroom-label b { font-size: 17px; }
+  body[data-home] .miniroom-label span { font-size: 13px; }
+  body[data-home] .home-main .envelope { min-height: 260px; padding: 12px 0; }
+  body[data-home] .home-main .room-dots { width: 100%; height: auto; max-height: 330px; }
+  .home-room-footer { padding: 12px; gap: 9px; }
+  .home-room-hint { font-size: 14px; }
+  body[data-home] .home-album-link { width: 100%; min-height: 44px; font-size: 16px; }
+  body[data-home] .home-main .actions { justify-content: start; gap: 10px; padding: 14px; }
+  body[data-home] .home-main .actions #go-shop { width: 100%; font-size: 17px; }
+  .home-shop-invite { font-size: 15px; }
+  body[data-home] .home-profile .profile-paper { grid-template-columns: 108px minmax(0, 1fr); gap: 10px 12px; padding: 14px; }
+  body[data-home] .profile-paper .profile-art { min-height: 142px; }
+  body[data-home="shop"] .home-controls .home-role { margin-bottom: 12px; }
+  body[data-home="shop"] .home-controls .home-tools { position: absolute; top: 0; right: 0; }
+  body[data-home="shop"] #view-gacha .quest { padding: 18px 14px 14px; }
+  body[data-home="shop"] .quest h2 { font-size: 22px; }
+  body[data-home="shop"] .quest-lead { display: none; }
+  body[data-home="shop"] .quest-mascot { width: 86px; margin: 0 -4px 0 8px; }
+  body[data-home="shop"] .quest ol { grid-template-columns: 1fr; gap: 10px; }
+  body[data-home="shop"] .quest-count { font-size: 14px; }
+  body[data-home="shop"] #view-gacha .home-main .actions { padding: 4px 14px 16px; }
+  body[data-home="shop"] .home-main .actions .primary { flex: 1 1 105px; min-height: 58px; padding: 10px 6px; font-size: 18px; }
+  body[data-home="shop"] .room-desk #tickets { padding: 14px; }
+  body[data-home="shop"] .room-desk #ask { width: 100%; min-height: 48px; }
+  body[data-home="shop"] .recent .recent-lists { max-height: none; }
+  body[data-home="shop"] .recent-fold { min-height: 44px; }
+}
+/* 로고는 프로필 위에, 홈 주인과 소개는 본문 위에 정렬한다. */
+body[data-home] header { display: grid; grid-template-columns: 212px minmax(0, 1fr) 268px; align-items: center; gap: 24px; padding: 22px 24px; }
+body[data-home] header > h1 { grid-area: 1 / 1; order: 0; align-items: flex-start; min-width: 0; gap: 8px; font-size: 25px; }
+body[data-home] header .brand-disc { margin-top: 2px; }
+body[data-home] header .brand-word { min-width: 0; }
+body[data-home] header .brand-word em { display: block; margin: 5px 0 0; font-size: 15px; line-height: 1.4; }
+body[data-home] header h1 small { font-size: 12px; line-height: 1.8; letter-spacing: 0; }
+body[data-home] header > .home-controls { grid-area: 1 / 2; order: 1; align-items: center; width: 100%; margin: 0; padding: 0; border: 0; }
+body[data-home] header > .sound-note { grid-area: 1 / 3; order: 2; display: block; max-width: none; padding: 12px 14px; font-size: 13px; line-height: 1.8; }
+body[data-home] header > .sound-note b { display: block; margin-bottom: 3px; }
+body[data-home] header > .sound-note > span { font-size: 13px; }
+body[data-home] header > nav { top: calc(100% + 24px); }
+body[data-home="shop"] header { grid-template-columns: 190px minmax(0, 1fr) 268px; gap: 22px; }
+body[data-home] #view-gacha .home-main { align-content: start; }
+@media (min-width: 961px) and (max-width: 1279px) {
+  body[data-home] header { grid-template-columns: 190px minmax(0, 1fr); gap: 20px; }
+  body[data-home] header > .sound-note { display: none; }
+}
+@media (max-width: 960px) {
+  body[data-home] header { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  body[data-home] header > h1 { grid-area: auto; }
+  body[data-home] header .brand-word em { display: inline; margin: 0 0 0 5px; }
+  body[data-home] header > .home-controls { grid-area: auto; }
+  body[data-home] header > .sound-note { display: none; }
+}
+@media (max-width: 760px) {
+  body[data-home] header { gap: 16px; padding: 18px 14px 14px; }
+  body[data-home] header > h1 { font-size: clamp(21px, 6vw, 25px); }
+  body[data-home] header > .home-controls { position: relative; grid-template-columns: minmax(0, 1fr); }
+  body[data-home] header .home-controls .home-role { margin-bottom: 20px; }
+  body[data-home] header .home-controls .home-tools { position: absolute; grid-area: auto; top: 0; right: 0; }
+  body[data-home] header .home-owner { font-size: 22px; }
+  body[data-home] header .home-description { font-size: 14px; }
+  body[data-home] header > nav { position: static; grid-area: auto; order: 3; width: 100%; }
+}
+/* 꾸미기 화면도 터치하기 편한 크기와 가로 스크롤 탭을 유지한다. */
+.home-editor .deco-head button { min-height: 44px; font-size: 16px; }
+.home-editor .deco-tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; }
+.home-editor .deco-tabs button { flex: 0 0 auto; min-height: 44px; padding: 8px 12px; font-size: 15px; }
+.home-editor :is(input:not([type="color"]), textarea) { font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { .home-edit button { transition: none; } }
+body[data-home="shop"] .room-desk .who { justify-content: flex-end; }

@@ -59,6 +59,13 @@ export function withChanges(cards, changes) {
   });
 }
 
+// 유저들이 고른 하이라이트 위치(초). 6초 안에 가장 많이 모인 곳을 찾고, VOTE_GAP명이 되면 그 가운데 값을 쓴다. count는 mine 가까이를 고른 사람 수
+export function agreed(marks, mine) {
+  const sorted = marks.toSorted((a, b) => a - b), groups = sorted.map((from) => sorted.filter((at) => at >= from && at <= from + 6));
+  const best = groups.reduce((a, b) => (b.length > a.length ? b : a), []);
+  return { start: best.length >= VOTE_GAP ? best[Math.floor((best.length - 1) / 2)] : null, count: Math.max(0, ...groups.filter((g) => g.includes(mine)).map((g) => g.length)) };
+}
+
 // 모인 표로 바뀔 등급. 어느 등급이 비면 뽑을 카드가 없으므로 마지막 한 장은 옮기지 않는다
 export function tally(cards, votes) {
   const left = Object.fromEntries(RANKS.map((rank) => [rank, cards.filter((c) => c.rank === rank).length]));
@@ -75,6 +82,13 @@ export function tally(cards, votes) {
 // 띄어쓰기, 기호, 대소문자가 달라도 같은 제목으로 본다
 export const plain = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 export const WISHES = 5; // 노래 추가 요청은 하루에 이만큼
+
+// 닉네임에 '이/가'를 붙인다. 숫자와 영문은 읽는 소리(영·일·삼·육·칠·팔, 엘·엠·엔·알)로 받침을 따진다
+export function withSubject(word) {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  const closed = code >= 0 && code <= 11171 ? code % 28 > 0 : /[013678lmnr]$/i.test(word);
+  return word + (closed ? '이' : '가');
+}
 
 // '를/을'을 붙인다. 한글로 끝나지 않으면 둘 다 적는다.
 export function withObject(word) {

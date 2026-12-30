@@ -1,0 +1,78 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>미니미 시안 2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e6efea;color:#33303a;font:16px/1.65 "Noto Sans KR",sans-serif;word-break:keep-all}canvas{image-rendering:pixelated;display:block}main{max-width:1120px;margin:auto;padding:34px 18px 80px}h1{margin:0;font-size:32px;line-height:1.35}h2{margin:52px 0 4px;font-size:23px}p{margin:4px 0 14px;max-width:68ch}button{font:700 16px/1.3 "Noto Sans KR",sans-serif;cursor:pointer}button:focus-visible{outline:3px solid #1f4fbf;outline-offset:2px}
+.stage{display:flex;flex-wrap:wrap;justify-content:center;margin-top:18px;padding:16px 6px 0;border-radius:12px;background:#3b3558}.stage canvas{width:138px;height:132px;margin:0 -14px}
+.try{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;margin-top:14px;padding:20px;border-radius:12px;background:#fffdf7}.doll{background:#d5e6e2;border-radius:10px;overflow:hidden}.doll canvas{width:320px;height:306px;margin:auto}
+.pull{width:100%;margin-top:12px;padding:15px;border:0;border-radius:9px;background:#d2601a;color:#fff;font-size:18px}.pull:hover{background:#b95011}
+.got{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;min-height:62px;margin-bottom:14px}.got b{font-size:21px}.got small{grid-column:2;font-size:15px}
+.rank{display:inline-block;min-width:34px;padding:1px 9px;border-radius:6px;background:#77808c;color:#fff;font-weight:700;text-align:center}.S{background:#b3382f}.A{background:#b35a10}.B{background:#2f7683}.C{background:#4d7a4b}
+.bag{display:flex;flex-wrap:wrap;gap:7px}.bag button,.pick button{padding:7px 11px;border:1px solid #b9c4c0;border-radius:7px;background:#fff;color:inherit;font-size:14px;font-weight:400}.bag button[aria-pressed=true],.pick button[aria-pressed=true]{border-color:#2f7683;background:#2f7683;color:#fff}.pick{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.set{padding:12px;border-radius:10px;background:#fffdf7}.set canvas{width:184px;height:176px;margin:auto}.set b{font-size:17px}.set small{display:block;font-size:14px;line-height:1.5}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.trio>div{padding:12px;border-radius:10px;background:#fffdf7;text-align:center}.trio canvas{width:100%;max-width:230px;height:auto;margin:auto}
+.dye{display:flex;flex-wrap:wrap}.dye canvas{width:184px;height:176px}
+.room{width:100%;max-width:720px;display:block;margin:auto}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:26px;margin:16px 0 20px;padding:0;list-style:none}.flow li{position:relative;padding:14px;border-radius:10px;background:#fffdf7}.flow li:not(:last-child)::after{content:"→";position:absolute;right:-22px;top:calc(50% - 14px);font-weight:700}.flow b{display:block;font-size:17px}
+table{width:100%;border-collapse:collapse;background:#fffdf7;border-radius:10px;overflow:hidden}th,td{padding:11px 14px;border-bottom:1px solid #dde4df;text-align:left;vertical-align:top}th{background:#d5e6e2}td:first-child{font-weight:700}
+@media(max-width:760px){h1{font-size:26px}.try{grid-template-columns:minmax(0,1fr);padding:14px}.sets{grid-template-columns:repeat(2,minmax(0,1fr))}.set canvas{width:138px;height:132px}.stage canvas{width:92px;height:88px;margin:0 -8px}.flow{grid-template-columns:1fr}.flow li:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-27px}.dye canvas{width:92px;height:88px;margin:auto}th,td{padding:9px}}
+</style>
+<main>
+<h1>내가 뽑은 노래에 맞춰<br>내 미니미가 춤춘다</h1>
+<p>같은 옷을 입혀도 관절이 움직이는 도트 캐릭터입니다. 옷뿐 아니라 춤도 뽑아서 모읍니다.</p>
+<div class="stage" id="stage"></div>
+<h2>뽑아서 입혀 보기</h2><p>뽑으면 바로 입습니다. 서로 다른 세트를 섞어도 되고, 한 세트를 다 입으면 전용 효과가 켜집니다.</p>
+<div class="try"><div><div class="doll"><canvas id="doll" role="img" aria-label="뽑은 것을 입은 미니미"></canvas></div><button class="pull" id="pull" type="button">미니미 뽑기</button></div>
+<div><div class="got" id="got" role="status"></div><div class="pick" id="full" role="group" aria-label="한 벌 입어 보기"></div><div class="bag" id="bag" role="group" aria-label="뽑은 것"></div></div></div>
+<h2>첫 세트 아홉 벌</h2><p>특정 가수가 아니라 그 시절의 장면에서 골랐습니다. 등급이 오를수록 머리 모양 → 전용 춤 → 빛나는 효과가 차례로 붙어, 작게 봐도 티가 납니다.</p><div class="sets" id="sets"></div>
+<h2>같은 것이 또 나오면 새 색</h2><p>중복이 꽝이 되지 않습니다.</p><div class="dye" id="dye"></div>
+<h2>몸 비율</h2><p>옷과 춤은 세 비율에 똑같이 맞습니다. 하나만 정하면 됩니다. 추천은 가운데입니다.</p><div class="trio" id="trio"></div>
+<h2>방에 섰을 때</h2><p>놀러 온 친구가 방에 남아 함께 춤추는 모습입니다.</p><div id="room"></div>
+<h2>노래에서 꾸미기까지</h2>
+<ol class="flow"><li><b>노래 뽑기</b>노래를 찾고 평가합니다.</li><li><b>솔방울 모으기</b>노래로 한 일이 코인이 됩니다.</li><li><b>미니미·집 꾸미기 뽑기</b>옷, 춤, 가구를 모읍니다.</li><li><b>자랑하기</b>친구 방에서 보고 갖고 싶어져 다시 노래를 뽑습니다.</li></ol>
+<table><thead><tr><th>솔방울을 얻는 방법</th><th>왜 좋은가</th></tr></thead><tbody>
+<tr><td>첫 발견 저작권료</td><td>내가 처음 찾은 노래를 다른 사람이 뽑을 때마다 받습니다. 접속하지 않은 동안에도 쌓여서 다시 들어올 이유가 됩니다.</td></tr>
+<tr><td>중복 노래 바꾸기</td><td>이미 있는 노래가 또 나와도 아깝지 않습니다.</td></tr>
+<tr><td>티어 적중</td><td>내가 붐업한 노래가 실제로 오르면 받습니다. 평가를 신중하게 하게 됩니다.</td></tr>
+<tr><td>홈 손님</td><td>다른 사람이 내 방에 오면 받습니다. 잘 꾸밀수록 이득입니다.</td></tr></tbody></table>
+</main>
+<script type="module">
+import { draw, LOOKS, DANCE, BODY, PIECES, SLOT, W, H } from './m2.js';
+import { DECOR } from './decor.js';
+const $ = (q) => document.querySelector(q), node = (tag, text = '', cls = '') => { const n = document.createElement(tag); n.textContent = text; n.className = cls; if (tag === 'button') n.type = 'button'; return n; };
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches, live = [], cache = new Map();
+const frame = (look, dance, i, body) => { const key = JSON.stringify([look, dance, i, body]); let c = cache.get(key); if (!c) { c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); draw(look, DANCE[dance].frames[i], body).forEach((k, n) => { if (k) { x.fillStyle = k; x.fillRect(n % W, Math.floor(n / W), 1, 1); } }); if (cache.size > 900) cache.clear(); cache.set(key, c); } return c; };
+const seen = new IntersectionObserver((list) => { for (const e of list) e.target.seen = e.isIntersecting; });
+function actor(look, dance, body = 'mid', canvas = document.createElement('canvas')) { canvas.width = W; canvas.height = H; const a = { canvas, look, dance, body, last: -1 }; seen.observe(canvas); live.push(a); return a; }
+const paint = (a, now) => { const d = DANCE[a.dance], i = still ? 0 : Math.floor(now / d.ms) % d.frames.length; if (i === a.last) return; a.last = i; const img = frame(a.look, a.dance, i, a.body); if (a.image) a.image.setAttribute('href', img.toDataURL()); else { const x = a.canvas.getContext('2d'); x.clearRect(0, 0, W, H); x.drawImage(img, 0, 0); } };
+const label = (a, text) => { a.canvas.setAttribute('role', 'img'); a.canvas.setAttribute('aria-label', text); return a.canvas; };
+for (const l of LOOKS.slice(1)) $('#stage').append(label(actor(l, l.dance), `${l.name} 차림으로 춤추는 미니미`));
+const rank = (r) => node('span', r, 'rank ' + r);
+for (const l of LOOKS.slice(1)) { const box = node('div', '', 'set'), t = node('div'); t.append(rank(l.rank), ' ', node('b', l.name)); box.append(label(actor(l, 'idle'), l.name), t, node('small', l.note), node('small', `춤: ${DANCE[l.dance].name}`)); $('#sets').append(box); }
+const hip = LOOKS.find((l) => l.id === 'hiphop'), fairy = LOOKS.find((l) => l.id === 'fairy');
+for (const [c, hair, low] of [['#e0483f', '#e6b04e', '#4a6fa5'], ['#4f9a6a', '#4a342e', '#c9b184'], ['#7a5fc0', '#e9e4f2', '#3c3a4c'], ['#f2c544', '#b8482f', '#5a4a42']]) $('#dye').append(label(actor({ ...hip, hairC: hair, hatC: c === '#e0483f' ? '#3f63b5' : c, top: { ...hip.top, c }, low: { ...hip.low, c: low } }, 'disco'), '색이 다른 힙합 전사'));
+for (const [key, b] of Object.entries(BODY)) { const box = node('div'); box.append(label(actor(LOOKS[1], 'wave', key), b.name), node('b', b.name), node('div', { short: '가장 귀여움. 옷은 덜 보임', mid: '얼굴과 옷이 모두 잘 보임', tall: '옷이 가장 잘 보임. 얼굴은 작아짐' }[key])); $('#trio').append(box); }
+// 체험판 뽑기
+let wear = {}, have = [], last = null, count = 0; const doll = actor(LOOKS[0], 'idle', 'mid', $('#doll'));
+const odds = { C: 45, B: 32, A: 17, S: 6 };
+function dress() {
+  const worn = Object.values(wear), look = Object.assign({ ...LOOKS[0], aura: undefined }, ...worn.map((p) => p.wear)), full = LOOKS.slice(1).find((l) => PIECES.filter((p) => p.id === l.id).every((p) => wear[p.slot] === p));
+  if (look.hideHair && look.hat !== 'bunny') look.hideHair = 0;
+  if (full?.aura) look.aura = full.aura;
+  doll.look = look; doll.dance = wear.dance?.wear.dance ?? (full ? full.dance : 'idle'); doll.last = -1;
+  $('#bag').replaceChildren(...have.map((p) => { const b = node('button', `${p.rank} ${p.name}`); b.setAttribute('aria-pressed', String(wear[p.slot] === p)); b.onclick = () => { if (wear[p.slot] === p) delete wear[p.slot]; else wear[p.slot] = p; dress(); }; return b; }));
+}
+const say = (r, title, sub) => $('#got').replaceChildren(rank(r), node('b', title), node('small', sub));
+$('#pull').onclick = () => {
+  let n = Math.random() * 100, r = 'C'; for (const [k, v] of Object.entries(odds)) { if (n < v) { r = k; break; } n -= v; }
+  if (++count === 3) r = 'S'; // 체험판이라 세 번째에는 꼭 보여 준다
+  const pool = PIECES.filter((p) => p.rank === r && p !== last), p = pool[Math.floor(Math.random() * pool.length)]; last = p;
+  const again = have.includes(p); if (!again) have.unshift(p); wear[p.slot] = p; dress(); say(p.rank, p.name, `${SLOT[p.slot]} · ${p.set} 세트${again ? ' · 또 나왔으니 새 색을 드려요' : ''}`);
+};
+for (const l of LOOKS.slice(1)) { const b = node('button', l.name); b.onclick = () => { wear = {}; for (const p of PIECES.filter((q) => q.id === l.id)) { if (!have.includes(p)) have.push(p); wear[p.slot] = p; } dress(); doll.look = l; doll.dance = l.dance; doll.last = -1; say(l.rank, `${l.name} 한 벌`, l.note); }; $('#full').append(b); }
+$('#got').replaceChildren(node('span'), node('b', '무엇이 나올까요'), node('small', '버튼을 누르면 옷, 소품, 춤 가운데 하나가 나옵니다')); dress();
+// 방
+const room = { ...DECOR.EMPTY, wall: 5, floor: 1, curtain: 2, view: 2, me: [65, 65], items: [['sofa', 42, 16, 0], ['rugblue', 72, 78, 0], ['neon', 50, 52, 1], ['bandposter', 90, 45, 1], ['speaker', 116, 12, 0], ['boombox', 14, 116, 0], ['lights', 65, 72, 0]].map((i) => [i[0], ...DECOR.fit(...i)]) };
+$('#room').innerHTML = `<svg class="room" viewBox="8 0 284 206" role="img" aria-label="미니미 셋이 춤추는 방">${DECOR.draw(room)}${[[108, 148], [192, 148], [150, 174]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="11" ry="3.5" fill="#4b2a68" opacity=".25"/><image data-n="${i}" x="${x - 46 * 0.85}" y="${y - 80 * 0.85}" width="${92 * 0.85}" height="${88 * 0.85}" style="image-rendering:pixelated"/>`).join('')}</svg>`;
+[[fairy, 'disco'], [LOOKS.find((l) => l.id === 'cyber'), 'disco'], [LOOKS.find((l) => l.id === 'bunny'), 'disco']].forEach(([look, dance], i) => { const image = $(`[data-n="${i}"]`); seen.observe(image); live.push({ canvas: image, image, look, dance, body: 'mid', last: -1 }); });
+for (const a of live) paint(a, 0);
+(function tick(now) { for (const a of live) if (a.canvas.seen) paint(a, now); requestAnimationFrame(tick); })(0);
+</script></html>

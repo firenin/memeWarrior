@@ -1,5 +1,10 @@
 .admin { max-width: 760px; }
 .admin section { margin-bottom: 36px; }
+.tabs { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 24px; padding: 10px 0; border-bottom: 2px solid var(--ink); background: var(--mint); }
+.admin .tabs button { min-height: 44px; padding: 8px 14px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font-size: 16px; box-shadow: none; }
+.admin .tabs button[aria-selected="true"] { background: var(--ink); color: #fff; }
+.badge { display: inline-block; min-width: 22px; margin-left: 7px; padding: 0 6px; border-radius: 11px; background: #c8202f; color: #fff; font-size: 13px; line-height: 22px; text-align: center; }
+.badge:empty { display: none; }
 .admin h2 { font-size: 26px; margin-bottom: 10px; }
 .admin ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .admin li { padding: 12px 14px; background: #fff; border: 2px solid var(--ink); border-radius: 10px; overflow-wrap: anywhere; }
@@ -16,3 +21,21 @@
 .admin th, .admin td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #cfd8d3; }
 .admin tr:last-child td { border-bottom: 0; }
 #message { min-height: 1.6em; margin-bottom: 12px; font-weight: 700; }
+
+.photo { display: flex; gap: 14px; align-items: start; }
+.photo img { width: 100px; aspect-ratio: 200 / 224; object-fit: cover; background: #ddd; }
+
+
+.lights { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.song-player { display: flex; flex-wrap: wrap; gap: 14px; padding: 12px; background: #fff; border: 2px solid var(--ink); border-radius: 10px; }
+.song-screen { flex: 1 1 320px; height: 220px; background: #111; }
+.song-screen iframe { display: block; border: 0; }
+.song-side { flex: 1 1 260px; display: flex; flex-wrap: wrap; align-content: start; gap: 8px; }
+.song-side p, .song-pick, .song-switches { flex: 1 0 100%; margin: 0; }
+.song-title { font-weight: 700; }
+.song-tier { margin-right: 8px; }
+.song-more, .song-votes, .song-info, .song-switches { display: none; }
+.song-tune { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.song-tune[hidden], .song-pick [hidden] { display: none; }
+.song-keep { background: var(--yellow); }
+.admin .unlock { min-height: 36px; margin-left: 8px; padding: 4px 12px; font-size: 14px; }

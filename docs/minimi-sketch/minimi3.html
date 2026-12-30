@@ -1,0 +1,83 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>미니미 시안 3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e6efea;color:#33303a;font:16px/1.65 "Noto Sans KR",sans-serif;word-break:keep-all}canvas{image-rendering:pixelated;display:block}main{max-width:1120px;margin:auto;padding:34px 18px 80px}h1{margin:0;font-size:32px;line-height:1.35}h2{margin:52px 0 4px;font-size:23px}p{margin:4px 0 14px;max-width:68ch}button{font:700 16px/1.3 "Noto Sans KR",sans-serif;cursor:pointer}button:focus-visible{outline:3px solid #1f4fbf;outline-offset:2px}
+.stage{display:flex;flex-wrap:wrap;justify-content:center;margin-top:18px;padding:16px 6px 0;border-radius:12px;background:#3b3558}.stage canvas{width:138px;height:132px;margin:0 -14px}
+.try{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;margin-top:14px;padding:20px;border-radius:12px;background:#fffdf7}.doll{background:#d5e6e2;border-radius:10px;overflow:hidden}.doll canvas{width:320px;height:306px;margin:auto}
+.pull{width:100%;margin-top:12px;padding:15px;border:0;border-radius:9px;background:#d2601a;color:#fff;font-size:18px}.pull:hover{background:#b95011}
+.got{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;min-height:62px;margin-bottom:14px}.got b{font-size:21px}.got small{grid-column:2;font-size:15px}
+.rank{display:inline-block;min-width:34px;padding:1px 9px;border-radius:6px;background:#77808c;color:#fff;font-weight:700;text-align:center}.S{background:#b3382f}.A{background:#b35a10}.B{background:#2f7683}.C{background:#4d7a4b}
+.bag{display:flex;flex-wrap:wrap;gap:7px}.bag button,.pick button{padding:7px 11px;border:1px solid #b9c4c0;border-radius:7px;background:#fff;color:inherit;font-size:14px;font-weight:400}.bag button[aria-pressed=true],.pick button[aria-pressed=true]{border-color:#2f7683;background:#2f7683;color:#fff}.pick{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.set{padding:12px;border-radius:10px;background:#fffdf7}.set canvas{width:184px;height:176px;margin:auto}.set b{font-size:17px}.set small{display:block;font-size:14px;line-height:1.5}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.trio>div{padding:12px;border-radius:10px;background:#fffdf7;text-align:center}.trio canvas{width:100%;max-width:230px;height:auto;margin:auto}
+.dye{display:flex;flex-wrap:wrap}.dye canvas{width:184px;height:176px}
+.room{width:100%;max-width:720px;display:block;margin:auto}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:26px;margin:16px 0 20px;padding:0;list-style:none}.flow li{position:relative;padding:14px;border-radius:10px;background:#fffdf7}.flow li:not(:last-child)::after{content:"→";position:absolute;right:-22px;top:calc(50% - 14px);font-weight:700}.flow b{display:block;font-size:17px}
+table{width:100%;border-collapse:collapse;background:#fffdf7;border-radius:10px;overflow:hidden}th,td{padding:11px 14px;border-bottom:1px solid #dde4df;text-align:left;vertical-align:top}th{background:#d5e6e2}td:first-child{font-weight:700}
+@media(max-width:760px){h1{font-size:26px}.try{grid-template-columns:minmax(0,1fr);padding:14px}.sets{grid-template-columns:repeat(2,minmax(0,1fr))}.set canvas{width:138px;height:132px}.stage canvas{width:92px;height:88px;margin:0 -8px}.flow{grid-template-columns:1fr}.flow li:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-27px}.dye canvas{width:92px;height:88px;margin:auto}th,td{padding:9px}}
+.scene{position:relative;margin-top:18px;border-radius:12px;overflow:hidden}.scene #sky{width:100%;height:auto}.scene .stage{position:absolute;inset:auto 0 3%;margin:0;padding:0;background:none}.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}.vs>div{padding:12px;border-radius:10px;background:#fffdf7;text-align:center}.vs>div>div,.pair{display:flex;justify-content:center}.vs canvas{width:46%;max-width:none;height:auto;margin:-8% -6.5% 0}.trio .pair{overflow:hidden}.trio .pair canvas{width:84%;max-width:none;margin:-16% -19% 0;flex:none}@media(max-width:760px){.scene .stage canvas{width:78px;height:75px;margin:0 -7px}.scene .stage canvas:nth-child(n+6){display:none}.scene #sky{height:260px;object-fit:cover}.vs{grid-template-columns:1fr}.trio{grid-template-columns:1fr}}
+</style>
+<main>
+<h1>맑고 깔끔한 도트</h1>
+<p>검은 테두리를 부드러운 갈색 선으로 바꾸고, 그늘은 한 단계만 남겼습니다. 색은 햇빛 드는 들판처럼 가라앉혔습니다.</p>
+<div class="scene"><canvas id="sky" width="360" height="150" role="img" aria-label="들판과 구름"></canvas><div class="stage" id="stage"></div></div>
+<h2>지난번과 비교</h2><div class="vs"><div><b>지난번</b><div id="old"></div></div><div><b>이번</b><div id="new"></div></div></div>
+<h2>눈은 어떤 쪽이 좋을까요</h2><p>얼굴 인상은 눈에서 거의 정해집니다. 추천은 맑은 눈입니다.</p><div class="trio" id="eyes"></div>
+<h2>뽑아서 입혀 보기</h2><p>뽑으면 바로 입습니다. 서로 다른 세트를 섞어도 되고, 한 세트를 다 입으면 전용 효과가 켜집니다.</p>
+<div class="try"><div><div class="doll"><canvas id="doll" role="img" aria-label="뽑은 것을 입은 미니미"></canvas></div><button class="pull" id="pull" type="button">미니미 뽑기</button></div>
+<div><div class="got" id="got" role="status"></div><div class="pick" id="full" role="group" aria-label="한 벌 입어 보기"></div><div class="bag" id="bag" role="group" aria-label="뽑은 것"></div></div></div>
+<h2>첫 세트 아홉 벌</h2><p>특정 가수가 아니라 그 시절의 장면에서 골랐습니다. 등급이 오를수록 머리 모양 → 전용 춤 → 빛나는 효과가 차례로 붙어, 작게 봐도 티가 납니다.</p><div class="sets" id="sets"></div>
+<h2>같은 것이 또 나오면 새 색</h2><p>중복이 꽝이 되지 않습니다.</p><div class="dye" id="dye"></div>
+<h2>방에 섰을 때</h2><p>놀러 온 친구가 방에 남아 함께 춤추는 모습입니다.</p><div id="room"></div>
+</main>
+<script type="module">
+import { draw, LOOKS, DANCE, PIECES, SLOT, W, H } from './m3.js';
+import * as OLD from './m2.js';
+import { DECOR } from './decor.js';
+const $ = (q) => document.querySelector(q), node = (tag, text = '', cls = '') => { const n = document.createElement(tag); n.textContent = text; n.className = cls; if (tag === 'button') n.type = 'button'; return n; };
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches, live = [], cache = new Map();
+const frame = (look, dance, i, body, old) => { const key = JSON.stringify([look, dance, i, body, old]); let c = cache.get(key); if (!c) { c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); (old ? OLD.draw : draw)(look, DANCE[dance].frames[i], body).forEach((k, n) => { if (k) { x.fillStyle = k; x.fillRect(n % W, Math.floor(n / W), 1, 1); } }); if (cache.size > 900) cache.clear(); cache.set(key, c); } return c; };
+const seen = new IntersectionObserver((list) => { for (const e of list) e.target.seen = e.isIntersecting; });
+function actor(look, dance, body = 'mid', canvas = document.createElement('canvas')) { canvas.width = W; canvas.height = H; const a = { canvas, look, dance, body, last: -1 }; seen.observe(canvas); live.push(a); return a; }
+const paint = (a, now) => { const d = DANCE[a.dance], i = still ? 0 : Math.floor(now / d.ms) % d.frames.length; if (i === a.last) return; a.last = i; const img = frame(a.look, a.dance, i, a.body, a.old); if (a.image) a.image.setAttribute('href', img.toDataURL()); else { const x = a.canvas.getContext('2d'); x.clearRect(0, 0, W, H); x.drawImage(img, 0, 0); } };
+const label = (a, text) => { a.canvas.setAttribute('role', 'img'); a.canvas.setAttribute('aria-label', text); return a.canvas; };
+for (const l of LOOKS.slice(1)) $('#stage').append(label(actor(l, l.dance), `${l.name} 차림으로 춤추는 미니미`));
+const rank = (r) => node('span', r, 'rank ' + r);
+for (const l of LOOKS.slice(1)) { const box = node('div', '', 'set'), t = node('div'); t.append(rank(l.rank), ' ', node('b', l.name)); box.append(label(actor(l, 'idle'), l.name), t, node('small', l.note), node('small', `춤: ${DANCE[l.dance].name}`)); $('#sets').append(box); }
+const hip = LOOKS.find((l) => l.id === 'hiphop'), fairy = LOOKS.find((l) => l.id === 'fairy');
+for (const [c, hair, low] of [['#e0483f', '#e6b04e', '#4a6fa5'], ['#4f9a6a', '#4a342e', '#c9b184'], ['#7a5fc0', '#e9e4f2', '#3c3a4c'], ['#f2c544', '#b8482f', '#5a4a42']]) $('#dye').append(label(actor({ ...hip, hairC: hair, hatC: c === '#e0483f' ? '#3f63b5' : c, top: { ...hip.top, c }, low: { ...hip.low, c: low } }, 'disco'), '색이 다른 힙합 전사'));
+for (const [key, name, note] of [['dot', '점 눈', '가장 담백함. 표정은 적음'], ['clear', '맑은 눈', '담백하면서 생기가 있음'], ['big', '큰 눈', '더 귀엽고 또렷함']]) { const box = node('div'), row = node('div', '', 'pair'); for (const n of [1, 7]) row.append(label(actor({ ...LOOKS[n === 7 ? 0 : n], eyes: key }, 'idle'), name)); box.append(row, node('b', name), node('div', note)); $('#eyes').append(box); }
+for (const id of ['school', 'hiphop', 'fairy']) { const l = LOOKS.find((x) => x.id === id), was = OLD.LOOKS.find((x) => x.id === id), a = actor(was, 'idle'); a.old = true; $('#old').append(label(a, `지난번 ${l.name}`)); $('#new').append(label(actor(l, 'idle'), `이번 ${l.name}`)); }
+// 배경: 큰 구름과 풀밭
+{ const x = $('#sky').getContext('2d'), sky = ['#8fc3dc', '#9dcce0', '#aed5e3', '#c1dfe5', '#d6e9e6']; sky.forEach((c, i) => { x.fillStyle = c; x.fillRect(0, i * 22, 360, 23); });
+  const blob = (list, c) => { x.fillStyle = c; for (const [a, b, r] of list) for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); x.fillRect(a - w, b + y, w * 2, 1); } };
+  const cloud = (a, b, k) => { const s = [[0, 0, 16], [18, -9, 20], [40, -3, 17], [58, 4, 11], [-15, 6, 10]].map(([p, q, r]) => [Math.round(a + p * k), Math.round(b + q * k), Math.round(r * k)]); blob(s, '#d3e2e6'); blob(s.map(([p, q, r]) => [p - 1, q - 3, r - 1]), '#fbfaf1'); };
+  cloud(40, 74, 1.5); cloud(236, 66, 1.8); cloud(158, 40, 0.6);
+  const hill = (f, c) => { x.fillStyle = c; for (let a = 0; a < 360; a++) { const y = Math.round(f(a)); x.fillRect(a, y, 1, 150 - y); } };
+  hill((a) => 96 + 7 * Math.sin(a / 47 + 1), '#8fb58a'); hill((a) => 106 + 5 * Math.sin(a / 60 + 4), '#9cc07f'); hill((a) => 118 + 2 * Math.sin(a / 80), '#aecb84');
+  for (let i = 0; i < 170; i++) { const z = Math.sin(i * 12.9898) * 43758.5, a = Math.floor((z - Math.floor(z)) * 360), y = 121 + Math.floor((i * 0.618 % 1) * 28); x.fillStyle = i % 9 ? '#93b56d' : ['#fbfaf1', '#efc766', '#e59a86'][i % 3]; x.fillRect(a, y, i % 9 ? 1 : 2, 2); } }
+// 체험판 뽑기
+let wear = {}, have = [], last = null, count = 0; const doll = actor(LOOKS[0], 'idle', 'mid', $('#doll'));
+const odds = { C: 45, B: 32, A: 17, S: 6 };
+function dress() {
+  const worn = Object.values(wear), look = Object.assign({ ...LOOKS[0], aura: undefined }, ...worn.map((p) => p.wear)), full = LOOKS.slice(1).find((l) => PIECES.filter((p) => p.id === l.id).every((p) => wear[p.slot] === p));
+  if (look.hideHair && look.hat !== 'bunny') look.hideHair = 0;
+  if (full?.aura) look.aura = full.aura;
+  doll.look = look; doll.dance = wear.dance?.wear.dance ?? (full ? full.dance : 'idle'); doll.last = -1;
+  $('#bag').replaceChildren(...have.map((p) => { const b = node('button', `${p.rank} ${p.name}`); b.setAttribute('aria-pressed', String(wear[p.slot] === p)); b.onclick = () => { if (wear[p.slot] === p) delete wear[p.slot]; else wear[p.slot] = p; dress(); }; return b; }));
+}
+const say = (r, title, sub) => $('#got').replaceChildren(rank(r), node('b', title), node('small', sub));
+$('#pull').onclick = () => {
+  let n = Math.random() * 100, r = 'C'; for (const [k, v] of Object.entries(odds)) { if (n < v) { r = k; break; } n -= v; }
+  if (++count === 3) r = 'S'; // 체험판이라 세 번째에는 꼭 보여 준다
+  const pool = PIECES.filter((p) => p.rank === r && p !== last), p = pool[Math.floor(Math.random() * pool.length)]; last = p;
+  const again = have.includes(p); if (!again) have.unshift(p); wear[p.slot] = p; dress(); say(p.rank, p.name, `${SLOT[p.slot]} · ${p.set} 세트${again ? ' · 또 나왔으니 새 색을 드려요' : ''}`);
+};
+for (const l of LOOKS.slice(1)) { const b = node('button', l.name); b.onclick = () => { wear = {}; for (const p of PIECES.filter((q) => q.id === l.id)) { if (!have.includes(p)) have.push(p); wear[p.slot] = p; } dress(); doll.look = l; doll.dance = l.dance; doll.last = -1; say(l.rank, `${l.name} 한 벌`, l.note); }; $('#full').append(b); }
+$('#got').replaceChildren(node('span'), node('b', '무엇이 나올까요'), node('small', '버튼을 누르면 옷, 소품, 춤 가운데 하나가 나옵니다')); dress();
+// 방
+const room = { ...DECOR.EMPTY, wall: 5, floor: 1, curtain: 2, view: 2, me: [65, 65], items: [['sofa', 42, 16, 0], ['rugblue', 72, 78, 0], ['neon', 50, 52, 1], ['bandposter', 90, 45, 1], ['speaker', 116, 12, 0], ['boombox', 14, 116, 0], ['lights', 65, 72, 0]].map((i) => [i[0], ...DECOR.fit(...i)]) };
+$('#room').innerHTML = `<svg class="room" viewBox="8 0 284 206" role="img" aria-label="미니미 셋이 춤추는 방">${DECOR.draw(room)}${[[108, 148], [192, 148], [150, 174]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="11" ry="3.5" fill="#4b2a68" opacity=".25"/><image data-n="${i}" x="${x - 46 * 0.85}" y="${y - 80 * 0.85}" width="${92 * 0.85}" height="${88 * 0.85}" style="image-rendering:pixelated"/>`).join('')}</svg>`;
+[[fairy, 'disco'], [LOOKS.find((l) => l.id === 'cyber'), 'disco'], [LOOKS.find((l) => l.id === 'bunny'), 'disco']].forEach(([look, dance], i) => { const image = $(`[data-n="${i}"]`); seen.observe(image); live.push({ canvas: image, image, look, dance, body: 'mid', last: -1 }); });
+for (const a of live) paint(a, 0);
+(function tick(now) { for (const a of live) if (a.canvas.seen) paint(a, now); requestAnimationFrame(tick); })(0);
+</script></html>

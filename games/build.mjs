@@ -6,8 +6,8 @@ const key = process.argv[2];
 if (!['gif', 'song'].includes(key)) throw new Error('gif 또는 song');
 const from = `games/${key}`, out = `out/${key}`;
 rmSync(out, { recursive: true, force: true });
-for (const path of ['app.js', 'admin.html', 'admin.css', 'admin.js', 'core.js', 'nickname.js', 'sound.js', 'sounds', 'functions', 'migrations', 'dev-db.js', 'serve.mjs', '_headers', 'package.json', 'build.mjs']) cpSync(path, `${out}/${path}`, { recursive: true });
-for (const path of ['game.js', 'stage.css', 'wrangler.toml']) cpSync(`${from}/${path}`, `${out}/${path}`);
+for (const path of ['app.js', 'song-player.js', 'home.js', 'home-editor.js', 'pixel.js', 'admin.html', 'admin.css', 'admin.js', 'core.js', 'nickname.js', 'mail.js', 'sound.js', 'sounds', 'functions', 'migrations', 'dev-db.js', 'serve.mjs', '_headers', 'package.json', 'build.mjs']) cpSync(path, `${out}/${path}`, { recursive: true });
+for (const path of ['game.js', 'decor.js', 'minimi.js', 'moves.js', 'mascot.js', 'goods.js', 'stage.css', 'homes.css', 'cards.css', 'privacy.html', 'wrangler.toml']) if (existsSync(`${from}/${path}`)) cpSync(`${from}/${path}`, `${out}/${path}`);
 cpSync(existsSync(`${from}/rates.js`) ? `${from}/rates.js` : 'rates.js', `${out}/rates.js`);
 cpSync(`${from}/memes.json`, `${out}/data/memes.json`);
 

@@ -1,0 +1,23 @@
+// 솔방울(코인) 규칙과, 솔방울로 뽑는 물건. 이름표는 'hair:bob', 'room:sofa'처럼 쓴다. 색과 벽지는 모두 처음부터 쓸 수 있다
+import { DECOR } from './decor.js';
+import { MINIMI } from './minimi.js';
+
+const COST = 10; // 물건 하나를 뽑는 데 드는 솔방울
+const EARN = { first: 3, fresh: 1, again: 2 }; // 노래 한 곡마다: 아무도 못 찾은 노래, 내 앨범에 처음 온 노래, 중복 노래
+// 처음부터 쓸 수 있는 물건. 여기 없는 것은 모두 뽑기에서 나온다
+const FREE = {
+  hair: ['bowl', 'part', 'bob', 'long', 'buzz'], eyes: ['dot', 'shine', 'smile'], mouth: ['cat', 'smile', 'flat'], face: ['none'], hat: ['none', 'cap'], top: ['tee', 'stripe', 'hoodie'],
+  bottom: ['pants', 'shorts', 'skirt'], shoes: ['sneakers', 'loafers'], hand: ['none'], back: ['none'], dance: ['nod', 'wave'],
+  room: ['chair', 'table', 'plant', 'rug', 'lamp', 'photo', 'clock', 'calendar'],
+};
+const ROOM = { ...DECOR.FLOOR, ...DECOR.WALL };
+const itemOf = (id) => { const [key, name] = id.split(':'); return key === 'room' ? ROOM[name] : MINIMI.PARTS[key].items[name]; };
+const free = (id) => { const [key, name] = id.split(':'); return FREE[key].includes(name); };
+const KINDS = {
+  minimi: { name: '미니미', items: Object.entries(MINIMI.PARTS).flatMap(([key, { items }]) => Object.keys(items).map((name) => `${key}:${name}`)).filter((id) => !free(id)) },
+  room: { name: '방 물건', items: Object.keys(ROOM).map((name) => `room:${name}`).filter((id) => !free(id)) },
+};
+// 꾸민 값(방이나 캐릭터)에 들어 있는, 뽑아야 쓸 수 있는 물건들
+const used = (part, value) => [...new Set(part === 'decor' ? value.items.map(([name]) => `room:${name}`) : Object.keys(MINIMI.PARTS).map((key) => `${key}:${value[key]}`))].filter((id) => !free(id));
+
+export const GOODS = { COST, EARN, KINDS, free, used, nameOf: (id) => itemOf(id).name };

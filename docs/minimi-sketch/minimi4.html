@@ -1,0 +1,29 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>미니미 시안 4</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#e6efea;color:#33303a;font:16px/1.65 "Noto Sans KR",sans-serif;word-break:keep-all}canvas{image-rendering:pixelated;display:block}main{max-width:1120px;margin:auto;padding:34px 18px 80px}h1{margin:0 0 4px;font-size:30px}p{margin:2px 0 12px;max-width:68ch}section{margin-top:18px;padding:18px 20px;border-radius:12px;background:#fffdf7}h2{display:flex;align-items:center;gap:10px;margin:0;font-size:22px}h2 b{min-width:34px;padding:0 10px;border-radius:7px;background:#2f7683;color:#fff;text-align:center}
+.row{display:grid;grid-template-columns:270px minmax(0,1fr);gap:18px;align-items:end}.big{overflow:hidden;border-radius:10px;background:#cfe3df}.big canvas{width:270px;height:223px}.people{overflow:hidden;display:flex;justify-content:space-around}.people canvas{width:276px;height:264px;margin:0 -45px}.moods{display:flex;gap:8px;margin-top:8px}.moods canvas{width:84px;height:66px;border-radius:8px;background:#f1ead9}
+@media(max-width:760px){.row{grid-template-columns:minmax(0,1fr)}.big canvas{width:100%;height:auto}.people canvas{width:138px;height:132px;margin:0 -27px}}</style>
+<main><h1>정이 가는 미니미</h1><p>비율은 그대로 두고 얼굴과 성격을 바꾼 여섯입니다. 옷과 춤은 어느 쪽을 골라도 똑같이 입고 춥니다.</p><div id="list"></div></main>
+<script type="module">
+import { draw, LOOKS, DANCE, KINDS, W, H } from './m4.js';
+const live = [], cache = new Map(), still = matchMedia('(prefers-reduced-motion: reduce)').matches, by = (id) => LOOKS.find((l) => l.id === id);
+const node = (tag, text = '', cls = '') => { const n = document.createElement(tag); n.textContent = text; n.className = cls; return n; };
+const frame = (look, dance, i, key) => { key += i; let c = cache.get(key); if (!c) { c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); draw(look, DANCE[dance].frames[i]).forEach((k, n) => { if (k) { x.fillStyle = k; x.fillRect(n % W, Math.floor(n / W), 1, 1); } }); cache.set(key, c); } return c; };
+let id = 0; const seen = new IntersectionObserver((l) => { for (const e of l) e.target.seen = e.isIntersecting; });
+// crop: [x, y, w, h]
+const actor = (look, dance, name, crop = [0, 0, W, H]) => { const c = document.createElement('canvas'); c.width = crop[2]; c.height = crop[3]; c.setAttribute('role', 'img'); c.setAttribute('aria-label', name); seen.observe(c); live.push({ c, look, dance, crop, key: `${id++}:`, last: -1 }); return c; };
+const paint = (a, now) => { const d = DANCE[a.dance], i = still ? 0 : Math.floor(now / d.ms) % d.frames.length; if (i === a.last) return; a.last = i; const x = a.c.getContext('2d'); x.clearRect(0, 0, W, H); x.drawImage(frame(a.look, a.dance, i, a.key), -a.crop[0], -a.crop[1]); };
+const pets = [{ ear: 'dog', skin: '#f0c58c' }, { ear: 'cat', skin: '#b9b3b8' }, { ear: 'bear', skin: '#b98558', snout: '#f0d6b0' }, { ear: 'cat', skin: '#fbf1e2', snout: '#ffffff' }];
+Object.entries(KINDS).forEach(([key, kind], n) => {
+  const box = node('section'), h = node('h2'), row = node('div', '', 'row'), left = node('div'), big = node('div', '', 'big'), people = node('div', '', 'people'), moods = node('div', '', 'moods');
+  h.append(node('b', String(n + 1)), kind.name);
+  const dress = (l, i) => ({ ...l, kind, wink: 0, expr: 'open', face: undefined, ...(key === 'animal' && { ...pets[i], hideHair: 1, hat: undefined, plugs: 0 }) });
+  const base = dress({ ...by('basic'), ...(key === 'brat' || key === 'sleepy' ? { hair: 'spike', hairC: key === 'brat' ? '#5a3a2c' : '#8a6a58' } : {}), ...(key === 'doll' && { hairC: '#c9683f', hair: 'twin' }), ...(key === 'sol' && { hairC: '#8a5a3c', top: { type: 'tee', c: '#8fb07a', c2: '#f6e3b8' } }) }, 0);
+  big.append(actor(base, 'idle', `${kind.name} 얼굴`, [17, 14, 58, 48]));
+  for (const [e, m] of [['happy', 'open'], ['shut', 'smile'], ['open', 'open']]) moods.append(actor({ ...base, expr: e, mouth: m }, 'idle', `${kind.name} 표정`, [23, 26, 46, 36]));
+  left.append(big, moods);
+  [base, dress(by('school'), 1), dress({ ...by('hiphop'), ...(key === 'sol' && { hat: undefined }) }, 2), dress(by('coat'), 3)].forEach((l, i) => people.append(actor(l, ['hop', 'wave', 'disco', 'idle'][i], `${kind.name} 차림 ${i + 1}`)));
+  row.append(left, people); box.append(h, node('p', kind.desc), row); document.querySelector('#list').append(box);
+});
+for (const a of live) paint(a, 0);
+(function tick(t) { for (const a of live) if (a.c.seen) paint(a, t); requestAnimationFrame(tick); })(0);
+</script></html>
