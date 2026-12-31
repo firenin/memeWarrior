@@ -34,6 +34,17 @@ export function recentCards(cards, count = 6) {
   return cards.toSorted((a, b) => b.history[0].date.localeCompare(a.history[0].date) || b.no - a.no).slice(0, count);
 }
 
+// 곡마다 마지막으로 실제 등급이 바뀐 기록만 뽑는다. 같은 날이면 집계 시각 순서다.
+export function recentTierChanges(cards, count = 6) {
+  return cards.flatMap((card) => {
+    for (let i = card.history.length - 1; i > 0; i--) {
+      const change = card.history[i], from = card.history[i - 1].rank;
+      if (change.rank !== from) return [{ card, from, ...change }];
+    }
+    return [];
+  }).toSorted((a, b) => b.date.localeCompare(a.date) || (parseInt(b.time) || 0) - (parseInt(a.time) || 0) || b.card.no - a.card.no).slice(0, count);
+}
+
 // 등급이 바뀐 기록을 '2026년 12월 SSR' 꼴로 만든다. 같은 달에 여러 번 바뀌었으면 날짜와 시각까지 적는다.
 export function tierHistory({ history }) {
   return history.map(({ date, time, rank, up, down }) => {

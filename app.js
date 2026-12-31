@@ -1,4 +1,4 @@
-import { RANKS, TICKETS, TOP, VOTE_GAP, WISHES, dayOf, nextCharge, plain, recentCards, tierHistory, versionOf, withChanges, withObject, withSubject } from './core.js';
+import { RANKS, TICKETS, TOP, VOTE_GAP, WISHES, dayOf, nextCharge, plain, recentCards, recentTierChanges, tierHistory, versionOf, withChanges, withObject, withSubject } from './core.js';
 import { GAME } from './game.js';
 import { checkNick } from './nickname.js';
 import { createSoundPlayer } from './sound.js';
@@ -20,15 +20,37 @@ const sounds = createSoundPlayer();
 const musicHost = GAME.song ? el('div', 'music-host') : null;
 if (musicHost) { musicHost.hidden = true; document.querySelector('header').after(musicHost); }
 const library = () => cards.filter((c) => recordOf(c)); // 누구든 한 번이라도 뽑은 노래
-const music = GAME.song ? createSongPlayer({ host: musicHost, getLibrary: library, reactions: (card) => voteNode(card), onSong: () => markPlaying(), onSound: (on) => home?.dance(on), details: (card) => songDetails(card), onPick: pickHighlight }) : null;
+const music = GAME.song ? createSongPlayer({ host: musicHost, getLibrary: library, reactions: (card) => voteNode(card), onSong: () => markPlaying(), onSound: (on) => home?.dance(on), details: (card) => songDetails(card), onPick: pickHighlight, pickNote: '하이라이트라고 생각할 때 눌러 주세요. 여러 사람이 고른 시간이 모이면, 모두가 듣는 이 노래의 하이라이트가 정해져요.' }) : null;
 const home = createHome({ moods: GAME.moods, getPlayer: () => player, getState: () => state, renderShop: renderMoods, onAccount: GAME.accounts ? () => openAccount() : null, onCones: (cones) => { turn++; state.cones = cones; home.update(); render(); }, onChange: (at) => { drawnDex = ''; if (at?.mine && $('view-gacha').hidden) show('gacha'); render(); } });
 const albumOwned = () => home?.current && !home.current.mine ? home.current.owned : state.owned;
+const shared = () => Boolean(home) && (!home.current || home.current.mine); // 음악앨범은 모두가 함께 채운다. 친구 홈에서만 그 친구가 뽑은 노래를 센다
+const inAlbum = (card) => Boolean(shared() ? recordOf(card) : albumOwned()[card.id]);
 
 function el(tag, className = '', text = '') {
   const node = document.createElement(tag);
   node.className = className;
   node.textContent = text;
   return node;
+}
+
+if (GAME.song) {
+  for (const [id, label] of [['dex-have', '노래 보기'], ['dex-sort', '정렬'], ['dex-search', '노래 찾기']]) {
+    const input = $(id), field = el('label', `album-field ${id === 'dex-search' ? 'album-search' : ''}`);
+    field.append(el('span', '', label)); input.before(field); field.append(input);
+  }
+  const resultHead = el('div', 'album-list-head'), resultCount = el('p');
+  resultCount.id = 'dex-result-count'; resultCount.setAttribute('role', 'status');
+  resultHead.append(el('h3', '', '수록곡'), resultCount); $('dex-empty').before(resultHead);
+  const form = $('wish-form'), heading = el('div', 'wish-form-head');
+  heading.append(el('span', '', 'TO. 방울이'), el('small', '', `하루 ${WISHES}곡`), el('h3', '', '신청곡 남기기'));
+  form.prepend(heading);
+  form.elements.title.placeholder = '노래 제목을 적어 주세요';
+  form.elements.artist.placeholder = '가수 또는 그룹 이름';
+  const memo = el('textarea'); memo.name = 'memo'; memo.maxLength = form.elements.memo.maxLength; memo.rows = 3;
+  memo.placeholder = '이 노래가 떠오른 순간은?'; form.elements.memo.replaceWith(memo);
+  form.querySelector('label small').textContent = '선택';
+  form.querySelector('button.primary').textContent = '신청곡 보내기';
+  const count = el('span'); count.id = 'wish-count'; $('wish-title').append(count);
 }
 
 // ── 서버: 닉네임, 콜렉션 ──
@@ -227,10 +249,10 @@ const shareOf = ({ owners }) => {
 };
 // 콜렉션 카드의 보유자 줄. 앨범 게임은 닉네임을 굵게, 보유 비율을 아랫줄에 쓴다
 const ownerLines = (record) => (GAME.votes ? ['최초 ', el('strong', '', record.first), el('br'), `${shareOf(record)} 보유 중`] : [ownersOf(record)]);
-const tagOf = ({ isNew, isFirst }) => (isFirst ? '최초 보유' : isNew ? '새 카드' : '중복');
+const tagOf = ({ isNew, isFirst }) => (isFirst ? '최초 보유' : isNew ? (GAME.song ? '처음 뽑음' : '새 카드') : '중복');
 
 async function share(card, button) {
-  const text = `[${card.rank}] ${card.name}\n${card.about}\n${GAME.title}에서 뽑음`;
+  const text = `[${card.rank}] ${card.name}\n${card.about}\n${GAME.title}에서 ${GAME.song ? '찾은 노래' : '뽑음'}`;
   const url = location.origin + location.pathname;
   try {
     if (navigator.share) await navigator.share({ text, url });
@@ -454,6 +476,7 @@ function renderWishes() {
   const wishes = state.wishes ?? [], key = JSON.stringify(wishes);
   if (key === drawnWishes) return;
   drawnWishes = key;
+  if ($('wish-count')) $('wish-count').textContent = `${wishes.length}곡`;
   $('wish-list').replaceChildren(...(wishes.length ? wishes.map(({ title, artist, status }) => {
     const item = el('li'), text = el('div');
     text.append(el('b', '', title), el('span', '', artist));
@@ -472,13 +495,15 @@ async function sendWish(event) {
   if (found) return say(`이미 있는 노래예요. ${numberOf(found)}로 들어 있어요.`);
   busy = true;
   turn++;
+  const submit = form.querySelector('button.primary'), submitText = submit.textContent;
+  submit.disabled = true; submit.textContent = '보내는 중…'; form.setAttribute('aria-busy', 'true');
   try {
     apply(await call({ method: 'POST', body: JSON.stringify({ title, artist, memo: form.elements.memo.value }) }));
     form.reset();
     say('요청했어요! 확인한 뒤 추가할게요.', true);
   } catch (error) {
     say({ exists: '이미 있는 노래예요.', asked: '이미 요청한 노래예요.', format: '노래 제목과 가수를 모두 써 주세요.', 'too many': `요청은 하루 ${WISHES}곡까지예요. 내일 다시 요청해 주세요.` }[error.message] ?? '요청하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
-  } finally { busy = false; }
+  } finally { busy = false; submit.disabled = false; submit.textContent = submitText; form.removeAttribute('aria-busy'); }
 }
 
 function askAdmin() {
@@ -672,7 +697,7 @@ function showTen(results, { sound = false, gained = 0 } = {}) {
     bar.append(el('b', 'amp-bolt', 'ϟ'), el('span', '', 'SOLSOL PLAYLIST'), el('small', '', '10 TRACKS'));
     bar.firstChild.setAttribute('aria-hidden', 'true');
     const intro = el('div', 'amp-result-head'), copy = el('div'), count = el('div', 'amp-track-count');
-    copy.append(el('h2', '', '이번에 담은 10곡'), el('p', 'amp-result-hint', '곡을 누르면 정보와 노래 듣기가 열려요.'));
+    copy.append(el('h2', '', '이번에 뽑은 10곡'), el('p', 'amp-result-hint', firsts ? `새로 찾은 ${firsts}곡이 우리의 음악앨범에 담겼어요.` : '곡을 누르면 정보와 노래 듣기가 열려요.'));
     count.append(el('b', '', '10'), el('span', '', '곡 수집 완료'));
     intro.append(copy, count);
     const center = el('div', 'amp-result-center');
@@ -765,7 +790,7 @@ async function doPull(amount = 1) {
   } finally { busy = false; }
 }
 
-// 내 카드는 그대로, 남만 가진 카드는 회색, 아무도 못 뽑은 카드는 ???
+// 내 카드는 그대로, 남만 가진 카드는 회색, 아무도 못 뽑은 카드는 ???. 함께 채우는 앨범에서는 누가 뽑았든 같은 모습이다
 function dexNode(card) {
   const record = recordOf(card), count = albumOwned()[card.id];
   if (!record) {
@@ -773,13 +798,14 @@ function dexNode(card) {
     node.append(el('span', 'rank', card.rank), el('b', '', '???'), el('span', 'no', numberOf(card)));
     return node;
   }
-  const node = cardNode(card, { as: 'button', tag: count > 1 ? `${count}장` : count ? '' : '미보유', lazy: true });
+  const ours = shared();
+  const node = cardNode(card, { as: 'button', tag: ours ? (count ? '내가 뽑음' : '') : count > 1 ? `${count}장` : count ? '' : '미보유', lazy: true });
   const first = el('span', 'first');
   first.append(...ownerLines(record));
   node.lastChild.append(first);
   if (GAME.votes) node.lastChild.append(el('span', 'like-count', `♥ ${state.likes?.[card.id]?.count ?? 0}`));
-  node.onclick = () => showOne(card, { caption: GAME.votes ? (count ? '' : '아직 내 카드가 아니에요.') : `${count ? '' : '아직 내 카드가 아니에요 · '}${ownersOf(recordOf(card))} ·`, reveal: false, mine: Boolean(count) });
-  if (!count) node.classList.add('missing');
+  node.onclick = () => showOne(card, { caption: GAME.votes ? '' : `${count ? '' : '아직 내 카드가 아니에요 · '}${ownersOf(recordOf(card))} ·`, reveal: false, mine: ours || Boolean(count) });
+  if (!count && !ours) node.classList.add('missing');
   return node;
 }
 
@@ -792,7 +818,7 @@ function dexCards() {
   return cards.filter((card) => {
     const mine = Boolean(albumOwned()[card.id]), known = Boolean(recordOf(card));
     if (dexRank.value && card.rank !== dexRank.value) return false;
-    if (have && have !== (mine ? 'mine' : known ? 'missing' : 'locked')) return false;
+    if (have === 'known' ? !known : have && have !== (mine ? 'mine' : known ? 'missing' : 'locked')) return false;
     if (!query) return true;
     if (/^\d+$/.test(number)) return card.no === Number(number) || (known && GAME.searchText(card).includes(query));
     return known && GAME.searchText(card).toLowerCase().replace(/\s/g, '').includes(query); // 아무도 못 뽑은 카드의 이름은 알려 주지 않는다
@@ -803,7 +829,7 @@ function renderRanks() {
   const buttons = ['', ...RANKS.toReversed()].map((rank) => {
     const all = cards.filter((c) => !rank || c.rank === rank);
     const button = el('button', rank, rank || '전체');
-    button.append(el('span', '', `${all.filter((c) => albumOwned()[c.id]).length}/${all.length}`));
+    button.append(el('span', '', `${all.filter(inAlbum).length}/${all.length}`));
     button.setAttribute('aria-pressed', String(dexRank.value === rank));
     button.onclick = () => { dexRank.value = rank; renderDex(); [...$('dex-ranks').children].find((b) => b.getAttribute('aria-pressed') === 'true').focus(); };
     return button;
@@ -857,12 +883,14 @@ function render() {
   for (const view of reactionViews) { if (view.box.isConnected) view.draw(); else reactionViews.delete(view); }
   music?.refresh();
   if ($('random-play')) $('random-play').disabled = !library().some((c) => c.video);
-  if (home) $('view-dex').querySelector('h2').textContent = home.current && !home.current.mine ? `${home.current.nick}님의 앨범 보관함` : '나의 앨범 보관함';
-  $('progress').textContent = `${cards.filter((c) => albumOwned()[c.id]).length}/${cards.length}`;
+  if (home) $('view-dex').querySelector('h2').textContent = home.current && !home.current.mine ? `${home.current.nick}님이 뽑은 노래` : '우리의 음악앨범';
+  const inside = cards.filter(inAlbum).length, total = GAME.song ? cards.length.toLocaleString() : cards.length;
+  $('progress').textContent = `${inside.toLocaleString()}/${total}`;
+  if ($('dex-bar')) { $('dex-bar').value = inside / Math.max(1, cards.length); $('dex-count').textContent = `${inside.toLocaleString()} / ${total}곡`; }
   if ($('quest-hidden') && cards.length) { // 모두가 함께 찾은 노래
     const found = cards.filter((c) => recordOf(c)).length;
     $('quest-hidden').textContent = `${(cards.length - found).toLocaleString()}곡`;
-    $('quest-found').textContent = `${found.toLocaleString()} / ${cards.length.toLocaleString()}곡 발견`;
+    $('quest-found').textContent = `${found.toLocaleString()} / ${cards.length.toLocaleString()}곡`;
     $('quest-bar').value = found / cards.length;
   }
   renderOnline();
@@ -883,9 +911,10 @@ function render() {
   }
   drawnDex = key;
   shownDex = dexCards();
+  if ($('dex-result-count')) $('dex-result-count').textContent = `${shownDex.length.toLocaleString()}곡`;
   renderRanks();
   $('dex').replaceChildren(...shownDex.map(dexNode));
-  $('dex-empty').textContent = shownDex.length ? '' : '조건에 맞는 카드가 없어요.';
+  $('dex-empty').textContent = shownDex.length ? '' : GAME.song ? '조건에 맞는 노래가 없어요.' : '조건에 맞는 카드가 없어요.';
 }
 
 function show(view) {
@@ -897,7 +926,63 @@ function show(view) {
   scrollTo(0, 0);
 }
 
+// Update news는 높이를 유지한다. 항목을 고르면 같은 소식 칸의 내용만 바뀐다.
+function renderSongNews() {
+  const recent = $('recent'), title = recent.querySelector('.recent-title');
+  if (!recent.classList.contains('music-news')) {
+    recent.classList.add('music-news');
+    const heading = el('h2', '', 'Update news');
+    heading.append(el('small', '', 'TODAY STORY'));
+    heading.id = 'recent-title'; title.replaceChildren(heading);
+    recent.querySelector('.recent-lists').remove();
+    $('view-gacha').classList.remove('recent-open');
+    recent.dataset.newsKind = 'all';
+    const summary = el('div', 'music-news-summary'), feed = el('ul', 'news-feed'), counters = el('div', 'news-counters');
+    feed.id = 'music-news-feed'; feed.tabIndex = 0;
+    feed.setAttribute('aria-label', '최근 음악 소식'); summary.append(feed, counters);
+    for (const kind of ['new', 'tier']) {
+      const brief = el('button', `music-news-brief ${kind}`);
+      brief.type = 'button'; brief.dataset.kind = kind; brief.setAttribute('aria-controls', feed.id);
+      brief.onclick = () => {
+        recent.dataset.newsKind = recent.dataset.newsKind === kind ? 'all' : kind;
+        renderSongNews(); feed.scrollTop = 0;
+      };
+      counters.append(brief);
+    }
+    title.after(summary);
+  }
+  const added = recentCards(cards), changed = recentTierChanges(cards);
+  const when = ({ date, time }) => {
+    const [, month, day] = date.split('-').map(Number);
+    return `${month}월 ${day}일${time ? ` ${time}` : ''}`;
+  };
+  const kind = recent.dataset.newsKind;
+  const newItems = added.map((card) => ({ kind: 'new', label: '새 노래', text: `${card.name} · ${card.by}` }));
+  const tierItems = changed.map((change) => ({ kind: 'tier', label: '티어 변경', text: `${change.card.name} · ${change.from} → ${change.rank} (${when(change)})` }));
+  if (!newItems.length) newItems.push({ kind: 'new', label: '새 노래', text: '아직 새로 들어온 노래가 없어요.' });
+  if (!tierItems.length) tierItems.push({ kind: 'tier', label: '티어 변경', text: '아직 변경된 노래가 없어요.' });
+  const headlines = kind === 'new' ? newItems : kind === 'tier' ? tierItems : [...newItems.slice(0, 2), ...tierItems.slice(0, 2)];
+  const feed = recent.querySelector('.news-feed');
+  feed.setAttribute('aria-label', kind === 'new' ? '새로 들어온 노래' : kind === 'tier' ? '티어가 변경된 노래' : '최근 음악 소식');
+  feed.replaceChildren(...headlines.map(({ kind, label, text }) => {
+    const item = el('li', `news-headline ${kind}`);
+    item.append(el('span', 'news-tag', label), el('span', 'news-headline-text', text));
+    return item;
+  }));
+  for (const [kind, label, items] of [
+    ['new', '새로 들어온 노래', added],
+    ['tier', '티어가 변경된 노래', changed],
+  ]) {
+    const brief = recent.querySelector(`[data-kind="${kind}"]`);
+    brief.setAttribute('aria-label', `${label} 최근 ${items.length}곡 보기`);
+    brief.setAttribute('aria-pressed', String(recent.dataset.newsKind === kind));
+    brief.replaceChildren(el('span', 'news-label', kind === 'new' ? '새 노래' : '티어 변경'), el('b', 'news-count', `${items.length}`));
+  }
+  recent.hidden = false;
+}
+
 function renderRecent() {
+  if (GAME.song && GAME.moods) { renderSongNews(); return; }
   const items = recentCards(cards).map((card) => {
     const [, month, day] = card.history[0].date.split('-').map(Number);
     const item = el('li'), head = el(GAME.expandRecent ? 'span' : 'div', 'recent-head');
@@ -917,15 +1002,15 @@ function renderRecent() {
   $('recent').hidden = false;
   const title = document.querySelector('.recent-title');
   if (!GAME.expandRecent || title.querySelector('button')) return;
-  // 큰 화면에서는 새 노래를 펼쳐 두고, 휴대폰에서는 필요할 때 연다.
-  const fold = el('button', 'recent-fold', GAME.moods ? '새로 담은 노래' : 'NEW PLAYLIST');
+  // 솔솔노래의 새 노래 목록은 화면 크기에 관계없이 접힌 상태로 시작한다.
+  const fold = el('button', 'recent-fold', GAME.moods ? '새로 들어온 노래' : 'NEW PLAYLIST');
   const set = (open) => { fold.setAttribute('aria-expanded', String(open)); $('view-gacha').classList.toggle('recent-open', open); };
   const wide = matchMedia('(min-width: 1280px)');
   let chosen = false;
   fold.onclick = () => { chosen = true; set(fold.getAttribute('aria-expanded') !== 'true'); };
-  if (GAME.moods) wide.addEventListener('change', () => { if (!chosen) set(wide.matches); });
+  if (GAME.moods && !GAME.song) wide.addEventListener('change', () => { if (!chosen) set(wide.matches); });
   title.append(fold);
-  set(Boolean(GAME.moods && wide.matches));
+  set(Boolean(!GAME.song && GAME.moods && wide.matches));
 }
 
 function visited() { try { return localStorage.getItem(VISITED); } catch { return null; } }
@@ -983,7 +1068,6 @@ async function start() {
   $('pull').onclick = () => doPull();
   if (!GAME.song) $('envelope').onclick = $('pull').onclick; // 앨범 게임의 미니룸은 보기만 한다
   $('pull-ten').onclick = doTen;
-  if ($('go-shop')) $('go-shop').onclick = goShop;
   if ($('random-play')) $('random-play').onclick = () => playSong(library());
   $('ask').onclick = askAdmin;
   $('restart').onclick = askRestart;

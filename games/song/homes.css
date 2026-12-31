@@ -65,10 +65,6 @@ body[data-home] .home-stay { min-height: 44px; margin-left: auto; padding: 9px 1
 .home-room-hint { flex: 1 1 180px; color: #89927d; font-size: 14px; line-height: 1.8; text-wrap: pretty; }
 body[data-home] .home-album-link { min-height: 44px; padding: 9px 12px; border-color: #b7c9bb; background: #f3f7f0; color: #55765b; font-size: 16px; line-height: 1.5; box-shadow: none; }
 body:not([data-home="shop"]) .room-desk { display: none; }
-body[data-home] .home-main .actions { order: 8; align-items: center; gap: 12px; margin: 20px 0 0; padding: 16px 18px; border: 1px solid #e2d5c4; border-radius: 8px; background: #f7f2e9; }
-.home-shop-invite { flex: 1 1 220px; color: #93806a; font-size: 15px; line-height: 1.8; text-wrap: pretty; }
-body[data-home] .home-main .actions #go-shop { flex: 0 1 auto; min-height: 48px; padding: 11px 17px; border-color: #cdb08d; border-radius: 5px; background: #fffdf8; color: #94653c; font-size: 17px; line-height: 1.5; box-shadow: 0 2px 0 #dfd0bd; }
-body[data-home] #go-shop::before { color: #ad8156; }
 body[data-home] .home-main #error { order: 10; grid-area: auto; place-self: stretch; width: auto; max-width: none; margin: 12px 0 0; padding: 12px 15px; border: 1px solid #e3c8b2; border-radius: 6px; background: #fff5e8; color: #a16b44; font-size: 15px; line-height: 1.7; text-align: left; transform: none; pointer-events: auto; }
 body[data-home] .home-main #error::before, body[data-home] .home-main #error::after { content: none; }
 body[data-home="guest"] .home-role { background: #f3edf7; border-color: #d6c9e0; color: #8b719c; }
@@ -79,7 +75,7 @@ body[data-home="guest"] .home-controls { margin-bottom: 20px; }
 body[data-home="shop"] .home-role { background: #fff2e0; border-color: #e6c9a0; color: #a5743e; }
 body[data-home="shop"] .home-owner { color: #8c693e; }
 body[data-home="shop"] .home-controls { grid-template-columns: minmax(0, 1fr) auto; margin-bottom: 18px; padding-bottom: 18px; }
-body[data-home="shop"] .home-social, body[data-home="shop"] .home-room-footer, body[data-home="shop"] .home-shop-invite { display: none; }
+body[data-home="shop"] .home-social, body[data-home="shop"] .home-room-footer { display: none; }
 body[data-home="shop"] #view-gacha .quest { order: 2; width: 100%; margin: 0; padding: 22px 22px 16px; border: 1px solid #b6cfd0; border-bottom: 0; border-radius: 10px 10px 0 0; background: #eaf4f2; color: #547574; }
 body[data-home="shop"] .quest h2 { padding-top: 4px; color: #3d777a; font-size: clamp(23px, 2.3vw, 28px); line-height: 1.5; letter-spacing: -.8px; }
 .quest-lead { margin: 7px 0 14px; color: #7f9690; font-size: 16px; line-height: 1.8; }
@@ -115,7 +111,6 @@ body[data-home="shop"] .recent-head { align-items: start; font-size: 17px; }
 body[data-home="shop"] .recent-about { color: #8b967f; font-size: 15px; }
 body[data-home="shop"] .recent-meta { color: #a2a98e; font-size: 13px; }
 @media (min-width: 1280px) {
-  body[data-home="shop"] #view-gacha, body[data-home="shop"] #view-gacha:not(.recent-open) { grid-template-columns: minmax(0, 1fr) 268px; }
   body[data-home="shop"] #view-gacha .pull-box { grid-template-columns: 190px minmax(0, 1fr); gap: 22px; }
   body[data-home="shop"] #view-gacha:not(.recent-open) .recent .recent-title { margin: 0; }
 }
@@ -164,9 +159,6 @@ body[data-home="shop"] .recent-meta { color: #a2a98e; font-size: 13px; }
   .home-room-footer { padding: 12px; gap: 9px; }
   .home-room-hint { font-size: 14px; }
   body[data-home] .home-album-link { width: 100%; min-height: 44px; font-size: 16px; }
-  body[data-home] .home-main .actions { justify-content: start; gap: 10px; padding: 14px; }
-  body[data-home] .home-main .actions #go-shop { width: 100%; font-size: 17px; }
-  .home-shop-invite { font-size: 15px; }
   body[data-home] .home-profile .profile-paper { grid-template-columns: 108px minmax(0, 1fr); gap: 10px 12px; padding: 14px; }
   body[data-home] .profile-paper .profile-art { min-height: 142px; }
   body[data-home="shop"] .home-controls .home-role { margin-bottom: 12px; }
@@ -183,41 +175,62 @@ body[data-home="shop"] .recent-meta { color: #a2a98e; font-size: 13px; }
   body[data-home="shop"] .recent .recent-lists { max-height: none; }
   body[data-home="shop"] .recent-fold { min-height: 44px; }
 }
-/* 로고는 프로필 위에, 홈 주인과 소개는 본문 위에 정렬한다. */
-body[data-home] header { display: grid; grid-template-columns: 212px minmax(0, 1fr) 268px; align-items: center; gap: 24px; padding: 22px 24px; }
-body[data-home] header > h1 { grid-area: 1 / 1; order: 0; align-items: flex-start; min-width: 0; gap: 8px; font-size: 25px; }
-body[data-home] header .brand-disc { margin-top: 2px; }
+/* 참고 시안의 두 페이지: 프로필 위 브랜드, 본문 위 얇은 제목 줄. */
+body[data-home] { --spread-profile: 212px; --spread-gap: 24px; --spread-edge: 24px; --spread-accent: var(--home-accent, #4e8792); }
+body[data-home="shop"] { --spread-profile: 190px; --spread-gap: 22px; --spread-accent: var(--leaf, #527b58); }
+body[data-home] header, body[data-home="shop"] header { display: grid; grid-template-columns: var(--spread-profile) minmax(0, 1fr); align-items: center; gap: var(--spread-gap); padding: 10px var(--spread-edge) 8px; border-bottom: 0; }
+body[data-home] header > h1 { grid-area: 1 / 1; order: 0; display: flex; align-items: center; justify-content: center; min-width: 0; gap: 6px; font-size: 19px; line-height: 1.3; }
+body[data-home] header .mark { width: 24px; height: 28px; margin: 0; }
+body[data-home] header .brand-disc { margin: 0; }
 body[data-home] header .brand-word { min-width: 0; }
-body[data-home] header .brand-word em { display: block; margin: 5px 0 0; font-size: 15px; line-height: 1.4; }
-body[data-home] header h1 small { font-size: 12px; line-height: 1.8; letter-spacing: 0; }
-body[data-home] header > .home-controls { grid-area: 1 / 2; order: 1; align-items: center; width: 100%; margin: 0; padding: 0; border: 0; }
-body[data-home] header > .sound-note { grid-area: 1 / 3; order: 2; display: block; max-width: none; padding: 12px 14px; font-size: 13px; line-height: 1.8; }
-body[data-home] header > .sound-note b { display: block; margin-bottom: 3px; }
-body[data-home] header > .sound-note > span { font-size: 13px; }
-body[data-home] header > nav { top: calc(100% + 24px); }
-body[data-home="shop"] header { grid-template-columns: 190px minmax(0, 1fr) 268px; gap: 22px; }
+body[data-home] header .brand-word em { display: block; margin: 3px 0 0; color: var(--spread-accent); font-size: 12px; line-height: 1.3; letter-spacing: 0; }
+body[data-home] header h1 small, body[data-home] header > .sound-note { display: none; }
+body[data-home] header > .home-controls { grid-area: 1 / 2; order: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 14px; width: 100%; margin: 0; padding: 4px 0 7px; border: 0; border-bottom: 1px solid #c9d5d0; border-radius: 0; background: transparent; box-shadow: none; }
+body[data-home] header .home-identity { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+body[data-home] header .home-role { order: 1; margin: 0; padding: 1px 6px; border-radius: 2px; font-size: 11px; font-weight: 400; line-height: 1.5; white-space: nowrap; }
+body[data-home] header .home-owner { order: 0; min-width: 0; margin: 0; color: var(--spread-accent); font-size: clamp(21px, 1.7vw, 25px); line-height: 1.4; letter-spacing: -.7px; }
+body[data-home] header .home-description { order: 2; flex: 1 0 100%; margin: 0; color: #7b887f; font-size: 13px; line-height: 1.6; }
+body[data-home] header .home-controls .home-tools { position: static; grid-area: 1 / 2; align-self: center; justify-content: end; padding: 0; }
+body[data-home] header .home-tools button { min-height: 38px; padding: 6px 10px; border-radius: 2px; font-size: 13px; }
+body[data-home] header .home-message { grid-column: 1 / -1; margin: 0; }
+body[data-home] header > nav { top: calc(100% + 12px); }
 body[data-home] #view-gacha .home-main { align-content: start; }
+body[data-home] #view-gacha { padding-top: 12px; }
+body[data-home] .home-profile .profile-paper > .profile-visits { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; flex: none; margin: 0 0 10px; padding: 0; border: 0; color: #7e8d87; font: 11px/1.5 Consolas, Dotum, monospace; }
+body[data-home] .profile-visits b { color: #b5794d; font-weight: 700; }
+@media (min-width: 961px) {
+  body[data-home] header::before, body[data-home] #view-gacha::before { content: ''; position: absolute; top: 0; bottom: 0; left: calc(var(--spread-edge) + var(--spread-profile) + var(--spread-gap) / 2); width: 1px; border-left: 1px solid #c8d3ce; box-shadow: 1px 0 #fff; pointer-events: none; }
+  body[data-home] .profile-paper::before { right: calc(var(--spread-gap) / -2 - 8px); top: 105px; width: 34px; height: 9px; }
+  body[data-home] .profile-paper::after { right: calc(var(--spread-gap) / -2 - 8px); bottom: 32px; width: 34px; height: 9px; }
+  body[data-home="shop"] #view-gacha, body[data-home="shop"] #view-gacha:not(.recent-open) { grid-template-columns: var(--spread-profile) minmax(0, 1fr); grid-template-rows: auto auto; align-items: stretch; align-content: start; gap: 10px var(--spread-gap); }
+  body[data-home="shop"] #view-gacha .pull-box { display: contents; }
+  body[data-home="shop"] #view-gacha .home-profile { grid-area: 1 / 1 / 3 / 2; }
+  body[data-home="shop"] #view-gacha .home-main { grid-area: 2 / 2; }
+  body[data-home="shop"] #view-gacha #recent { grid-area: 1 / 2; align-self: start; height: auto; min-height: 0; margin: 0; }
+  body[data-home="shop"] #view-gacha:not(.recent-open) .recent-title { margin: 0; }
+  body[data-home="shop"] #view-gacha:not(.recent-open) .recent-fold { min-height: 32px; font-size: 15px; }
+}
 @media (min-width: 961px) and (max-width: 1279px) {
-  body[data-home] header { grid-template-columns: 190px minmax(0, 1fr); gap: 20px; }
-  body[data-home] header > .sound-note { display: none; }
+  body[data-home] { --spread-profile: 190px; --spread-gap: 20px; }
 }
 @media (max-width: 960px) {
-  body[data-home] header { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  body[data-home] header > h1 { grid-area: auto; }
-  body[data-home] header .brand-word em { display: inline; margin: 0 0 0 5px; }
-  body[data-home] header > .home-controls { grid-area: auto; }
-  body[data-home] header > .sound-note { display: none; }
+  body[data-home] header, body[data-home="shop"] header { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 16px 10px; }
+  body[data-home] header > h1 { justify-content: start; font-size: 21px; }
+  body[data-home] header .brand-word em { display: inline; margin: 0 0 0 5px; font-size: 12px; }
+  body[data-home] header > .home-controls { grid-area: 2 / 1; }
+  body[data-home] header .home-owner { font-size: 22px; }
+  body[data-home] header .home-controls .home-role { visibility: visible; margin: 0; }
 }
 @media (max-width: 760px) {
-  body[data-home] header { gap: 16px; padding: 18px 14px 14px; }
-  body[data-home] header > h1 { font-size: clamp(21px, 6vw, 25px); }
-  body[data-home] header > .home-controls { position: relative; grid-template-columns: minmax(0, 1fr); }
-  body[data-home] header .home-controls .home-role { margin-bottom: 20px; }
-  body[data-home] header .home-controls .home-tools { position: absolute; grid-area: auto; top: 0; right: 0; }
-  body[data-home] header .home-owner { font-size: 22px; }
-  body[data-home] header .home-description { font-size: 14px; }
-  body[data-home] header > nav { position: static; grid-area: auto; order: 3; width: 100%; }
+  body[data-home] header, body[data-home="shop"] header { padding-inline: 14px; }
+  body[data-home] header > .home-controls { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 5px 0 10px; }
+  body[data-home] header .home-description { font-size: 13px; }
+  body[data-home] header .home-controls .home-tools { grid-area: auto; justify-content: start; width: 100%; gap: 6px; }
+  body[data-home] header .home-tools button { min-height: 40px; padding: 7px 10px; }
+  body[data-home] header > nav { position: static; grid-area: 3 / 1; order: 3; width: 100%; }
+  body[data-home] .home-profile .profile-paper > .profile-visits { justify-content: start; margin-bottom: 2px; gap: 2px 8px; }
 }
+
 /* 꾸미기 화면도 터치하기 편한 크기와 가로 스크롤 탭을 유지한다. */
 .home-editor .deco-head button { min-height: 44px; font-size: 16px; }
 .home-editor .deco-tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; }
@@ -253,7 +266,8 @@ body[data-home] .quest-line #tickets { flex: none; display: block; width: auto; 
 body[data-home] .quest-line #ticket-count { display: block; color: #b06a2c; font: 700 19px/1.4 "Noto Sans KR", sans-serif; white-space: nowrap; }
 body[data-home] .quest-line #ticket-next { font-size: 13px; line-height: 1.4; }
 body[data-home="shop"] .room-desk { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 8px 14px 8px 22px; }
-body[data-home="shop"] .room-desk:has(#restart[hidden]) { display: none; }
+body[data-home="shop"] .room-desk:not(:has(#ask:not([hidden]), #ask-note:not(:empty))) { display: none; } /* 뽑기권을 요청할 때만 보인다 */
+body[data-home="shop"] #view-gacha .home-main:not(:has(#ask:not([hidden]), #ask-note:not(:empty))) .actions { border-bottom-width: 1px; border-radius: 0 0 10px 10px; }
 .room-desk .ask-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 body[data-home="shop"] .room-desk .who { margin-left: auto; padding: 0; border: 0; }
 @media (max-width: 760px) {
@@ -271,10 +285,7 @@ body[data-home="shop"] .room-desk .who { margin-left: auto; padding: 0; border: 
 
 /* 꾸미기 화면의 솔방울 상점: 물건마다 값, 아래에는 가진 솔방울과 사기 */
 .home-editor .deco-price { position: absolute; right: 4px; top: 4px; display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px 1px 4px; border-radius: 9px; background: #fff3dd; color: #8a4f1f; font-size: 13px; font-weight: 700; line-height: 1.4; }
-.home-editor .deco-item.locked .deco-price { color: #8a4f1f; }
 .deco-price svg { width: 12px; height: 13px; }
-.home-editor .deco-item.wanted { border-color: #d8691d; box-shadow: 0 0 0 2px #d8691d; }
-.home-editor .deco-item.wanted canvas { filter: none; opacity: 1; }
 .deco-shop { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 62px; padding: 8px 12px; border-top: 1px solid #d5ddd6; background: #fff9ec; color: #6b5138; font-size: 15px; }
 .deco-shop[hidden] { display: none; }
 .deco-shop b { font-size: 16px; }
@@ -293,3 +304,135 @@ body[data-home="shop"] .home-main .actions #random-play:hover:not(:disabled) { b
   body[data-home="shop"] .home-main .actions .primary::before { display: none; }
 }
 @media (max-width: 365px) { body[data-home="shop"] .home-main .actions .primary { font-size: 14px; letter-spacing: -.5px; } }
+
+/* 내 홈과 친구 홈: 왼쪽 프로필을 오른쪽 꾸미기 버튼 끝까지 늘리고, 인사말은 맨 아래에 붙인다 */
+@media (min-width: 961px) {
+  body:not([data-home="shop"]) #view-gacha .pull-box { align-items: stretch; }
+  body:not([data-home="shop"]) #view-gacha .home-profile .profile-paper { display: flex; flex-direction: column; height: 0; min-height: max(100%, 420px); } /* 글이 길어도 오른쪽보다 길어지지 않는다 */
+  body:not([data-home="shop"]) .profile-paper > .profile-diary { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  body:not([data-home="shop"]) .profile-paper > :is(.profile-mood, .profile-visits, .profile-sign) { flex: none; }
+  body:not([data-home="shop"]) .profile-paper > .profile-art { flex: none; }
+  body:not([data-home="shop"]) .profile-paper > .profile-sign { margin: auto 0 0; padding: 12px 0 4px; border-top: 1px dashed #d1d8d1; }
+}
+
+/* 얇은 종이 테두리와 책갈피: 홈의 내용은 유지하고 읽는 간격을 맞춘다. */
+body[data-home] header { border-bottom-style: dashed; }
+body[data-home] .home-profile .profile-paper { border-radius: 5px; background: #fffffc; box-shadow: inset 0 0 0 4px #f4f6f1, 0 2px #778b7a0d; }
+body[data-home] .profile-art { border: 1px solid #c9d2c9; border-radius: 2px; }
+body[data-home] .profile-mood { border-radius: 2px; }
+body[data-home] .profile-visits { padding-bottom: 10px; border-bottom: 1px dotted #d3dcd2; font-variant-numeric: tabular-nums; }
+body[data-home] .profile-diary { color: #63766b; line-height: 1.9; }
+body[data-home] header > nav button { border-radius: 0 4px 4px 0; box-shadow: inset 0 1px #ffffff35, 1px 2px #4e6f6222; }
+body[data-home] header > nav button[aria-current] { font-weight: 700; box-shadow: inset 3px 0 #ffffff55, inset 0 1px #ffffff45, 1px 2px #4e6f6222; }
+body[data-home] .home-edit button { border-radius: 4px; }
+body[data-home] .home-edit button b { line-height: 1.5; }
+body[data-home] .home-find input { border-radius: 3px; }
+body[data-home] :is(button, summary, input, select):focus-visible { outline: 3px solid #6c9a91; outline-offset: 3px; }
+body[data-home] .recent-entry summary { position: relative; padding-right: 19px; }
+body[data-home] .recent-entry summary::after { content: '+'; position: absolute; top: 0; right: 0; width: 16px; color: #7a9588; font: 17px/1.6 Consolas, monospace; text-align: center; }
+body[data-home] .recent-entry[open] summary::after { content: '−'; }
+body[data-home] footer { line-height: 1.8; }
+body[data-home] .foot-mail a { overflow-wrap: anywhere; }
+
+/* 음악앨범과 신청곡도 다이어리의 같은 종이 위에 놓는다. */
+body[data-home] { --page-accent: #51838a; --page-line: #cbd6cc; --page-wash: #f1f5ee; --page-paper: #fffef9; }
+body[data-home] :is(#view-dex, #view-wish) { padding: 24px 24px 36px; }
+body[data-home] :is(#view-dex, #view-wish) .dex-head { margin: 0 0 20px; padding-bottom: 18px; border-bottom: 1px dotted var(--page-line); }
+body[data-home] :is(#view-dex, #view-wish) .dex-head::before { content: 'Music album'; display: block; margin-bottom: 5px; color: var(--page-accent); font: 700 13px/1.5 Verdana, sans-serif; }
+body[data-home] #view-wish .dex-head::before { content: 'Song request'; }
+body[data-home] :is(#view-dex, #view-wish) .dex-head h2 { margin: 0; color: #5e6559; font: 700 28px/1.5 "Noto Sans KR", sans-serif; letter-spacing: -.8px; overflow-wrap: anywhere; }
+body[data-home] :is(#view-dex, #view-wish) .dex-head > p:not(.dex-meter) { margin: 6px 0 0; color: #8b8272; font-size: 15px; line-height: 1.8; }
+body[data-home] #view-dex .dex-head { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 0 28px; align-items: center; }
+body[data-home] #view-dex .dex-head::before { grid-area: 1 / 1; }
+body[data-home] #view-dex .dex-head h2 { grid-area: 2 / 1; }
+body[data-home] #view-dex .dex-head > p:not(.dex-meter) { grid-area: 3 / 1; }
+body[data-home] #view-dex .dex-meter { grid-area: 1 / 2 / 4 / 3; display: grid; gap: 7px; margin: 0; padding: 12px 16px; border: 1px solid var(--page-line); border-radius: 3px; background: var(--page-wash); }
+body[data-home] #view-dex .dex-meter::before { content: '함께 채운 앨범'; color: #8a8e7b; font-size: 12px; }
+body[data-home] #view-dex .dex-meter b { color: var(--page-accent); font-size: 20px; line-height: 1.4; }
+body[data-home] #view-dex .dex-meter progress { width: 100%; height: 6px; }
+body[data-home] #view-dex .dex-bar { gap: 14px; margin: 0 0 20px; padding: 14px; border: 1px solid var(--page-line); border-radius: 4px; background: var(--page-paper); box-shadow: 0 3px 0 #7483690a; }
+body[data-home] #view-dex .ranks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+body[data-home] #view-dex .ranks button { min-height: 52px; padding: 7px 4px; border: 1px solid var(--page-line); border-bottom: 3px solid var(--tier, var(--page-line)); border-radius: 3px; background: #fffffc; color: #6a705f; font-size: 16px; line-height: 1.5; box-shadow: none; }
+body[data-home] #view-dex .ranks button span { color: inherit; font-size: 12px; opacity: .8; }
+body[data-home] #view-dex .ranks button[aria-pressed="true"] { border-top-color: var(--page-accent); border-inline-color: var(--page-accent); background: var(--page-accent); color: #fffdf6; }
+body[data-home] #view-dex .dex-find { display: grid; grid-template-columns: 180px 160px minmax(0, 1fr); gap: 12px; }
+.album-field { display: grid; gap: 5px; min-width: 0; color: #8a8c7b; font-size: 12px; }
+body[data-home] #view-dex .dex-find :is(input, select) { width: 100%; height: 44px; padding: 8px 10px; border: 1px solid var(--page-line); border-radius: 3px; background: #fdfefa; color: #616b5b; font: 15px/1.5 "Noto Sans KR", sans-serif; }
+body[data-home] #view-dex .dex-find input { background: #fff; }
+.album-list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 12px; padding: 0 1px 8px; border-bottom: 1px solid var(--page-line); }
+.album-list-head h3 { color: var(--page-accent); font-size: 15px; }
+.album-list-head p { color: #918a79; font: 13px/1.5 Consolas, monospace; }
+body[data-home] #view-dex #dex.slots { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; align-items: stretch; }
+body[data-home] #view-dex #dex .card { border-width: 1px; border-left: 3px solid var(--tier, #c4ccbc); border-radius: 3px; box-shadow: 0 2px 0 #74644912; contain-intrinsic-size: auto 310px; }
+body[data-home] #view-dex #dex .card .pic { width: 100%; aspect-ratio: 4 / 3; border-bottom: 1px solid var(--page-line); }
+body[data-home] #view-dex #dex .card .text { display: flex; flex: 1; flex-direction: column; padding: 11px 12px 12px; }
+body[data-home] #view-dex #dex .card .text b { min-height: 48px; margin: 4px 0 2px; font: 700 16px/1.5 "Noto Sans KR", sans-serif; }
+body[data-home] #view-dex #dex .card .no { font: 12px/1.5 Consolas, monospace; }
+body[data-home] #view-dex #dex .card .peak { display: block; font-size: 13px; line-height: 1.7; }
+body[data-home] #view-dex #dex .card .first { margin-top: 10px; padding-top: 8px; border-top: 1px dotted #ab9f8b66; font-size: 12px; line-height: 1.6; }
+body[data-home] #view-dex #dex .card .like-count { margin-top: 5px; font-size: 12px; }
+body[data-home] #view-dex #dex .card.locked { min-height: 260px; gap: 8px; border-style: solid; background: linear-gradient(135deg, #fffef8, var(--page-wash)); color: #aaa38f; }
+body[data-home] #view-dex #dex .card.locked::before { content: ''; width: 72px; height: 72px; margin-bottom: 8px; border: 1px solid #d5d7ca; border-radius: 50%; background: radial-gradient(circle, var(--page-paper) 0 6px, #d1d6c8 6px 8px, #eff0e7 8px 18px, transparent 18px), conic-gradient(from 25deg, #dfe4d7, #f9f9ed, #e2e7dd, #f9f9ef, #dfe4d7); box-shadow: inset 0 0 0 3px #f8f9f1; }
+body[data-home] #view-dex #dex .card.locked b { color: #939e89; font: 19px/1.5 Consolas, monospace; letter-spacing: 2px; }
+body[data-home] #view-dex #dex .card.locked .no { color: #a3a58f; }
+body[data-home] #view-dex #dex-empty:not(:empty) { min-height: 180px; padding: 65px 18px; border: 1px dashed var(--page-line); border-radius: 3px; background: var(--page-paper); color: #8d8d7b; font-size: 16px; line-height: 1.8; }
+body[data-home] #view-wish .wish-page { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 24px; }
+body[data-home] #view-wish #wish-form { gap: 17px; padding: 22px; border: 1px solid var(--page-line); border-radius: 4px; background: var(--page-paper); box-shadow: 0 3px 0 #7867480b; }
+.wish-form-head { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding-bottom: 14px; border-bottom: 1px dotted var(--page-line); }
+.wish-form-head > span { color: var(--page-accent); font: 12px/1.5 Consolas, monospace; }
+.wish-form-head > small { color: #9a947d; font-size: 12px; }
+.wish-form-head h3 { grid-column: 1 / -1; color: #6f7460; font-size: 21px; line-height: 1.5; letter-spacing: -.6px; }
+body[data-home] #view-wish #wish-form label { gap: 7px; color: #79745e; font-size: 15px; }
+body[data-home] #view-wish #wish-form label small { color: #a19b86; font-size: 12px; }
+body[data-home] #view-wish #wish-form :is(input, textarea) { grid-column: 1 / -1; width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--page-line); border-radius: 3px; background: #fff; color: #5c6357; font: 16px/1.6 "Noto Sans KR", sans-serif; font-weight: 400; }
+body[data-home] #view-wish #wish-form textarea { min-height: 94px; resize: vertical; }
+body[data-home] #view-wish #wish-form :is(input, textarea)::placeholder { color: #b1ad9b; font-size: 14px; }
+body[data-home] #view-wish #wish-form .primary { min-height: 48px; border: 1px solid var(--page-accent); border-radius: 3px; background: var(--page-accent); color: #fff; font-size: 17px; box-shadow: inset 0 1px #ffffff33, 0 2px #6f6d5922; }
+body[data-home] #view-wish #wish-form .primary:hover:not(:disabled) { filter: brightness(1.08); }
+body[data-home] #view-wish #wish-form .primary:disabled { opacity: .65; }
+body[data-home] #view-wish .wish-page > section { min-width: 0; padding: 20px 22px; border: 1px solid var(--page-line); border-radius: 4px; background: var(--page-paper); }
+body[data-home] #view-wish #wish-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 5px; padding-bottom: 13px; border-bottom: 1px dotted var(--page-line); color: var(--page-accent); font-size: 18px; }
+#wish-count { color: #9b9580; font: 13px/1.5 Consolas, monospace; white-space: nowrap; }
+body[data-home] #view-wish #wish-list li { gap: 14px; padding: 16px 0; border-bottom: 1px dotted var(--page-line); }
+body[data-home] #view-wish #wish-list li:last-child { border-bottom: 0; }
+body[data-home] #view-wish #wish-list b { color: #6b705d; font-size: 16px; line-height: 1.7; }
+body[data-home] #view-wish #wish-list span { color: #9b947e; font-size: 14px; }
+body[data-home] #view-wish #wish-list em { padding: 5px 8px; border: 1px solid #ddcfaa; border-radius: 3px; background: #fcf5e4; color: #aa8b50; font-size: 12px; line-height: 1.5; }
+body[data-home] #view-wish #wish-list em.ok { border-color: #c5d9bd; background: #f0f6e9; color: #739062; }
+body[data-home] #view-wish #wish-list em.no { border-color: #e1c9bd; background: #faf0e8; color: #ae8070; }
+body[data-home] #view-wish #wish-list .none { display: grid; place-content: center; gap: 14px; min-height: 230px; padding: 30px 12px; background: repeating-linear-gradient(transparent 0 27px, #b8c4a81a 27px 28px); color: #aaa28c; font-size: 15px; text-align: center; }
+body[data-home] #view-wish #wish-list .none::before { content: '♬'; color: #b0bea4; font: 36px/1.3 Georgia, serif; }
+@media (max-width: 960px) {
+  body[data-home] #view-dex .dex-head { grid-template-columns: minmax(0, 1fr) 220px; gap: 0 18px; }
+  body[data-home] #view-dex .dex-find { grid-template-columns: 160px 140px minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  body[data-home] :is(#view-dex, #view-wish) { padding: 18px 12px 26px; }
+  body[data-home] :is(#view-dex, #view-wish) .dex-head h2 { font-size: 24px; }
+  body[data-home] :is(#view-dex, #view-wish) .dex-head > p:not(.dex-meter) { font-size: 14px; }
+  body[data-home] #view-dex .dex-head { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  body[data-home] #view-dex .dex-meter { grid-area: 4 / 1; grid-template-columns: auto 1fr; align-items: center; gap: 6px 12px; margin-top: 13px; padding: 10px 12px; }
+  body[data-home] #view-dex .dex-meter::before { grid-area: 1 / 1; }
+  body[data-home] #view-dex .dex-meter b { grid-area: 1 / 2; justify-self: end; font-size: 17px; }
+  body[data-home] #view-dex .dex-meter progress { grid-column: 1 / -1; }
+  body[data-home] #view-dex .dex-bar { gap: 12px; padding: 10px; }
+  body[data-home] #view-dex .ranks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  body[data-home] #view-dex .ranks button { min-height: 43px; padding: 5px 2px; font-size: 15px; }
+  body[data-home] #view-dex .ranks button span { font-size: 11px; }
+  body[data-home] #view-dex .dex-find { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .album-search { grid-column: 1 / -1; }
+  body[data-home] #view-dex .dex-find :is(input, select) { font-size: 14px; }
+  body[data-home] #view-dex #dex.slots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+  body[data-home] #view-dex #dex .card .text { padding: 8px; }
+  body[data-home] #view-dex #dex .card .text b { min-height: 44px; font-size: 14px; line-height: 1.6; }
+  body[data-home] #view-dex #dex .card .peak { font-size: 12px; }
+  body[data-home] #view-dex #dex .card.locked { min-height: 205px; }
+  body[data-home] #view-wish .wish-page { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  body[data-home] #view-wish #wish-form, body[data-home] #view-wish .wish-page > section { padding: 17px 14px; }
+  body[data-home] #view-wish #wish-list li:not(.none) { flex-wrap: wrap; gap: 8px; }
+}
+@media (max-width: 760px) {
+  body[data-home] .home-edit button { min-height: 96px; }
+  body[data-home] .home-edit button small { line-height: 1.5; }
+  body[data-home] .recent-entry summary::after { line-height: 1.5; }
+}

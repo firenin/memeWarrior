@@ -88,12 +88,12 @@ export const GAME = {
   expandRecent: true,
   joinNote: '♫ 닉네임을 정하면 내 미니홈피가 생겨요. 음악을 뽑고 나만의 방을 꾸며 보세요.',
   song: (card) => ({ video: card.video, start: card.start }), // 10연 결과에서 틀 노래
-  accounts: false, // 메일 가입. 게임 이름이 정해지고 보내는 메일을 준비하면 켠다
+  accounts: true, // 메일 가입. 보내는 메일의 비밀 값이 서버에 있어야 한다(README)
   freshTickets: true, // 새로 시작하면 뽑기권을 처음처럼 30장으로 채운다
   wishes: true, // 노래 추가 요청을 받는다
   votes: true, // 등급 올림·내림 요청을 받는다
   stage: {
-    message: '다시, 그 노래를 만나는 순간', special: '오래 기다린 나만의 명곡', time: [2600, 4400],
+    message: '다시, 그 노래를 만나는 순간', special: '오래 기다린 우리의 명곡', time: [2600, 4400],
     object: TAPE, // 메인의 붐박스 대신 뽑혀 나온 카세트를 보여 준다
     extra: `<div class="deck-scene">
       <div class="deck-caption"><span>SOLSOL / MEMORY ARCHIVE</span><b>ANALOG STEREO</b></div>

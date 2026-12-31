@@ -1,5 +1,6 @@
 /* songWarrior — 미니홈피의 음악방과 다이어리. */
-:root { --ink: #51483f; --mint: #faf9f6; --yellow: #ffe1a4; --sky: #c7e6ef; --violet: #e2d5eb; --song-purple: #e87934; --song-mono: "Courier New", Dotum, "돋움", monospace; --song-blue: #4696a7; }
+/* 안드로이드 브라우저가 다크 모드에서 색을 멋대로 뒤집지 않게 한다 */
+:root { color-scheme: only light; --ink: #51483f; --mint: #faf9f6; --yellow: #ffe1a4; --sky: #c7e6ef; --violet: #e2d5eb; --song-purple: #e87934; --song-mono: "Courier New", Dotum, "돋움", monospace; --song-blue: #4696a7; }
 html { min-height: 100%; background: repeating-linear-gradient(0deg, #adb4b5 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, #adb4b5 0 1px, transparent 1px 4px), #b9bfc0; }
 body { position: relative; width: min(1180px, calc(100% - 48px)); min-height: calc(100dvh - 48px); margin: 24px auto; padding: 20px 82px 20px 20px; border: 1px solid #6a9297; border-radius: 16px; background: #abc7cb; box-shadow: 1px 3px 0 #738f93, 0 12px 30px #46575925; font-family: Dotum, "돋움", "Malgun Gothic", sans-serif; }
 body::before { content: ''; position: absolute; inset: 9px; border: 1px dashed #f0ffff; border-radius: 10px; pointer-events: none; }
@@ -835,10 +836,7 @@ body:not([data-home="shop"]) #view-gacha { grid-template-columns: minmax(0, 1fr)
 .song-tier { flex: none; min-width: 26px; padding: 3px 5px; border: 1px solid #8b7b67; border-radius: 3px; font: 700 16px/1.2 var(--song-mono); text-align: center; }
 @media (max-width: 640px) { .song-tier { min-width: 22px; padding: 2px 4px; font-size: 14px; } }
 /* 뽑기 버튼은 관리자 홈에만 있고, 다른 홈에는 그리로 가는 버튼 하나만 둔다 */
-body:not([data-home="shop"]) .home-main .actions :is(#random-play, #pull, #pull-ten, #sound-toggle) { display: none; }
-[data-home="shop"] #go-shop { display: none; }
-.home-main .actions #go-shop { flex: 1 1 100%; min-height: 60px; font-size: 20px; }
-#go-shop::before { content: '♪'; margin-right: 8px; color: #fff6db; font: 17px Arial, sans-serif; }
+body:not([data-home="shop"]) .home-main .actions { display: none; }
 /* 노래설명 그림의 재생 표시. 나오는 중이면 막대가 움직인다 */
 .play-mark { position: absolute; z-index: 1; left: 50%; top: 50%; display: flex; align-items: center; justify-content: center; gap: 5px; width: 78px; height: 78px; margin: -39px 0 0 -39px; border: 3px solid #fff; border-radius: 50%; background: #e2711fe6; box-shadow: 0 4px 14px #0007; transition: transform .15s, background .15s; }
 .play-mark::before { content: ''; margin-left: 7px; border: solid transparent; border-width: 17px 0 17px 27px; border-left-color: #fff; }
@@ -919,6 +917,11 @@ body:not([data-home="shop"]) .home-main .actions :is(#random-play, #pull, #pull-
 .deco-panel input, .deco-panel textarea { width: 100%; padding: 9px; border: 1px solid #b8c5bc; border-radius: 5px; background: #fff; color: inherit; font: 16px/1.5 "Noto Sans KR", sans-serif; }
 .deco-panel textarea { min-height: 66px; resize: vertical; }
 .deco-panel input[type=color] { height: 44px; padding: 4px; }
+.deco-panel .deco-length[hidden] { display: none; }
+.deco-panel .deco-length input { height: 44px; margin: 0; padding: 0; border: 0; background: none; accent-color: #2f7683; }
+.deco-panel .deco-keep { display: flex; width: fit-content; min-height: 44px; margin: 0 0 6px; }
+.deco-panel .deco-keep input { width: 40px; padding: 0; border: 0; border-radius: 11px; background: radial-gradient(circle at 11px 11px, #fff 0 8px, #fff0 8.6px) #87928a; }
+.deco-panel .deco-keep input:checked { background: radial-gradient(circle at 29px 11px, #fff 0 8px, #fff0 8.6px) #4d929c; }
 @media (max-width: 760px) {
   .home-editor { width: 100vw; height: 100dvh; border: 0; border-radius: 0; }
   .deco-head { padding: 8px 10px; }
@@ -969,8 +972,6 @@ body:not([data-home="shop"]) .home-main .actions :is(#random-play, #pull, #pull-
 .prize-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .prize-actions button { min-height: 44px; padding: 0 16px; border: 1px solid #b98a70; border-radius: 6px; background: #fff; color: #7a4526; font: 700 15px "Noto Sans KR", sans-serif; cursor: pointer; }
 .prize-actions button[hidden] { display: none; }
-.home-editor .deco-item.locked canvas { filter: grayscale(1); opacity: .4; }
-.home-editor .deco-item.locked span { color: #7d7870; }
 
 /* 등급마다 다른 음반처럼 보이게 한다: S 금박 한정판 → A 주황 테두리와 빛 → B 노란 띠 → C 연두 책등 → D 아무 장식 없는 흰 종이 */
 .S { --tier: #c8202f; --deep: #8c1022; --on: #fff3c4; --wash: #ffe3a8; } .A { --tier: #f58220; --deep: #b4500a; --on: #2e1500; --wash: #ffd9b0; } .B { --tier: #ffd23f; --deep: #96700a; --on: #3a2c00; --wash: #fff2bd; }

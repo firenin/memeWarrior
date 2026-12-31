@@ -19,7 +19,7 @@ export function startSeconds(card, mode, duration = 0) {
   return Math.max(0, Number.isFinite(card.start) ? card.start : duration / 3);
 }
 
-export function createSongPlayer({ host, getLibrary, reactions = () => [], details = () => [], onSong = () => {}, onSound = () => {}, onPick = null, loadApi = loadYoutube, storage = globalThis.localStorage }) {
+export function createSongPlayer({ host, getLibrary, reactions = () => [], details = () => [], onSong = () => {}, onSound = () => {}, onPick = null, pickNote = '', loadApi = loadYoutube, storage = globalThis.localStorage }) {
   let active = null, mode = 'highlight', auto = true, open = false;
   try { mode = storage.getItem('song-highlight') === 'off' ? 'full' : 'highlight'; auto = storage.getItem('song-continue') !== 'off'; } catch { /* 기기 저장 없이도 사용 */ }
   const save = () => { try { storage.setItem('song-highlight', mode === 'full' ? 'off' : 'on'); storage.setItem('song-continue', auto ? 'on' : 'off'); } catch { /* 선택은 이번 재생에 유지 */ } };
@@ -114,7 +114,7 @@ export function createSongPlayer({ host, getLibrary, reactions = () => [], detai
     // 켜면 하이라이트 지점, 끄면 처음부터. 듣던 곡은 그대로 두고 다음에 트는 곡부터 따른다
     toggle('하이라이트부터', mode === 'highlight', (on) => { mode = on ? 'highlight' : 'full'; save(); });
     toggle('이어 듣기', auto, (on) => { auto = on; save(); }).title = '노래가 끝나면 다음 곡을 이어서 재생해요';
-    // 후렴이 나올 때 누르고, 1초씩 맞춰 들어 본 뒤 저장한다
+    // 하이라이트라고 생각할 때 누르고, 1초씩 맞춰 들어 본 뒤 저장한다
     const picker = node('div', '', 'song-pick'), here = node('button', '여기부터 하이라이트'), tune = node('div', '', 'song-tune'), clock = node('b');
     let spotAt = 0;
     const say = (at) => `${Math.floor(at / 60)}:${String(at % 60).padStart(2, '0')}`;
@@ -131,7 +131,7 @@ export function createSongPlayer({ host, getLibrary, reactions = () => [], detai
     keep.className = 'song-keep';
     tune.append(button('−1초', () => { move(spotAt - 1); listen(); }), clock, button('+1초', () => { move(spotAt + 1); listen(); }), button('들어 보기', listen), keep, button('취소', shut));
     here.onclick = () => { move(Math.round(mine.player.getCurrentTime()) - 1); status.textContent = ''; tune.hidden = false; here.hidden = true; }; // 듣고 누르는 사이 늦어진 1초를 뺀다
-    here.disabled = true; picker.hidden = !onPick; shut(); picker.append(here, tune);
+    here.disabled = true; picker.hidden = !onPick; shut(); picker.append(here, tune, ...(pickNote ? [node('p', pickNote, 'song-pick-note')] : []));
     transport.append(previous, pause, off, next, more);
     side.append(title, readout, seek, transport, votes, info, switches, picker, status); box.append(bar, screen, side); host.append(box); host.hidden = false;
     const resize = () => document.documentElement.style.setProperty('--song-player-height', `${Math.max(0, host.getBoundingClientRect().bottom) + 12}px`);

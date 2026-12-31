@@ -44,3 +44,30 @@ test('나중에 생긴 부위가 없는 옛 저장 값도 입은 옷을 잃지 �
   assert.deepEqual(read('깨진 값'), EMPTY);
   assert.deepEqual(read(JSON.stringify({ ...EMPTY, hair: 3 })), EMPTY);
 });
+
+test('표정을 그대로 두면 춤이 눈과 입을 바꾸지 않고, 쉴 때는 눈을 깜빡인다', () => {
+  const keep = { ...EMPTY, keepFace: true }, face = (me, id) => play(me, id).frames;
+  for (const [id, move] of Object.entries(MOVES)) {
+    const plain = sample(id).map((pose) => draw(EMPTY, { ...pose, eyes: null, mouth: null }));
+    assert.deepEqual(face(keep, id), move.dance ? plain : face(EMPTY, id), id);
+  }
+  assert.notDeepEqual(face(keep, 'oh'), face(EMPTY, 'oh'));
+  assert.notEqual(still(keep, 'haughty'), still(EMPTY, 'haughty'));
+  assert.equal(check(keep).keepFace, true);
+  const { keepFace, ...old } = EMPTY;
+  assert.equal(check(old).keepFace, false);
+  assert.equal(check({ ...EMPTY, keepFace: 'yes' }), null);
+});
+
+test('머리 길이는 0부터 100까지 저장되고, 길이를 바꿀 수 있는 머리만 모양이 달라진다', () => {
+  for (const [hair, { grow }] of Object.entries(PARTS.hair.items)) {
+    const at = (hairLength) => draw({ ...EMPTY, hair, hairLength }), plain = at(50);
+    for (let i = 0; i <= 100; i += 5) assert.doesNotMatch(at(i), broken, `${hair} ${i}`);
+    for (const i of [0, 100]) assert.equal(at(i) !== plain, Boolean(grow), `${hair} ${i}`);
+    assert.equal(at(50), plain, hair); // 늘였다 되돌리면 처음 그림이다
+  }
+  assert.equal(check({ ...EMPTY, hairLength: 0 }).hairLength, 0);
+  for (const bad of [-1, 101, 2.5, '50', NaN]) assert.equal(check({ ...EMPTY, hairLength: bad }), null);
+  const { hairLength, ...old } = EMPTY;
+  assert.equal(check(old).hairLength, 50);
+});

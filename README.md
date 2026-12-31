@@ -21,7 +21,9 @@
 - 미니홈피(songWarrior): 접속하면 내 홈이 열리고 처음에는 비어 있다. 꾸미기는 셋으로 나뉘어 따로 저장한다. 방(`decor.js`: 가구를 하나씩 놓고 끌어서 옮긴다. 바닥은 u·v, 벽은 s·h 자리로 저장), 캐릭터(`minimi.js`: 부위마다 고른다), 프로필(그림과 글). 화면은 `home-editor.js`, 저장 값 검사는 두 파일의 `check`를 서버도 함께 쓴다. 새 노래 목록은 없다. ‘노래 뽑으러 가기’ 버튼 하나로 관리자 홈(`/?shop`)을 새 창에 열고(새 창이 막히면 같은 창에서 옮겨 간다), 한 곡·10곡 뽑기는 관리자 홈에서만 한다. 카드는 내 계정에 저장한다. 관리자 홈은 `MOODS` 문구와 그림이 들어갈 때마다 바뀌고 새 노래 목록과 가득 꾸민 관리자 전용 방(`SHOP_ROOM`)이 보인다. 공개 홈 주소의 ID는 인증 UUID와 다르다. 구현은 `home.js`, `home-editor.js`, `functions/api/home.js`, `games/song/decor.js`, `games/song/minimi.js`.
 - 솔방울(songWarrior): 노래를 뽑으면 모이는 코인. 받는 수와 뽑기 값, 처음부터 쓸 수 있는 물건은 `goods.js`에 있다. `/api/home`의 `spin`이 아직 없는 물건 하나를 주고, 뽑지 않은 물건으로 꾸민 방과 캐릭터는 저장되지 않는다. 표는 migration 0009.
 - 프로필 사진(songWarrior): 한 사람에 한 장. 브라우저가 400x448 JPEG로 줄여 `/api/photo`로 보내고 D1에 저장한다(migration 0010). 캔버스에 새로 그려 보내므로 위치 정보가 남지 않고, 서버도 EXIF가 든 사진은 받지 않는다. /admin에는 신고된 사진만 보이고 거기서 지울 수 있다.
-- 미니미의 춤은 `moves.js`, 마스코트 방울이는 `mascot.js`에 박자별 자세로 적는다. 화면에서는 `pixel.js`가 도트로 찍는다.
+- 미니미의 머리는 `hair.js`(정수리·옆머리·앞머리를 조합하고 명암을 넣는다. `grow`가 있는 머리는 꾸미기 화면에서 길이를 바꾼다), 몸과 옷은 `minimi.js`, 춤은 `moves.js`, 마스코트 방울이는 `mascot.js`에 박자별 자세로 적는다. 화면에서는 `pixel.js`가 도트로 찍는다.
+- 춤 보기(songWarrior): `http://localhost:5200/dance.html`. 이 컴퓨터에서만 열리고 배포에는 들어가지 않는다(`games/song/dance.html`).
+- 관리자 홈의 방울이 테마(songWarrior): 색과 솔방울 비늘 무늬는 `games/song/shop.css`에 모여 있고, 배치는 `homes.css`를 그대로 쓴다. 음악앨범은 모두가 함께 채우므로 누구든 한 번 뽑은 노래를 센다(`app.js`의 `shared`·`inAlbum`).
 - 카드 번호: `no`는 한 번 붙으면 티어가 바뀌어도 그대로다. 새 카드는 `tools/cards.mjs add`가 다음 번호를 붙인다.
 - 티어 기록: 카드마다 `history`에 등급이 바뀐 날짜가 쌓이고 카드 창에 보인다. 카드 추가와 등급 변경은 `node tools/cards.mjs`로만 한다. 순서와 기준은 [UPDATE.md](UPDATE.md).
 - 자동 업데이트: GitHub Actions(`.github/workflows/update.yml`)가 코덱스로 카드를 찾고, `tools/guard.mjs` 검사와 테스트를 통과하면 커밋·배포한다. 결과는 GitHub의 Actions 탭에서 본다. 지침은 `.github/update-meme.md`. gifWarrior와 songWarrior는 `update-gif.md`, `update-song.md`. 예약 실행은 세 게임 모두 보류 중이다. 다시 켜는 법은 `update.yml` 맨 위에 있다. 손으로 돌리려면 Actions에서 게임을 골라 실행한다.
@@ -86,8 +88,8 @@ npx wrangler pages deploy --branch main
 ## 친구, 메일 가입 (솔솔노래)
 
 - 친구: 신청(`friends.ok = 0`)하고 상대가 받아들이면(`ok = 1`) 서로의 방에 캐릭터를 두고 올 수 있다. 방 주인은 자리, 자기가 가진 춤, 숨기기만 정하고 옷과 표정은 그 사람의 지금 모습을 따른다(`guests`).
-- 가입: `games/song/game.js`의 `accounts`를 `true`로 바꾸면 켜진다. **게임 이름이 바뀔 수 있어 지금은 꺼 두었다.** 이름이 바뀌면 `functions/api/account.js`의 메일 문구와 `privacy.html`도 고친다. 지금 `privacy.html`에는 메일 가입 내용이 없다. 켤 때는 `docs/privacy-with-mail.html`의 내용으로 바꾸고 시행일을 적는다. 메일로 6자리 번호를 보내고 비밀번호는 없다. 메일 주소는 `MAIL_SECRET`으로 바꾼 값만 저장하므로 **이 값을 잃거나 바꾸면 가입한 사람이 모두 다시 들어올 수 없다.**
-- 배포 전에 할 일: `0008`~`0013` 마이그레이션을 먼저 적용하고, `out/song`에서 비밀 값 셋을 넣는다. `npx wrangler pages secret put MAIL_USER`(보내는 Gmail 주소), `MAIL_PASS`(Gmail 앱 비밀번호), `MAIL_SECRET`(길고 무작위인 글자).
+- 가입: `games/song/game.js`의 `accounts`로 켜고 끈다(지금은 켜짐). 게임 이름이 바뀌면 `functions/api/account.js`의 메일 문구와 `privacy.html`도 고친다. 메일로 6자리 번호를 보내고 비밀번호는 없다. 메일 주소는 `MAIL_SECRET`으로 바꾼 값만 저장하므로 **이 값을 잃거나 바꾸면 가입한 사람이 모두 다시 들어올 수 없다.**
+- 배포 전에 할 일: `out/song`에서 비밀 값 셋을 넣는다. 없으면 가입 창에 "메일을 보내지 못했어요"가 나온다. `npx wrangler pages secret put MAIL_USER`(보내는 Gmail 주소), `MAIL_PASS`(Gmail 앱 비밀번호), `MAIL_SECRET`(길고 무작위인 글자).
 - 로컬에서는 메일을 보내지 않고 `/dev/mail`에 보여 준다.
 - 앱 비밀번호가 맞는지는 `node tools/mail.mjs <비밀번호 파일>`로 본다. 처리방침은 `games/song/privacy.html`이고, 올리기 전에 시행일을 적는다. 거기 적은 대로 Gmail 보낸편지함의 인증 메일은 30일 안에 지운다.
 - 노래 영상은 **한 곡만 나오는 공식 무대**를 먼저 고른다. 두 곡 이상 이어 부른 영상은 그런 무대가 없을 때만 쓴다.

@@ -1,0 +1,111 @@
+<!doctype html>
+<!-- 춤을 고르고 고칠 때 보는 페이지. 이 컴퓨터에서만 열리고(/dance.html) 배포할 때는 빠진다 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>춤 보기</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f3eadf; color: #4a362c; font: 16px/1.5 "Noto Sans KR", "Malgun Gothic", sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 20px 16px 32px; }
+  #main { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+  button, select { min-height: 44px; padding: 0 14px; border: 1px solid #c9a98f; border-radius: 7px; background: #fffdf8; color: inherit; font: 700 15px/1.4 inherit; font-family: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { border-color: #7b5341; background: #7b5341; color: #fff; }
+  #main button { padding: 6px 4px 10px; font-size: 17px; }
+  #main canvas { display: block; width: 100%; max-width: 138px; margin: 0 auto; }
+  canvas { image-rendering: pixelated; }
+  #stage { display: grid; place-items: center; margin: 14px 0; border: 1px solid #d8b99f; border-radius: 10px; background: linear-gradient(#fffaf2 82%, #e9d6c0 82%); overflow: hidden; }
+  #big { display: block; width: min(552px, 100%); max-height: 62vh; object-fit: contain; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+  #at { flex: 1 1 260px; min-height: 44px; accent-color: #7b5341; }
+  #info { min-width: 190px; font-variant-numeric: tabular-nums; }
+  #error { color: #a13f2c; }
+  @media (max-width: 560px) { main { padding: 10px 10px 24px; } #main { gap: 5px; } #main button { font-size: 14px; } #info { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<main>
+  <div id="main" role="group" aria-label="춤"></div>
+  <div id="stage"><canvas id="big" role="img" aria-label="춤추는 캐릭터"></canvas></div>
+  <div class="row"><button id="play">멈추기</button><button id="prev" aria-label="앞 장면">◀</button><button id="next" aria-label="다음 장면">▶</button><input id="at" type="range" min="0" value="0" aria-label="장면"><span id="info"></span></div>
+  <div class="row"><span id="speeds" class="row" style="margin:0" role="group" aria-label="빠르기"></span><button id="dress">아무거나 입기</button><button id="basic">처음 모습</button><select id="rest" aria-label="다른 춤"></select></div>
+  <p id="error" role="status"></p>
+</main>
+<script type="module">
+import { MINIMI } from './minimi.js';
+import { BODY, dots, screen } from './pixel.js';
+
+const $ = (id) => document.getElementById(id), DANCES = MINIMI.PARTS.dance.items, MAIN = Object.keys(DANCES).filter((id) => DANCES[id].gif);
+let me = { ...MINIMI.EMPTY }, speed = 1, playing = true, now = null, at = 0, last = 0, serial = 0;
+
+// 춤 한 편. 장면은 띄엄띄엄 먼저 찍고 점점 채운다. 아직 없는 장면은 가장 가까운 앞 장면으로 보인다
+function film(id) {
+  const act = MINIMI.play(me, id), made = [], mine = serial;
+  const tape = { id, step: act.step, count: act.frames.length, done: 0, frame(i) { for (let k = Math.floor(i); k >= 0; k--) if (made[k]) return made[k]; return made[0]; } };
+  tape.fill = async (gaps) => {
+    for (const gap of gaps) for (let i = 0; i < tape.count; i += gap) {
+      if (made[i]) continue;
+      if (mine !== serial) return;
+      made[i] = await dots(act.frames[i], BODY.box, BODY.w, BODY.h); tape.done++;
+    }
+  };
+  return tape;
+}
+const small = MAIN.map((id) => {
+  const b = document.createElement('button'), view = screen(BODY.w, BODY.h, 1);
+  b.type = 'button'; b.append(view.canvas, DANCES[id].name); b.onclick = () => pick(id); $('main').append(b);
+  return { id, b, view, tape: null };
+});
+const big = screen(BODY.w, BODY.h, 4); big.canvas.id = 'big'; big.canvas.setAttribute('role', 'img'); big.canvas.setAttribute('aria-label', '춤추는 캐릭터'); $('big').replaceWith(big.canvas);
+
+const fail = (error) => { console.error(error); $('error').textContent = '춤을 그리지 못했어요. 새로고침해 주세요.'; };
+function pick(id) {
+  const old = small.find((s) => s.id === id)?.tape;
+  now = old ?? film(id); at = 0; history.replaceState(null, '', `#${id}`);
+  $('at').max = now.count - 1; $('rest').value = MAIN.includes(id) ? '' : id;
+  for (const s of small) s.b.setAttribute('aria-pressed', String(s.id === id));
+  now.fill([16, 4, 1]).catch(fail);
+}
+function dressed(look) {
+  serial++; me = look; const id = now?.id ?? (Object.hasOwn(DANCES, location.hash.slice(1)) ? location.hash.slice(1) : 'haughty');
+  for (const s of small) { s.tape = film(s.id); s.tape.fill([12, 4]).catch(fail); }
+  pick(id);
+}
+const hold = (on) => { playing = !on; $('play').textContent = on ? '재생' : '멈추기'; };
+const go = (to) => { hold(true); at = (Math.floor(to) + now.count) % now.count; };
+function tick(time) {
+  const gone = Math.min(100, time - last); last = time;
+  if (playing) at = (at + gone * speed / now.step) % now.count;
+  const paint = (view, frame) => frame && view.paint((pen) => pen.drawImage(frame, 0, 0));
+  paint(big, now.frame(at));
+  for (const s of small) paint(s.view, s.tape.frame(time * speed / s.tape.step % s.tape.count));
+  $('at').value = Math.floor(at);
+  $('info').textContent = now.done < now.count ? `그리는 중 ${now.done} / ${now.count}` : `${Math.floor(at) + 1} / ${now.count}장 · ${(at * now.step / 1000).toFixed(2)}초 · 초당 ${Math.round(1000 / now.step)}장`;
+  requestAnimationFrame(tick);
+}
+
+for (const [n, name] of [[0.25, '¼배'], [0.5, '½배'], [1, '1배']]) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', String(n === 1)); $('speeds').append(b);
+  b.onclick = () => { speed = n; for (const x of $('speeds').children) x.setAttribute('aria-pressed', String(x === b)); };
+}
+$('rest').append(new Option('다른 춤', ''), ...Object.entries(DANCES).filter(([id]) => !MAIN.includes(id)).map(([id, { name }]) => new Option(name, id)));
+$('rest').onchange = () => { if ($('rest').value) pick($('rest').value); };
+$('play').onclick = () => hold(playing);
+$('prev').onclick = () => go(at - 1); $('next').onclick = () => go(at + 1);
+$('at').oninput = () => go(Number($('at').value));
+$('basic').onclick = () => dressed({ ...MINIMI.EMPTY });
+$('dress').onclick = () => {
+  const any = (n) => Math.floor(Math.random() * n), look = {};
+  for (const [key, { items, colors }] of Object.entries(MINIMI.PARTS)) { const ids = Object.keys(items); look[key] = ids[any(ids.length)]; if (colors) look[`${key}Color`] = any(MINIMI.COLORS[colors].length); }
+  dressed({ ...MINIMI.EMPTY, ...look });
+};
+document.onkeydown = (event) => {
+  if (event.target.matches('select, input')) return;
+  if (event.key === ' ' && !event.target.matches('button')) { event.preventDefault(); hold(playing); }
+  if (event.key === 'ArrowLeft') go(at - 1);
+  if (event.key === 'ArrowRight') go(at + 1);
+};
+try { dressed({ ...MINIMI.EMPTY }); requestAnimationFrame((time) => { last = time; tick(time); }); } catch (error) { fail(error); }
+</script>
+</body>
+</html>

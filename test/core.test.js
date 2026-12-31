@@ -58,3 +58,19 @@ test('최근 추가된 카드가 먼저 온다', () => {
   const card = (no, date) => ({ no, history: [{ date }, { date: '2027-05-05' }] });
   assert.deepEqual(core.recentCards([card(1, '2026-12-29'), card(3, '2027-01-01'), card(2, '2026-12-29')], 2).map((c) => c.no), [3, 2]);
 });
+
+test('최근 티어 변경은 곡마다 실제 변경 한 건만, 날짜와 시각 순서로 보여 준다', () => {
+  const history = (rank, time, date = '2026-12-31') => ({ rank, time, date });
+  const cards = [
+    { id: 'unchanged', no: 9, history: [history('C', '0시'), history('C', '12시')] },
+    { id: 'twice', no: 1, history: [history('C', '0시'), history('B', '9시'), history('A', '12시')] },
+    { id: 'morning', no: 2, history: [history('B', '0시'), history('C', '9시')] },
+    { id: 'yesterday', no: 3, history: [history('C', '0시', '2026-12-29'), history('B', '23시', '2026-12-30')] },
+    { id: 'new', no: 10, history: [history('S', '15시')] },
+  ];
+  const changes = core.recentTierChanges(cards);
+  assert.deepEqual(changes.map(({ card, from, rank }) => [card.id, from, rank]), [['twice', 'B', 'A'], ['morning', 'B', 'C'], ['yesterday', 'C', 'B']]);
+  assert.equal(core.recentTierChanges(cards, 1).length, 1);
+  assert.deepEqual(core.recentTierChanges([]), []);
+  assert.equal(cards[1].history.length, 3);
+});

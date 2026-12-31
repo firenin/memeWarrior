@@ -54,8 +54,27 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   controls.append(identity, tools, message); report.hidden = true;
   controls.setAttribute('aria-label', '미니홈피 메뉴');
   edit.setAttribute('aria-label', '내 홈 꾸미기');
-  $('header').append(controls);
-  const roomFooter = node('div', '', 'home-room-footer'), roomHint = node('p', '친구가 모은 노래도 함께 둘러보세요.', 'home-room-hint'), album = node('button', '', 'home-album-link');
+  $('header').insertBefore(controls, $('header nav'));
+  //  방문 수는 다이어리 왼쪽 페이지의 사진 위에 둔다.
+  $('.profile-paper').prepend($('.profile-visits'));
+  // 관리자 프로필의 아래쪽: 옛 미니홈피의 HISTORY와 홈주인/나 책갈피.
+  if (moods.mascot) {
+    const history = node('section', '', 'shop-profile-history'), heading = node('h3', 'HISTORY');
+    history.setAttribute('aria-label', '관리자 홈주인 정보');
+    const person = node('p', '', 'shop-profile-person');
+    const birthday = node('time', '2026.08.06'); birthday.dateTime = '2026-08-06'; birthday.setAttribute('aria-label', '생년월일 2026년 8월 6일');
+    person.append(node('b', moods.mascot.name), birthday);
+    const shortcuts = node('nav', '', 'shop-profile-shortcuts'), host = node('span', '홈주인'), me = node('button', '나');
+    shortcuts.setAttribute('aria-label', '프로필 바로가기');
+    host.setAttribute('aria-current', 'page'); me.type = 'button'; me.setAttribute('aria-label', '나의 미니홈피로 가기');
+    me.onclick = () => mine.click(); shortcuts.append(host, me);
+    const pals = node('select', '', 'shop-profile-pals'), empty = node('option', '★ 나의 일촌 ─────');
+    pals.setAttribute('aria-label', '나의 일촌 · 등록된 일촌 없음'); pals.title = '아직 등록된 일촌이 없어요.';
+    pals.disabled = true; pals.append(empty);
+    const picker = node('div', '', 'shop-profile-picker'); picker.append(shortcuts, pals);
+    history.append(heading, person, picker); $('.profile-paper').append(history);
+  }
+  const roomFooter = node('div', '', 'home-room-footer'), roomHint = node('p', '친구가 뽑은 노래도 함께 둘러보세요.', 'home-room-hint'), album = node('button', '', 'home-album-link');
   album.type = 'button'; album.onclick = () => $('#tab-dex').click();
   roomFooter.append(roomHint, album); $('#envelope').after(roomFooter);
   roomFooter.after(edit, social);
@@ -92,22 +111,20 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   // 친구 목록에서 누르면 그 친구 홈으로 가지 않고 내 홈에 머문다
   const settleFriend = async (button, body) => { button.disabled = true; try { await call('', body); render(await call()); } catch { message.textContent = FAILED; button.disabled = false; } };
   ($('#random-play') ?? $('#pull')).before($('#sound-toggle')); // 뽑기 버튼 아래에는 뽑기권만 둔다
-  const invite = node('p', `새로운 노래${moods.spins ? '와 꾸미기 아이템은' : '는'} 관리자 홈에서 만나요.`, 'home-shop-invite');
-  $('.actions').prepend(invite);
   const context = (kind) => {
     const own = kind === 'own', store = kind === 'shop';
     const main = $('.home-main');
     const sections = store
       ? ['.quest', '.actions', '.room-desk', '#error', '.intro', '#envelope', '.home-guests', '.home-room-footer', '.home-edit', '.home-social']
-      : ['.intro', '#envelope', '.home-guests', '.home-room-footer', '.home-edit', '.home-social', '.quest', '.room-desk', '.actions', '#error'];
+      : ['.intro', '#envelope', '.home-guests', '.home-room-footer', '.home-edit', '.home-social', '.quest', '.room-desk', '.actions', '#error']; // 뒤의 셋은 관리자 홈에서만 보인다
     // 화면 순서와 키보드·스크린리더가 만나는 순서를 함께 맞춘다.
     for (const selector of sections) { const section = main.querySelector(selector); if (section) main.append(section); }
     role.textContent = store ? '관리자 미니홈피' : own ? '나의 미니홈피' : '친구의 미니홈피';
-    description.textContent = store ? `노래${moods.spins ? '와 꾸미기 아이템을' : '를'} 만나는 곳.` : own ? '내 방과 캐릭터를 꾸미고, 모은 음악을 즐기는 곳.' : '친구의 방과 모은 음악에서 취향을 발견해 보세요.';
-    lines('.sound-note b', store ? '♫ 오늘은 어떤 노래일까요?' : own ? '작은 방, 나만의 취향' : '반가워요, 어서 오세요');
-    lines('.sound-note > span', store ? '뽑은 노래는 내 음악앨범에 담겨요.' : own ? '모은 노래는 관리자 홈에 있어요.' : '모은 노래는 음악앨범에서 만나 보세요.');
+    description.textContent = store ? `노래${moods.spins ? '와 꾸미기 아이템을' : '를'} 함께 모으는 곳.` : own ? '내 방과 캐릭터를 꾸미는 곳.' : '친구의 방과 뽑은 노래를 구경해 보세요.';
+    lines('.sound-note b', store ? '♫ 우리 모두의 앨범' : own ? '작은 방, 나만의 취향' : '반가워요, 어서 오세요');
+    lines('.sound-note > span', store ? '뽑은 노래는 우리의 음악앨범에 담겨요.' : own ? '뽑은 노래는 관리자 홈에 있는 우리의 음악앨범에 담겨요.' : '친구가 뽑은 노래도 들어 보세요.');
     $('#envelope').setAttribute('aria-label', own ? '내 방' : '친구의 방'); $('#envelope').setAttribute('role', 'group');
-    (own ? tools : $('.room-desk .who')).append($('#restart')); // 새로 시작하기는 내 홈과 관리자 홈에서 보인다
+    if (own || store) tools.append($('#restart')); else $('.room-desk .who').append($('#restart')); // 새로 시작하기는 내 홈과 관리자 홈의 머리글에 있다
     $('#tab-gacha').textContent = store ? '관리자 홈' : '내 홈';
     for (const selector of ['.intro', '#envelope']) $(selector).hidden = store; // 관리자 홈에는 방이 없다
     for (const tab of ['#tab-dex', '#tab-wish']) if ($(tab)) $(tab).hidden = own; // 내 홈에는 음악앨범과 노래 요청이 없다. 관리자 홈에서 연다
@@ -118,7 +135,7 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   const roomSummary = () => {
     drawMember();
     if (!current || shop || current.mine) return;
-    album.textContent = `친구의 음악앨범 · ${Object.keys(current.owned ?? {}).length}곡`;
+    album.textContent = `친구가 뽑은 노래 · ${Object.keys(current.owned ?? {}).length}곡`;
   };
   async function call(query = '', body) {
     const response = await fetch(`/api/home${query}`, { method: body ? 'POST' : 'GET', headers: { ...(getPlayer() && { 'X-Player': getPlayer() }) }, ...(body && { body: JSON.stringify(body) }) });

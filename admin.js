@@ -12,6 +12,18 @@ function el(tag, text = '', className = '') {
   node.className = className;
   return node;
 }
+// 앨범 게임의 관리 화면도 미니홈피와 같은 종이·책갈피 틀을 쓴다.
+if (GAME.song) {
+  document.body.classList.add('song-admin');
+  const heading = el('div', '', 'admin-heading'), title = $('title');
+  title.before(heading);
+  heading.append(el('span', '솔솔노래 관리 노트', 'admin-eyebrow'), title, el('p', '우리의 음악앨범을 함께 돌보는 공간.', 'admin-lead'));
+  const tools = el('div', '', 'admin-tools'), back = el('a', '음악 상점으로');
+  back.href = '/?shop';
+  tools.append(back, $('logout')); document.querySelector('header').append(tools);
+  const skin = el('link'); skin.rel = 'stylesheet'; skin.href = '/cards.css'; document.head.append(skin);
+  $('light-player').classList.add('music-host');
+}
 const when = (at) => (at ? new Date(at * 1000).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '-');
 const say = (text) => { $('message').textContent = text; };
 
@@ -19,10 +31,12 @@ const say = (text) => { $('message').textContent = text; };
 const TABS = { tickets: true, wishes: Boolean(GAME.wishes), lights: Boolean(GAME.song), photos: Boolean(GAME.moods), players: true };
 if (GAME.moods) $('tab-tickets').dataset.name = '뽑기권·솔방울';
 const names = Object.keys(TABS).filter((name) => TABS[name]), tabs = {};
+const TAB_HINTS = { tickets: '충전 요청 · 선물', wishes: '신청곡 확인', lights: '곡 시작 지점', photos: '신고된 사진', players: '보유 현황' };
 for (const name of Object.keys(TABS)) $(`tab-${name}`).hidden = true;
 for (const name of names) {
   const button = el('button'), page = $(`tab-${name}`);
   button.type = 'button'; button.id = `to-${name}`; button.append(page.dataset.name, el('span', '', 'badge'));
+  if (GAME.song) button.append(el('small', TAB_HINTS[name], 'tab-description'));
   button.setAttribute('role', 'tab'); button.setAttribute('aria-controls', page.id);
   page.setAttribute('role', 'tabpanel'); page.setAttribute('aria-labelledby', button.id);
   button.onclick = () => { say(''); open(name); };
@@ -33,7 +47,13 @@ function open(name) {
   for (const other of names) { const on = other === name; $(`tab-${other}`).hidden = !on; tabs[other].setAttribute('aria-selected', String(on)); tabs[other].tabIndex = on ? 0 : -1; }
   if (name !== 'lights') lights?.stop(); // 안 보이는 곳에서 노래가 나오지 않게 한다
   history.replaceState(null, '', `#${name}`);
+  if (GAME.song) requestAnimationFrame(revealTab);
 }
+function revealTab() {
+  const nav = $('tabs'), selected = nav.querySelector('[aria-selected="true"]');
+  if (selected && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = selected.offsetLeft - (nav.clientWidth - selected.offsetWidth) / 2;
+}
+if (GAME.song) matchMedia('(max-width: 760px)').addEventListener('change', revealTab);
 const badge = (name, count, word) => { if (!tabs[name]) return; const n = tabs[name].querySelector('.badge'); n.textContent = count || ''; n.setAttribute('aria-label', count ? `${word} ${count}` : ''); };
 
 async function call(body) {
@@ -113,7 +133,9 @@ function draw({ waiting, done, players, wishes, photos }) {
   $('wishes').replaceChildren(...(asked.length ? asked.map(wishNode) : [el('li', '기다리는 요청이 없어요.', 'none')]));
   $('wishes-done').replaceChildren(...(settledWishes.length ? settledWishes.map(wishNode) : [el('li', '아직 없어요.', 'none')]));
   $('login').hidden = true;
+  const entering = $('panel').hidden;
   $('panel').hidden = $('logout').hidden = false;
+  if (GAME.song && entering) requestAnimationFrame(revealTab);
   $('waiting').replaceChildren(...(waiting.length ? waiting.map(requestNode) : [el('li', '기다리는 요청이 없어요.', 'none')]));
   $('done').replaceChildren(...(done.length ? done.map(requestNode) : [el('li', '아직 없어요.', 'none')]));
   const total = GAME.moods ? Object.values(GAME.moods.goods.KINDS).reduce((sum, { items }) => sum + items.length, 0) : 0;

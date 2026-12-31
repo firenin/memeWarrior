@@ -39,3 +39,109 @@
 .song-tune[hidden], .song-pick [hidden] { display: none; }
 .song-keep { background: var(--yellow); }
 .admin .unlock { min-height: 36px; margin-left: 8px; padding: 4px 12px; font-size: 14px; }
+
+/* 솔솔노래 관리 노트. 다른 게임의 관리자 화면에는 적용하지 않는다. */
+html:has(body.song-admin) { background: repeating-linear-gradient(0deg, #95acaf24 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, #95acaf24 0 1px, transparent 1px 4px), #d8e1df; }
+body.song-admin {
+  --ink: #435e61; --mint: #fbfaf5; --title: "Malgun Gothic", Dotum, sans-serif;
+  position: relative; width: min(1320px, calc(100% - 48px)); min-height: calc(100dvh - 48px); margin: 24px auto; padding: 18px;
+  border: 1px solid #789b9f; border-radius: 14px; background: #a9c5c9; color: #475650;
+  box-shadow: 1px 3px #76979b, 0 14px 32px #52665f26; font-family: "Malgun Gothic", Dotum, sans-serif;
+}
+body.song-admin::before { content: ''; position: absolute; inset: 8px; border: 1px dashed #f2f8f6; border-radius: 9px; pointer-events: none; }
+.song-admin > header { position: relative; gap: 20px; padding: 24px 28px; border: 1px solid #cbd5cf; border-bottom: 1px dashed #c4ceca; border-radius: 8px 8px 0 0; background: #fbfaf5; }
+.admin-heading { min-width: 0; }
+.admin-eyebrow { display: inline-block; margin-bottom: 8px; padding: 3px 9px; border: 1px solid #c4d7d7; border-radius: 3px; background: #ecf3f2; color: #527d83; font-size: 12px; font-weight: 700; letter-spacing: .2px; }
+.song-admin h1 { color: #3f666c; font-size: clamp(23px, 2.2vw, 30px); font-weight: 700; line-height: 1.5; letter-spacing: -.8px; overflow-wrap: anywhere; }
+.admin-lead { margin-top: 5px; color: #66796b; font-size: 14px; line-height: 1.6; }
+.admin-tools { display: flex; flex: none; align-items: center; flex-wrap: wrap; justify-content: end; gap: 8px; }
+.song-admin button, .admin-tools a { min-height: 44px; padding: 9px 13px; border: 1px solid #b8c9c4; border-radius: 4px; background: linear-gradient(#fffef9, #f0f3eb); color: #536e62; box-shadow: 0 2px #dce3d9; font: 700 15px/1.4 "Malgun Gothic", Dotum, sans-serif; text-decoration: none; }
+.admin-tools a { display: inline-flex; align-items: center; justify-content: center; }
+.song-admin button:hover:not(:disabled), .admin-tools a:hover { border-color: #7faaa8; background: #eaf3ed; color: #325f59; }
+.song-admin :is(button, a, input, select):focus-visible { outline: 3px solid #6f9b94; outline-offset: 3px; }
+.song-admin .admin { position: relative; flex: 1; max-width: none; margin: 0; padding: 24px 28px 36px; border: 1px solid #cbd5cf; border-top: 0; border-radius: 0 0 8px 8px; background: #fbfaf5; }
+.song-admin #message { min-height: 0; margin: 0 0 18px; padding: 12px 14px; border: 1px solid #ceddc7; border-radius: 4px; background: #f0f6eb; color: #5b7953; font-size: 15px; line-height: 1.6; }
+.song-admin #message:empty { display: none; }
+.song-admin #panel { display: grid; grid-template-columns: 185px minmax(0, 1fr); align-items: start; gap: 24px; min-width: 0; }
+.song-admin #panel > [role="tabpanel"] { min-width: 0; }
+.song-admin .tabs { position: sticky; top: 18px; display: flex; flex-direction: column; flex-wrap: nowrap; gap: 7px; margin: 0; padding: 0 12px 18px 0; border: 0; border-right: 1px dashed #c9d3cd; background: transparent; counter-reset: admin-tab; }
+.song-admin .tabs::before { content: '관리 메뉴'; margin: 2px 0 6px; padding: 0 8px 10px; border-bottom: 1px solid #d6dfd7; color: #6f8d7a; font-size: 13px; font-weight: 700; }
+.song-admin .tabs button { position: relative; display: block; width: 100%; min-height: 67px; padding: 12px 11px 11px 34px; border: 1px solid #cad5cd; border-radius: 3px; background: #f3f6ed; color: #6d7f6a; box-shadow: 1px 2px #e2e7dc; text-align: left; font-size: 15px; }
+.song-admin .tabs button::before { counter-increment: admin-tab; content: '0' counter(admin-tab); position: absolute; top: 15px; left: 9px; color: #9aac96; font: 11px/1.5 Consolas, monospace; }
+.song-admin .tabs button[aria-selected="true"] { border-color: #749c9d; background: #e3efef; color: #3d747c; box-shadow: inset 3px 0 #699ca3, 1px 2px #d9e6e2; }
+.song-admin .tabs button[aria-selected="true"]::before { color: #477c81; }
+.tab-description { display: block; margin-top: 4px; color: #687a61; font: 12px/1.4 "Malgun Gothic", Dotum, sans-serif; }
+.song-admin .tabs button[aria-selected="true"] .tab-description { color: #6b8a87; }
+.song-admin .badge { min-width: 19px; margin-left: 5px; padding-inline: 5px; border-radius: 3px; background: #d18b58; font-size: 11px; line-height: 19px; vertical-align: 1px; }
+.song-admin #panel > [role="tabpanel"] > section { min-width: 0; margin: 0 0 18px; padding: 20px; border: 1px solid #cbd7cc; border-radius: 5px; background: #fffffc; box-shadow: inset 0 3px #f2f5ed, 0 2px #e9ece2; }
+.song-admin .admin h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 16px; padding-bottom: 11px; border-bottom: 1px dotted #c7d5c9; color: #4c7c81; font-size: 20px; font-weight: 700; line-height: 1.5; letter-spacing: -.5px; }
+.song-admin .admin h2::before { content: ''; align-self: center; width: 4px; height: 15px; background: #d5a26d; }
+.song-admin .admin h2 > span { font-size: 14px; font-weight: 400; color: #8b9886; }
+.song-admin #tab-tickets { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; }
+.song-admin #tab-tickets section { margin: 0; }
+.song-admin #tab-tickets section:last-child { grid-column: 1 / -1; }
+.song-admin .admin ul { gap: 10px; }
+.song-admin .admin li { padding: 14px; border: 1px solid #d4ddd0; border-radius: 3px; background: #fffefa; font-size: 15px; line-height: 1.65; }
+.song-admin .admin li b { color: #536953; }
+.song-admin .admin li time { display: inline-block; color: #718268; font-size: 12px; }
+.song-admin .admin li .answers { gap: 7px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed #dce2d5; }
+.song-admin .admin li.none { display: grid; place-items: center; min-height: 96px; padding: 22px 12px; border: 1px dashed #d1dbc9; background: repeating-linear-gradient(#fbfcf6 0 26px, #edf1e7 26px 27px); color: #65765d; text-align: center; font-size: 14px; }
+.song-admin .admin form { gap: 14px 10px; align-items: end; }
+.song-admin .admin label { min-width: 0; gap: 6px; color: #64765f; font-size: 13px; }
+.song-admin .admin input:not([type="range"]), .song-admin .admin select { width: 100%; min-width: 0; height: 44px; padding: 0 10px; border: 1px solid #c4d0c4; border-radius: 3px; background: #fffef9; color: #4c6154; font: 16px/1.4 "Malgun Gothic", Dotum, sans-serif; box-shadow: inset 0 1px 3px #64745e0d; }
+.song-admin #gift { display: grid; grid-template-columns: minmax(0, 1fr) 90px; }
+.song-admin #gift > label:first-child { grid-column: 1 / -1; }
+.song-admin #gift > button { grid-column: 1 / -1; border-color: #8ba99b; background: linear-gradient(#edf5e7, #dfead6); color: #51734b; }
+.song-admin #login { display: grid; gap: 12px; width: min(430px, 100%); margin: 36px auto; padding: 28px; border: 1px solid #cbd7cc; border-top: 4px solid #7ba6a8; border-radius: 5px; background: #fffef9; box-shadow: 0 4px 14px #6f7a6912; }
+.song-admin #login button { margin-top: 5px; background: #e5eee0; }
+.song-admin .admin .table { width: 100%; max-height: min(660px, 70dvh); overflow: auto; border: 1px solid #c4d1cc; border-radius: 3px; scrollbar-width: thin; scrollbar-color: #b7c7b8 #f4f6ef; }
+.song-admin .admin table { font-size: 14px; }
+.song-admin .admin th { position: sticky; top: 0; z-index: 1; padding: 12px; border-bottom: 1px solid #bfcfc8; background: #edf4ee; color: #4f6c5e; font-size: 12px; font-weight: 700; }
+.song-admin .admin td { padding: 11px 12px; border-color: #e0e6dc; color: #65735f; }
+.song-admin .admin td:first-child { color: #405f55; font-weight: 700; }
+.song-admin .admin tbody tr:nth-child(even) { background: #f9fbf5; }
+.song-admin .admin tbody tr:hover { background: #eef6eb; }
+.song-admin .admin .unlock { min-height: 34px; padding: 4px 9px; font-size: 12px; }
+.song-admin .photo img { width: 100px; border: 1px solid #cbd4c8; border-radius: 2px; }
+.song-admin .photo > div { min-width: 0; }
+.song-admin #tab-lights section > p { color: #687960; font-size: 14px; line-height: 1.8; }
+.song-admin .lights { gap: 7px; margin: 16px 0; }
+.song-admin .lights button { font-size: 13px; }
+.song-admin #light-player { margin-top: 18px; padding: 0; border: 0; background: transparent; }
+.song-admin #light-player .song-player { width: 100%; grid-template-columns: 300px minmax(0, 1fr); }
+.song-admin #light-player .song-title { display: flex; }
+.song-admin #light-player .amp-titlebar .song-close { width: 20px; min-width: 20px; min-height: 20px; height: 20px; padding: 0; font-size: 17px; line-height: 1; }
+.song-admin #light-player .song-pick { flex: 1 0 100%; }
+.song-admin #light-player .song-info, .song-admin #light-player .song-switches, .song-admin #light-player .song-votes, .song-admin #light-player .song-more { display: none; }
+.song-admin #light-player .song-pick-note { color: #c1cad9; font-size: 12px; line-height: 1.6; }
+@media (max-width: 1200px) {
+  .song-admin #tab-tickets { grid-template-columns: minmax(0, 1fr); }
+  .song-admin #light-player .song-player { display: flex; flex-direction: column; }
+  .song-admin #light-player .song-screen { flex: none; width: min(356px, 100%); height: 200px; margin: 0 auto; }
+  .song-admin #light-player .song-side { display: flex; flex-wrap: wrap; }
+  .song-admin #light-player :is(.amp-readout, .song-transport, .song-seek, .song-title) { flex: 1 0 100%; width: 100%; }
+}
+@media (max-width: 760px) {
+  body.song-admin { width: calc(100% - 16px); min-height: calc(100dvh - 16px); margin: 8px auto; padding: 10px; border-radius: 10px; }
+  body.song-admin::before { inset: 5px; border-radius: 7px; }
+  .song-admin > header { align-items: start; flex-direction: column; gap: 15px; padding: 19px 16px 17px; }
+  .song-admin h1 { font-size: 22px; line-height: 1.5; }
+  .admin-tools { justify-content: start; gap: 7px; width: 100%; }
+  .admin-tools :is(a, button) { min-height: 42px; padding: 8px 12px; font-size: 13px; }
+  .admin-lead { font-size: 13px; }
+  .song-admin .admin { padding: 16px 12px 22px; }
+  .song-admin #panel { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .song-admin .tabs { position: sticky; top: 0; z-index: 4; flex-direction: row; gap: 5px; width: 100%; padding: 7px 0 10px; border: 0; border-bottom: 1px dashed #c9d3cd; background: #fbfaf5f5; overflow-x: auto; scrollbar-width: thin; }
+  .song-admin .tabs::before { display: none; }
+  .song-admin .tabs button { flex: 0 0 auto; width: auto; min-height: 44px; padding: 9px 12px; font-size: 14px; text-align: center; }
+  .song-admin .tabs button::before, .song-admin .tab-description { display: none; }
+  .song-admin #panel > [role="tabpanel"] > section { padding: 16px 13px; }
+  .song-admin .admin h2 { margin-bottom: 13px; font-size: 18px; }
+  .song-admin .admin li { padding: 12px; font-size: 14px; }
+  .song-admin #gift { grid-template-columns: minmax(0, 1fr) 80px; }
+  .song-admin .admin th, .song-admin .admin td { padding: 10px; }
+  .song-admin .photo { gap: 10px; }
+  .song-admin .photo img { width: 76px; }
+  .song-admin #login { margin: 15px auto; padding: 20px 16px; }
+  .song-admin #light-player .song-player { padding: 8px; }
+}
