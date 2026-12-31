@@ -1043,6 +1043,16 @@ async function countVisit() {
 }
 
 async function start() {
+  // HTML의 임시 문구와 빈 수치를 먼저 보여 주지 않고, 최초 홈 전환·방문 집계까지 마친 뒤 공개한다.
+  try { await initialize(); }
+  finally {
+    document.documentElement.removeAttribute('data-home-loading');
+    document.body.removeAttribute('aria-busy');
+    $('home-loading')?.remove();
+  }
+}
+
+async function initialize() {
   try {
     const response = await fetch('data/memes.json');
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
