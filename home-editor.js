@@ -13,7 +13,7 @@ const group = (title, cls = 'deco-row') => { const box = node('div', '', 'deco-g
 function frame(title, save, body) {
   const dialog = node('dialog', '', 'home-editor'), head = node('div', '', 'deco-head'), main = node('div', '', 'deco-main'), stage = node('div', '', 'deco-stage'), side = node('div', '', 'deco-side');
   const tabs = node('div', '', 'deco-tabs'), panel = node('div', '', 'deco-panel'), cancel = node('button', '취소'), done = node('button', '저장하기', 'primary'), status = node('p', '', 'deco-status'), shop = node('div', '', 'deco-shop');
-  const ui = { dialog, stage, tabs, panel, status, shop, dirty: false }; shop.hidden = true;
+  const ui = { dialog, stage, tabs, panel, status, shop, saveButton: done, dirty: false }; shop.hidden = true;
   dialog.setAttribute('aria-label', title); status.setAttribute('role', 'status');
   tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', '종류');
   head.append(node('h2', title), cancel, done); side.append(tabs, panel, shop); main.append(stage, side); dialog.append(head, status, main);

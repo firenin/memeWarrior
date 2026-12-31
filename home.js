@@ -17,11 +17,9 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   if (buddy) { seat.type = 'button'; seat.setAttribute('aria-label', moods.mascot.name); seat.append(buddy.canvas); seat.onclick = () => buddy.act('shed', 4000); $('.quest').prepend(seat); }
   const steps = $('.quest > ol');
   if (steps) {
-    const guide = node('details', '', 'quest-guide'), title = node('summary', '노래 모으는 방법'), wide = matchMedia('(min-width: 961px)');
-    let chosen = false;
-    guide.open = wide.matches; title.onclick = () => { chosen = true; };
+    const guide = node('details', '', 'quest-guide'), title = node('summary', '노래 모으는 방법');
+    guide.open = true;
     steps.before(guide); guide.append(title, steps);
-    wide.addEventListener('change', () => { if (!chosen) guide.open = wide.matches; });
   }
   // 솔방울 뽑기: 뽑기권 아래에 둔다
   const { goods } = moods, purse = node('div', '', 'cones'), count = node('b'), spins = [];
@@ -114,6 +112,7 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   const context = (kind) => {
     const own = kind === 'own', store = kind === 'shop';
     const main = $('.home-main');
+    $('.actions').hidden = !store;
     const sections = store
       ? ['.quest', '.actions', '.room-desk', '#error', '.intro', '#envelope', '.home-guests', '.home-room-footer', '.home-edit', '.home-social']
       : ['.intro', '#envelope', '.home-guests', '.home-room-footer', '.home-edit', '.home-social', '.quest', '.room-desk', '.actions', '#error']; // 뒤의 셋은 관리자 홈에서만 보인다
