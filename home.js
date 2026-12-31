@@ -170,14 +170,7 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   };
   const lines = (selector, text) => { const n = $(selector); if (n) n.textContent = text; };
   // 비어 있으면 주인에게는 적어 보라고, 손님에게는 비어 있다고 흐리게 알려 준다
-  const fill = (selector, text, mine, forOwner, forGuest, field = '') => {
-    const n = $(selector); n.textContent = text || (mine ? forOwner : forGuest); n.classList.toggle('blank', !text);
-    if (mine && field && getState().nick) {
-      const button = node('button', '수정', 'profile-text-edit'); button.type = 'button';
-      button.setAttribute('aria-label', `${field === 'intro' ? '자기소개' : '인사말'} 수정`);
-      button.onclick = () => openEditor('profile', 'words', field); n.append(button);
-    }
-  };
+  const fill = (selector, text, mine, forOwner, forGuest) => { const n = $(selector); n.textContent = text || (mine ? forOwner : forGuest); n.classList.toggle('blank', !text); };
   const resetRoom = () => { const n = $('#envelope'); n.innerHTML = roomBase; n.removeAttribute('style'); return n; };
   const EMPTY = { public_id: '', nick: '', title: '', subtitle: '', intro: '', sign: '', cover: 0, note: '', mood: '', decor: moods.decor.EMPTY, minimi: moods.minimi.EMPTY, photo: null, accent: '#54939d', mine: true, owned: {}, visits: { today: 0, total: 0 }, guests: [], friends: [] };
   function render(home) {
@@ -189,8 +182,8 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
     fill('.intro h2', home.title, home.mine, '제목을 지어 주세요', '제목이 아직 없어요');
     fill('.flow span', home.subtitle, home.mine, '서브타이틀을 적어 주세요', '');
     $('.flow').classList.add('still');
-    fill('.profile-diary', home.intro, home.mine, '자기소개를 적어 주세요', '자기소개가 아직 없어요', 'intro');
-    fill('.profile-sign', home.sign, home.mine, '인사말을 적어 주세요', '', 'sign');
+    fill('.profile-diary', home.intro, home.mine, '자기소개를 적어 주세요', '자기소개가 아직 없어요');
+    fill('.profile-sign', home.sign, home.mine, '인사말을 적어 주세요', '');
     lines('.profile-mood b', home.mood || cover.mood);
     lines('.cover-note', home.note || (home.photo ? '' : cover.note.join('\n'))); lines('.cover-sticker', cover.sticker.join('\n')); $('.cover-sticker').hidden = home.photo || !cover.sticker.length;
     const frame = $('.profile-art'); frame.style.color = cover.ink; frame.setAttribute('aria-label', home.photo ? `${home.nick}님의 프로필 사진` : cover.alt); frame.classList.toggle('photo', Boolean(home.photo));
@@ -234,7 +227,7 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
     const url = new URL(location.href); url.search = ''; url.hash = ''; url.searchParams.set('home', current.public_id);
     try { await navigator.clipboard.writeText(url.href); message.textContent = '홈 주소를 복사했어요.'; } catch { message.textContent = url.href; }
   };
-  async function openEditor(kind, tab = openTab, field = '') {
+  async function openEditor(kind, tab = openTab) {
     if (!current?.mine || !getState().nick || document.querySelector('.home-editor')) return;
     const ticket = serial;
     try {
@@ -242,7 +235,7 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
       if (ticket !== serial) return;
       try { const home = await call(); if (ticket !== serial) return; render(home); } catch { /* 다른 창에서 뽑은 물건은 다음에 열 때 보인다 */ }
       if (ticket !== serial || !current?.mine) return;
-      if (!document.querySelector('.home-editor')) editors[kind]({ home: current, moods, sendPhoto, tab, field, save: async (body) => render(await call('', body)), buy: async (item) => { const { home } = await call('', { buy: item }); onCones(home.cones); return home; } });
+      if (!document.querySelector('.home-editor')) editors[kind]({ home: current, moods, sendPhoto, tab, save: async (body) => render(await call('', body)), buy: async (item) => { const { home } = await call('', { buy: item }); onCones(home.cones); return home; } });
       openTab = '';
     } catch { message.textContent = '편집창을 열지 못했어요. 잠시 뒤 다시 눌러 주세요.'; }
   }
