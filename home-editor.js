@@ -29,19 +29,19 @@ function frame(title, save, body) {
     finally { done.disabled = false; }
   };
   // 탭: { 이름표: [제목, 내용을 만드는 함수] }
-  ui.fill = (panels, after) => {
+  ui.fill = (panels, after, first = Object.keys(panels)[0]) => {
     let now = '';
     const open = (key) => { now = key; for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.tab === key)); panel.replaceChildren(...panels[key][1]()); panel.scrollTop = 0; after(); };
     for (const [key, [name]] of Object.entries(panels)) { const b = node('button', name); b.dataset.tab = key; b.onclick = () => open(key); tabs.append(b); }
     ui.refresh = () => { const at = panel.scrollTop; open(now); panel.scrollTop = at; };
-    open(Object.keys(panels)[0]);
+    open(Object.hasOwn(panels, first) ? first : Object.keys(panels)[0]);
   };
   document.body.append(dialog); dialog.showModal();
   return ui;
 }
 const field = (ui, target, title, key, max, tag = 'input') => {
   const wrap = node('label', title), input = document.createElement(tag);
-  input.maxLength = max; input.value = target[key];
+  input.name = key; input.maxLength = max; input.value = target[key];
   input.oninput = () => { target[key] = input.value; ui.dirty = true; };
   wrap.append(input);
   return wrap;
@@ -323,7 +323,7 @@ export function minimi({ home, moods, save, buy }) {
 
 // 프로필 꾸미기: 왼쪽 틀의 그림과 글귀, 홈 제목
 const SHOT = [400, 448]; // 올리는 사진의 크기
-export function profile({ home, moods, save, sendPhoto }) {
+export function profile({ home, moods, save, sendPhoto, tab = 'words', field: focusField = '' }) {
   // 사진: old 올려 둔 것, shot 새로 고른 것 { image, x, y }(x, y는 잘라 낼 자리 0~1), 없으면 그림
   let old = home.photo ? `/api/photo?home=${home.public_id}&v=${home.photo}` : null, shot = null;
   const paper = node('canvas', '', 'deco-shot'); [paper.width, paper.height] = SHOT;
@@ -339,7 +339,7 @@ export function profile({ home, moods, save, sendPhoto }) {
   };
   const saveAll = async (body) => { if (shot) await sendPhoto(await packed()); else if (home.photo && !old) await sendPhoto(null); await save(body); };
   const values = Object.fromEntries(['title', 'subtitle', 'intro', 'sign', 'cover', 'note', 'mood', 'accent'].map((key) => [key, home[key]]));
-  const ui = frame('프로필 꾸미기', saveAll, () => ({ profile: values }));
+  const ui = frame('프로필 편집', saveAll, () => ({ profile: values }));
   const frameBox = node('div', '', 'deco-cover'), note = node('p'), draw = () => {
     const cover = moods.homeCovers[values.cover];
     const image = node('img'); if (old) { image.src = old; image.alt = '내 프로필 사진'; }
@@ -383,5 +383,6 @@ export function profile({ home, moods, save, sendPhoto }) {
       return [photo.box, box, field(ui, values, '그림 위 글귀', 'note', 24, 'textarea'), field(ui, values, 'TODAY IS..', 'mood', 10), accent];
     }],
     words: ['글', () => [field(ui, values, '홈 제목', 'title', 30), field(ui, values, '서브타이틀', 'subtitle', 60), field(ui, values, '자기소개', 'intro', 100, 'textarea'), field(ui, values, '인사말', 'sign', 60, 'textarea')]],
-  }, draw);
+  }, draw, tab || 'words');
+  if (focusField === 'intro' || focusField === 'sign') ui.panel.querySelector(`[name="${focusField}"]`)?.focus();
 }
