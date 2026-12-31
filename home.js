@@ -1,5 +1,5 @@
 import { dayOf } from './core.js';
-import { mascotView, roomView } from './pixel.js';
+import { dots, mascotView, roomView } from './pixel.js';
 
 // 내 홈과 남의 홈은 저장된 값을 보여 주고, 뽑기를 하는 관리자 홈(shop)은 들어갈 때마다 문구가 바뀐다.
 export function createHome({ moods, getPlayer, getState, onChange, renderShop, onCones, onAccount }) {
@@ -15,11 +15,22 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   const buddy = moods.mascot && $('.quest') ? mascotView(moods.mascot) : null, seat = node('button', '', 'quest-mascot');
   const settle = () => { if (buddy && shop) buddy.act(dancing ? 'dance' : getState().nick && !getState().tickets ? 'sleep' : 'rest'); };
   if (buddy) { seat.type = 'button'; seat.setAttribute('aria-label', moods.mascot.name); seat.append(buddy.canvas); seat.onclick = () => buddy.act('shed', 4000); $('.quest').prepend(seat); }
-  const steps = $('.quest > ol');
-  if (steps) {
-    const guide = node('details', '', 'quest-guide'), title = node('summary', '노래 모으는 방법');
-    guide.open = true;
-    steps.before(guide); guide.append(title, steps);
+  // 상점 그림은 방울이와 같은 도트로 찍고, 관리자 홈에 처음 들어올 때 한 번만 그린다
+  const room = node('div', '', 'quest-room'), scene = node('canvas', '', 'quest-scene'); let drawn = false;
+  const drawScene = () => {
+    if (!buddy || drawn) return;
+    drawn = true;
+    const { box, shell, art } = moods.decor.SHOP;
+    room.innerHTML = `<svg viewBox="${box.join(' ')}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${shell()}</svg>`;
+    dots(art(), box, box[2] * 2, box[3] * 2).then((picture) => { scene.width = picture.width; scene.height = picture.height; scene.getContext('2d').drawImage(picture, 0, 0); })
+      .catch((error) => { drawn = false; console.warn('상점을 그리지 못했어요', error); });
+  };
+  if (buddy) {
+    const welcome = node('div', '', 'quest-welcome'), status = node('div', '', 'quest-status');
+    for (const n of [room, scene]) n.setAttribute('aria-hidden', 'true');
+    welcome.append(room, scene, $('.quest h2'), $('.quest-line'), seat);
+    status.append($('.quest-count'), $('#sound-toggle'), $('#quest-bar'));
+    $('.quest').append(welcome, status, $('.actions')); // 버튼까지 한 방 안에 둔다
   }
   // 솔방울 뽑기: 뽑기권 아래에 둔다
   const { goods } = moods, purse = node('div', '', 'cones'), count = node('b'), spins = [];
@@ -55,22 +66,14 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   $('header').insertBefore(controls, $('header nav'));
   //  방문 수는 다이어리 왼쪽 페이지의 사진 위에 둔다.
   $('.profile-paper').prepend($('.profile-visits'));
-  // 관리자 프로필의 아래쪽: 옛 미니홈피의 HISTORY와 홈주인/나 책갈피.
+  // 관리자 프로필의 아래쪽: HISTORY와 방울이의 이름·생일.
   if (moods.mascot) {
     const history = node('section', '', 'shop-profile-history'), heading = node('h3', 'HISTORY');
     history.setAttribute('aria-label', '관리자 홈주인 정보');
     const person = node('p', '', 'shop-profile-person');
     const birthday = node('time', '2026.08.06'); birthday.dateTime = '2026-08-06'; birthday.setAttribute('aria-label', '생년월일 2026년 8월 6일');
     person.append(node('b', moods.mascot.name), birthday);
-    const shortcuts = node('nav', '', 'shop-profile-shortcuts'), host = node('span', '홈주인'), me = node('button', '나');
-    shortcuts.setAttribute('aria-label', '프로필 바로가기');
-    host.setAttribute('aria-current', 'page'); me.type = 'button'; me.setAttribute('aria-label', '나의 미니홈피로 가기');
-    me.onclick = () => mine.click(); shortcuts.append(host, me);
-    const pals = node('select', '', 'shop-profile-pals'), empty = node('option', '★ 나의 일촌 ─────');
-    pals.setAttribute('aria-label', '나의 일촌 · 등록된 일촌 없음'); pals.title = '아직 등록된 일촌이 없어요.';
-    pals.disabled = true; pals.append(empty);
-    const picker = node('div', '', 'shop-profile-picker'); picker.append(shortcuts, pals);
-    history.append(heading, person, picker); $('.profile-paper').append(history);
+    history.append(heading, person); $('.profile-paper').append(history);
   }
   const roomFooter = node('div', '', 'home-room-footer'), roomHint = node('p', '친구가 뽑은 노래도 함께 둘러보세요.', 'home-room-hint'), album = node('button', '', 'home-album-link');
   album.type = 'button'; album.onclick = () => $('#tab-dex').click();
@@ -108,22 +111,31 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   };
   // 친구 목록에서 누르면 그 친구 홈으로 가지 않고 내 홈에 머문다
   const settleFriend = async (button, body) => { button.disabled = true; try { await call('', body); render(await call()); } catch { message.textContent = FAILED; button.disabled = false; } };
-  ($('#random-play') ?? $('#pull')).before($('#sound-toggle')); // 뽑기 버튼 아래에는 뽑기권만 둔다
+  if (!buddy) ($('#random-play') ?? $('#pull')).before($('#sound-toggle')); // 뽑기 버튼 아래에는 뽑기권만 둔다
+  const narrow = matchMedia('(max-width: 760px)');
+  narrow.addEventListener('change', () => { if (shop) (narrow.matches ? $('.shop-profile-history') : tools).append($('#restart')); });
+  // 넓은 화면의 관리자 홈은 머리글이 한 줄이라, 가게 이름 아래 글을 오른쪽 상자의 첫 줄에 둔다
+  const wide = matchMedia('(min-width: 961px)');
+  const placeTop = (store) => { if (store && wide.matches) $('#view-gacha').prepend(description); else identity.append(description); };
+  wide.addEventListener('change', () => placeTop(shop));
   const context = (kind) => {
     const own = kind === 'own', store = kind === 'shop';
     const main = $('.home-main');
+    placeTop(store);
     $('.actions').hidden = !store;
+    if (store) $('header h1').after($('.profile-visits')); else $('.profile-paper').prepend($('.profile-visits')); // 관리자 홈은 로고 자리에 방문 수를 둔다
     const sections = store
       ? ['.quest', '.actions', '.room-desk', '#error', '.intro', '#envelope', '.home-guests', '.home-room-footer', '.home-edit', '.home-social']
-      : ['.intro', '#envelope', '.home-guests', '.home-room-footer', '.home-edit', '.home-social', '.quest', '.room-desk', '.actions', '#error']; // 뒤의 셋은 관리자 홈에서만 보인다
+      : ['.intro', '#envelope', '.home-guests', '.home-room-footer', '.home-edit', '.home-social', '.quest', '.room-desk', '.actions', '#error']; // 뒤의 뽑기는 관리자 홈에서만 보인다
     // 화면 순서와 키보드·스크린리더가 만나는 순서를 함께 맞춘다.
-    for (const selector of sections) { const section = main.querySelector(selector); if (section) main.append(section); }
+    for (const selector of sections) { const section = main.querySelector(selector); if (section?.parentElement === main) main.append(section); }
     role.textContent = store ? '관리자 미니홈피' : own ? '나의 미니홈피' : '친구의 미니홈피';
-    description.textContent = store ? `노래${moods.spins ? '와 꾸미기 아이템을' : '를'} 함께 모으는 곳.` : own ? '내 방과 캐릭터를 꾸미는 곳.' : '친구의 방과 뽑은 노래를 구경해 보세요.';
+    description.textContent = store ? '' : own ? '내 방과 캐릭터를 꾸미는 곳.' : '친구의 방과 뽑은 노래를 구경해 보세요.';
     lines('.sound-note b', store ? '♫ 우리 모두의 앨범' : own ? '작은 방, 나만의 취향' : '반가워요, 어서 오세요');
     lines('.sound-note > span', store ? '뽑은 노래는 우리의 음악앨범에 담겨요.' : own ? '뽑은 노래는 관리자 홈에 있는 우리의 음악앨범에 담겨요.' : '친구가 뽑은 노래도 들어 보세요.');
     $('#envelope').setAttribute('aria-label', own ? '내 방' : '친구의 방'); $('#envelope').setAttribute('role', 'group');
-    if (own || store) tools.append($('#restart')); else $('.room-desk .who').append($('#restart')); // 새로 시작하기는 내 홈과 관리자 홈의 머리글에 있다
+    if (store && narrow.matches) $('.shop-profile-history').append($('#restart')); // 휴대폰의 관리자 홈에서는 자주 쓰지 않는 버튼을 프로필 맨 아래로 내린다
+    else if (own || store) tools.append($('#restart')); else $('.room-desk .who').append($('#restart')); // 새로 시작하기는 내 홈과 관리자 홈의 머리글에 있다
     $('#tab-gacha').textContent = store ? '관리자 홈' : '내 홈';
     for (const selector of ['.intro', '#envelope']) $(selector).hidden = store; // 관리자 홈에는 방이 없다
     for (const tab of ['#tab-dex', '#tab-wish']) if ($(tab)) $(tab).hidden = own; // 내 홈에는 음악앨범과 노래 요청이 없다. 관리자 홈에서 연다
@@ -237,13 +249,13 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
       if (shop) return;
       serial++; current = null; shop = true;
       document.body.dataset.home = 'shop';
-      context('shop');
+      context('shop'); drawScene();
       document.documentElement.style.removeProperty('--home-accent');
       view.stop();
       for (const n of document.querySelectorAll('.blank')) n.classList.remove('blank');
       $('.flow').classList.remove('still'); $('.cover-sticker').hidden = false;
       renderShop();
-      owner.textContent = '방울이의 음악 상점';
+      owner.textContent = '방울레코드';
       $('.profile-art').classList.remove('photo');
       edit.hidden = share.hidden = report.hidden = true; mine.hidden = false; message.textContent = '';
       const url = new URL(location.href); url.searchParams.delete('home'); history.replaceState(null, '', url);

@@ -87,8 +87,6 @@ body[data-home="shop"] .quest ol { grid-template-columns: 1fr 1fr; gap: 14px; ma
 body[data-home="shop"] .quest li { font-size: 14px; line-height: 1.7; }
 body[data-home="shop"] .quest li b { color: #537f7a; font-size: 16px; }
 body[data-home="shop"] .quest li::before { background: #7fa599; }
-.quest-guide { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #c0d7ca; color: #6b8c7d; font-size: 14px; }
-.quest-guide summary { min-height: 30px; cursor: pointer; }
 body[data-home="shop"] #view-gacha .home-main .actions { order: 3; display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 10px; margin: 0; padding: 8px 22px 20px; border: 1px solid #b6cfd0; border-width: 0 1px; border-radius: 0; background: #eaf4f2; }
 body[data-home="shop"] .home-main .actions .primary { flex: 1 1 140px; min-height: 62px; padding: 13px; font-size: 20px; line-height: 1.5; }
 body[data-home="shop"] .home-main .actions #pull { border-color: #d5b084; color: #a47340; background: #fffdf6; box-shadow: 0 2px 0 #d4b996; }
@@ -150,7 +148,7 @@ body[data-home="shop"] .recent-meta { color: #a2a98e; font-size: 13px; }
   .home-edit button b { font-size: 14px; letter-spacing: -.6px; }
   .home-edit button small { font-size: 11px; letter-spacing: -.4px; white-space: normal; }
   .home-social { font-size: 14px; }
-  .home-social summary, .quest-guide summary { min-height: 44px; }
+  .home-social summary { min-height: 44px; }
   body[data-home] .home-main .intro h2 { font-size: 27px; }
   body[data-home] .home-main .intro .flow { flex-basis: 100%; font-size: 15px; }
   body[data-home] .home-main .envelope { padding: 10px 0; }

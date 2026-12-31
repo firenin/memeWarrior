@@ -18,7 +18,7 @@ if (GAME.song) {
   const heading = el('div', '', 'admin-heading'), title = $('title');
   title.before(heading);
   heading.append(el('span', '솔솔노래 관리 노트', 'admin-eyebrow'), title, el('p', '우리의 음악앨범을 함께 돌보는 공간.', 'admin-lead'));
-  const tools = el('div', '', 'admin-tools'), back = el('a', '음악 상점으로');
+  const tools = el('div', '', 'admin-tools'), back = el('a', '방울레코드로');
   back.href = '/?shop';
   tools.append(back, $('logout')); document.querySelector('header').append(tools);
   const skin = el('link'); skin.rel = 'stylesheet'; skin.href = '/cards.css'; document.head.append(skin);
@@ -29,7 +29,10 @@ const say = (text) => { $('message').textContent = text; };
 
 // 탭: 이 게임에 있는 일만 보인다. 보던 탭은 주소(#)에 남아 새로고침해도 이어진다
 const TABS = { tickets: true, wishes: Boolean(GAME.wishes), lights: Boolean(GAME.song), photos: Boolean(GAME.moods), players: true };
-if (GAME.moods) $('tab-tickets').dataset.name = '뽑기권·솔방울';
+// 솔솔노래에서는 뽑기권을 '알'이라고 부른다(game.js의 ticket)
+const [TICKET, TICKET_UNIT] = GAME.ticket ?? ['뽑기권', '장'];
+if (GAME.ticket) for (const n of document.querySelectorAll('option, th, label, h2, h3, p, button')) for (const t of n.childNodes) if (t.nodeType === 3) t.data = t.data.replaceAll('뽑기권', TICKET);
+$('tab-tickets').dataset.name = GAME.moods ? `${TICKET}·솔방울` : TICKET;
 const names = Object.keys(TABS).filter((name) => TABS[name]), tabs = {};
 const TAB_HINTS = { tickets: '충전 요청 · 선물', wishes: '신청곡 확인', lights: '곡 시작 지점', photos: '신고된 사진', players: '보유 현황' };
 for (const name of Object.keys(TABS)) $(`tab-${name}`).hidden = true;
@@ -83,10 +86,10 @@ async function run(body, done = '') {
 function requestNode(r) {
   const item = el('li');
   item.append(el('b', r.nick), el('time', when(r.at)), el('div', r.message || '(메시지 없음)'));
-  if (r.status) item.append(el('div', r.status === 'ok' ? `${r.given}장 보냄` : '거절함'));
+  if (r.status) item.append(el('div', r.status === 'ok' ? `${r.given}${TICKET_UNIT} 보냄` : '거절함'));
   else {
     const answers = el('div', '', 'answers');
-    for (const [label, amount] of [['10장 주기', 10], ['30장 주기', 30], ['거절', 0]]) {
+    for (const [label, amount] of [[`10${TICKET_UNIT} 주기`, 10], [`30${TICKET_UNIT} 주기`, 30], ['거절', 0]]) {
       const button = el('button', label);
       button.onclick = () => run({ answer: r.n, amount }, amount ? `${r.nick} 님에게 ${amount}장을 보냈어요.` : `${r.nick} 님의 요청을 거절했어요.`);
       answers.append(button);
@@ -205,7 +208,7 @@ $('gift-what').hidden = !GAME.moods;
 $('gift-kind').onchange = () => { $('gift-amount').max = $('gift-kind').value === 'cones' ? 10000 : 100; };
 $('gift').onsubmit = (event) => {
   event.preventDefault();
-  const nick = $('gift-to').value, amount = Number($('gift-amount').value), cones = GAME.moods && $('gift-kind').value === 'cones', what = cones ? `솔방울 ${amount}개` : `뽑기권 ${amount}장`;
+  const nick = $('gift-to').value, amount = Number($('gift-amount').value), cones = GAME.moods && $('gift-kind').value === 'cones', what = cones ? `솔방울 ${amount}개` : `${TICKET} ${amount}${TICKET_UNIT}`;
   if (!nick && !confirm(`모든 유저에게 ${what}씩 보낼까요?`)) return;
   run({ ...(nick ? { nick } : { all: true }), ...(cones && { cones }), amount }, `${nick ? `${nick} 님` : '모든 유저'}에게 ${what}${cones ? '를' : '을'} 보냈어요.`);
 };

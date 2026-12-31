@@ -71,8 +71,8 @@ const locker = ({ goods }, home, ui, buy, part, value) => {
   ui.blocked = () => { const names = unpaid().map(goods.nameOf); return names.length ? `아직 없는 물건이 있어 저장할 수 없어요: ${names.join(', ')}` : ''; };
   return {
     locked, tally,
-    // 움짤을 보고 만든 춤이 먼저, 그다음은 가진 것이 먼저다
-    sort: (key, items) => Object.entries(items).sort(([a, x], [b, y]) => Boolean(y.gif) - Boolean(x.gif) || locked(`${key}:${a}`) - locked(`${key}:${b}`)),
+    // '없음', 움짤을 보고 만든 춤과 2000년대 물건, 가진 것 차례다
+    sort: (key, items) => Object.entries(items).sort(([a, x], [b, y]) => (b === 'none') - (a === 'none') || Boolean(y.gif) - Boolean(x.gif) || goods.y2k(`${key}:${b}`) - goods.y2k(`${key}:${a}`) || locked(`${key}:${a}`) - locked(`${key}:${b}`)),
     wire(button, id, use) { button.onclick = use; if (locked(id)) button.append(cone(goods.priceOf(id), 'deco-price')); },
   };
 };

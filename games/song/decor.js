@@ -173,4 +173,32 @@ function layers(room, guests = []) {
   return list.sort((p, q) => p.depth - q.depth || (p.id === 'me' ? -1 : q.id === 'me' ? 1 : p.i - q.i));
 }
 
-export const DECOR = { FLOOR, WALL, COLORS, VIEWS, EMPTY, MAX_ITEMS, fit, locate, check, read, base, art, layers, seats, ink, pointOf, lift };
+// 관리자 홈의 상점. shell은 벽과 바닥이고 어떤 너비에서도 패널을 채우도록 box 밖으로 길게 그린다. art는 그 위에 놓는 물건이다
+const SHOP = { box: [-100, 0, 380, 185], shell() {
+  const FAR = 900, edge = (z) => +(90 - z + FAR * K).toFixed(1), left = 150 - FAR, end = 150 + FAR;
+  // 기타가 서 있는 왼쪽 벽의 낙서. 벽의 기울기에 맞추고, 글을 적는 위쪽은 비워 둔다
+  const word = (x, y, size, color, text) => `<text x="${x}" y="${y}" font-size="${size}" fill="${color}" stroke="none">${text}</text>`;
+  const scrawl = `<g transform="matrix(1 ${-K} 0 1 150 90)" shape-rendering="auto" fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" opacity=".85">
+    <g class="scrawl-near" transform="translate(-62 40)">${word(-116, -99, 14, '#b0623a', '우정 뽀에버')}<path d="M-66-101c-7-5-5-10-1-8 3-4 7 1 1 8z" stroke="#c94f4f"/></g><g class="scrawl-far">
+    ${word(-192, -68, 17, '#b0623a', '우정 뽀에버')}<path d="M-130-71c-7-5-5-10-1-8 3-4 7 1 1 8z" stroke="#c94f4f"/><path d="M-191-64q16 3 30 0t26 1" stroke="#dc9a4e"/>
+    ${word(-246, -30, 15, '#6f5a4b', '방울이 왔다감')}
+    <g stroke="#5f8f5c"><circle cx="-178" cy="-49" r="8"/><path d="M-181-51v1M-175-51v1M-182-46q4 4 8 0"/></g>
+    <path d="m-140-61 2.500 6 6.500.5-5 4 1.500 6.500-5.500-3.500-5.500 3.500 1.500-6.500-5-4 6.500-.5z" stroke="#d1913a"/>
+    <g stroke="#5b7f96"><path d="M-226-68v24M-218-68v24M-234-60h24M-234-52h24"/><path d="m-232-66 4 4m0-4-4 4M-224-58l4 4m0-4-4 4M-216-50l4 4m0-4-4 4"/><circle cx="-222" cy="-64" r="2.200"/><circle cx="-214" cy="-56" r="2.200"/></g>
+    <path d="M-201-42v-13l9-2v13" stroke="#8a6a9c"/><g fill="#8a6a9c" stroke="none"><ellipse cx="-203" cy="-42" rx="2.600" ry="2"/><ellipse cx="-194" cy="-44" rx="2.600" ry="2"/></g>
+    <g stroke="#c0596a"><path d="M-304-62q18-22 36 0q-4.500-4-9 0q-4.500-4-9 0q-4.500-4-9 0q-4.500-4-9 0zM-286-73v45q0 4 4 3"/></g>${word(-301, -44, 13, '#6f5a4b', '너')}${word(-279, -44, 13, '#6f5a4b', '나')}</g></g>`;
+  const planks = Array.from({ length: 64 }, (_, i) => `M${at(0, 14 + i * 14)}L${at(FAR, 14 + i * 14)}`).join('');
+  const seams = Array.from({ length: 64 }, (_, i) => Array.from({ length: 9 }, (_, n) => `M${at(30 + n * 84 + i % 3 * 28, i * 14)}l-14 ${14 * K}`).join('')).join('');
+  return `<path d="M${left}-400H150V90L${left} ${edge(0)}z" fill="#fbeedb"/><path d="M150-400H${end}V${edge(0)}L150 90z" fill="#f5e3cb"/><path d="M150 90 ${end} ${edge(0)}V900H${left}V${edge(0)}z" fill="#dcb58d"/>`
+    + `<path transform="translate(150 90)" d="${planks}${seams}" fill="none" stroke="#cda47b" stroke-width=".8"/>`
+    + `<path d="M150 84 ${left} ${edge(6)}v6L150 90z" fill="#c79a78"/><path d="M150 84 ${end} ${edge(6)}v6L150 90z" fill="#b98a6a"/><path d="M150-400V84" stroke="#e3c9ab"/>${scrawl}`;
+}, art() {
+  const room = { ...EMPTY, items: [
+    ['ruground', 76, 91, 0], ['sofared', 68, 16, 0], ['bookcase', 21, 8, 0], ['table', 92, 50, 0], ['turntable', 92, 50, 0],
+    ['speaker', 12, 72, 0], ['tv', 20, 122, 1], ['cds', 109, 50, 0], ['lamp', 114, 18, 0], ['guitar', 10, 164, 0], ['lp', 36, 60, 0], ['polaroids', 74, 56, 1],
+  ] };
+  const view = VIEWS[1], frame = `<path d="m42 68 55-23v48l-55 23z" fill="${view.sky}" stroke="#a87a61" stroke-width="3"/><path d="m46 95 14-15 12 4 20-18v25l-46 19z" fill="${view.hill}"/>${view.art}<path d="m69 57 1 48M43 91l54-23" stroke="#fff6e4" stroke-width="2"/><path d="m35 68 5-2v52l-5-3zm64-27 5 4v47l-5 2z" fill="#c98463"/>`;
+  return wrap(frame) + layers(room).filter((part) => part.id !== 'me').map(({ id, side, x, y }) => `<g transform="translate(${x} ${y})">${art(id, side)}</g>`).join('');
+} };
+
+export const DECOR = { SHOP, FLOOR, WALL, COLORS, VIEWS, EMPTY, MAX_ITEMS, fit, locate, check, read, base, art, layers, seats, ink, pointOf, lift };

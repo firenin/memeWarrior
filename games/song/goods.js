@@ -13,9 +13,15 @@ const FREE = {
   bottom: ['pants', 'shorts', 'skirt'], shoes: ['sneakers', 'loafers'], hand: ['none'], back: ['none'], dance: ['nod', 'wave'],
   room: ['chair', 'table', 'plant', 'rug', 'lamp', 'photo', 'clock', 'calendar'],
 };
+// 2000년대에 유행한 물건. 고르는 화면에서 '없음' 다음, 맨 앞에 온다
+const Y2K = {
+  hair: ['mush', 'ulzzang', 'horn', 'leaf', 'foil'], face: ['hoop'], hat: ['trucker', 'hairband'], top: ['rainbow', 'zipup', 'layer'],
+  bottom: ['cargo', 'skinny', 'tiered'], shoes: ['fur', 'wheels'], hand: ['phone', 'mp3'],
+};
 const ROOM = { ...DECOR.FLOOR, ...DECOR.WALL };
 const itemOf = (id) => { const [key, name] = id.split(':'); return key === 'room' ? ROOM[name] : MINIMI.PARTS[key].items[name]; };
 const free = (id) => { const [key, name] = id.split(':'); return FREE[key].includes(name); };
+const y2k = (id) => { const [key, name] = id.split(':'); return Boolean(Y2K[key]?.includes(name)); };
 const KINDS = {
   minimi: { name: '미니미', items: Object.entries(MINIMI.PARTS).flatMap(([key, { items }]) => Object.keys(items).map((name) => `${key}:${name}`)).filter((id) => !free(id)) },
   room: { name: '방 물건', items: Object.keys(ROOM).map((name) => `room:${name}`).filter((id) => !free(id)) },
@@ -23,4 +29,4 @@ const KINDS = {
 // 꾸민 값(방이나 캐릭터)에 들어 있는, 뽑아야 쓸 수 있는 물건들
 const used = (part, value) => [...new Set(part === 'decor' ? value.items.map(([name]) => `room:${name}`) : Object.keys(MINIMI.PARTS).map((key) => `${key}:${value[key]}`))].filter((id) => !free(id));
 
-export const GOODS = { COST, ICON, priceOf: (id) => PRICE[id.split(':')[0]], EARN, KINDS, free, used, nameOf: (id) => itemOf(id).name };
+export const GOODS = { COST, ICON, priceOf: (id) => PRICE[id.split(':')[0]], EARN, KINDS, free, y2k, used, nameOf: (id) => itemOf(id).name };

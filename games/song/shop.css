@@ -78,7 +78,6 @@ body[data-home="shop"] #wish-title { border-color: var(--shell-line); color: var
 /* 나머지 글자와 줄 */
 body[data-home="shop"] #recent-title { color: var(--bark); }
 body[data-home="shop"] footer b, body[data-home="shop"] .foot-mail > span { color: var(--leaf); }
-body[data-home="shop"] .quest-guide { border-color: var(--shell-line); }
 body[data-home="shop"] .home-main #sound-toggle[aria-pressed="true"]::after { background: radial-gradient(circle at 29px 11px, #fff 0 8px, #fff0 8.6px) #5c955c; }
 body[data-home="shop"] header > nav #progress { font: 500 13px/1.5 "Noto Sans KR", sans-serif; letter-spacing: -.4px; }
 
@@ -145,8 +144,6 @@ body[data-home="shop"] #view-gacha .quest-mascot { width: 150px; margin: -4px 0 
 body[data-home="shop"] .quest h2 { line-height: 1.5; }
 body[data-home="shop"] #view-gacha .quest :is(.quest-lead, .quest-count, li) { color: #79624f; }
 body[data-home="shop"] .quest-line { margin-bottom: 12px; }
-body[data-home="shop"] .quest-guide { margin-top: 14px; padding-top: 11px; }
-body[data-home="shop"] .quest-guide summary { min-height: 40px; color: #806a55; }
 body[data-home="shop"] .home-main .actions .primary { border-radius: 4px; }
 body[data-home="shop"] #recent { border-radius: 5px; background: #fbf6ed; }
 body[data-home="shop"] .recent .recent-lists { border-radius: 3px; background: #fffffc; }
@@ -159,7 +156,6 @@ body[data-home="shop"] .home-profile .profile-paper { border-color: #d5bda7; }
 @media (max-width: 760px) {
   body[data-home="shop"] #view-gacha .quest-mascot { width: 100px; margin: 0 -3px 0 8px; }
   body[data-home="shop"] #view-gacha .quest { padding-top: 17px; }
-  body[data-home="shop"] .quest-guide summary { min-height: 44px; }
   body[data-home="shop"] .home-main .actions .primary { min-height: 52px; }
   body[data-home="shop"] #recent { padding: 12px; }
 }
@@ -167,30 +163,23 @@ body[data-home="shop"] .home-profile .profile-paper { border-color: #d5bda7; }
   body[data-home="shop"] #view-gacha .quest-mascot { width: 84px; }
 }
 
-/* 참고 시안의 Update news: 왼쪽 소식 세 줄, 오른쪽 작은 집계표. */
+/* Update news의 두 칸은 같은 높이에서 각각 스크롤한다. */
 body[data-home="shop"] #view-gacha #recent.music-news { padding: 0 0 12px; border: 0; border-bottom: 1px dotted var(--shell-line); border-radius: 0; background: transparent; }
-body[data-home="shop"] #view-gacha #recent.music-news .recent-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 7px; padding: 0 0 3px; border: 0; border-bottom: 1px solid #bbc9c7; }
-body[data-home="shop"] .music-news #recent-title { position: static; display: flex; align-items: baseline; gap: 8px; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; white-space: normal; color: #4d8791; font: 700 16px/1.5 Verdana, "Noto Sans KR", sans-serif; letter-spacing: -.4px; }
+body[data-home="shop"] #view-gacha #recent.music-news .recent-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 7px; padding: 0 0 3px; border: 0; border-bottom: 1px solid var(--shell-line); }
+body[data-home="shop"] .music-news #recent-title { position: static; display: flex; align-items: baseline; gap: 8px; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; white-space: normal; color: var(--bark); font: 700 16px/1.5 Verdana, "Noto Sans KR", sans-serif; letter-spacing: -.4px; }
 .music-news #recent-title small { color: #9c9e97; font: 10px/1.5 Verdana, sans-serif; letter-spacing: 0; }
-body[data-home="shop"] .music-news-summary { display: grid; grid-template-columns: minmax(0, 1fr) 240px; align-items: center; gap: 18px; }
+body[data-home="shop"] .music-news-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px; }
+.music-news .news-column { min-width: 0; }
+.music-news .news-column + .news-column { padding-left: 18px; border-left: 1px dotted #cbd1c8; }
+.music-news .news-column h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 4px; padding: 3px 5px 3px 0; color: #8a5640; font: 700 13px/1.6 "Noto Sans KR", sans-serif; }
 body[data-home="shop"] .music-news .news-feed { display: block; height: 84px; min-width: 0; margin: 0; padding: 0 4px 0 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-gutter: stable; scrollbar-color: #c5cfc6 transparent; list-style: none; }
 body[data-home="shop"] .music-news .news-feed li { min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 body[data-home="shop"] .news-headline { display: flex; align-items: baseline; gap: 6px; width: 100%; min-width: 0; min-height: 28px; padding: 3px 0; border: 0; background: transparent; box-shadow: none; color: #665f56; text-align: left; font: 14px/1.6 "Noto Sans KR", sans-serif; }
 .music-news .news-headline::before { content: '·'; flex: none; color: #7d8d87; }
-.music-news .news-tag { flex: none; color: #a57960; font-size: 12px; }
-.music-news .news-tag::before { content: '['; }
-.music-news .news-tag::after { content: ']'; }
-.music-news .tier .news-tag { color: #61858b; }
 .music-news .news-headline-text { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
-.music-news .news-counters { display: grid; align-content: start; padding: 2px 10px; border: 1px solid #d4d7d1; background: #eeefeb; }
-body[data-home="shop"] .music-news-brief { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; min-height: 30px; padding: 4px 2px; border: 0; border-radius: 0; background: transparent; color: #6d746e; text-align: left; box-shadow: none; }
-body[data-home="shop"] .music-news-brief + .music-news-brief { border-top: 1px dotted #c7ccc5; }
-body[data-home="shop"] .music-news-brief:hover { color: #397f8b; background: #fff9; }
-body[data-home="shop"] .music-news-brief[aria-pressed="true"] { color: #397f8b; background: #dde8e3; font-weight: 700; }
-.music-news .news-label { font: 13px/1.5 "Noto Sans KR", sans-serif; }
-.music-news .news-count { display: flex; align-items: center; gap: 7px; color: #cf814e; font: 700 13px/1.5 Consolas, monospace; }
-.music-news .news-count::before { content: '/'; color: #9ca49b; font-weight: 400; }
-.music-news .news-count::after { content: ''; width: 4px; height: 4px; background: #dc9567; }
+.music-news .news-count { color: #b88760; font: 12px/1.5 Consolas, monospace; white-space: nowrap; }
+.music-news .news-empty { color: #a6a18f; }
+.music-news .news-feed:focus-visible { outline: 2px solid #83a5a6; outline-offset: 1px; }
 @media (max-width: 960px) {
   body[data-home="shop"] #view-gacha .pull-box { display: contents; }
   body[data-home="shop"] #view-gacha #recent.music-news { order: 0; }
@@ -198,13 +187,12 @@ body[data-home="shop"] .music-news-brief[aria-pressed="true"] { color: #397f8b; 
   body[data-home="shop"] #view-gacha .home-profile { order: 2; }
 }
 @media (max-width: 600px) {
-  body[data-home="shop"] .music-news-summary { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .music-news .news-counters { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 2px 8px; }
-  body[data-home="shop"] .music-news-brief { gap: 5px; }
-  body[data-home="shop"] .music-news-brief + .music-news-brief { margin-left: 8px; padding-left: 8px; border-top: 0; border-left: 1px dotted #c7ccc5; }
+  body[data-home="shop"] .music-news-summary { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .music-news .news-column + .news-column { padding: 8px 0 0; border-left: 0; border-top: 1px dotted #cbd1c8; }
+  body[data-home="shop"] .music-news .news-feed { height: 68px; }
 }
 
-/* 관리자 프로필의 HISTORY와 작은 일촌 선택 상자. */
+/* 관리자 프로필의 HISTORY. */
 .shop-profile-history { display: none; }
 body[data-home="shop"] .shop-profile-history { display: block; min-width: 0; margin-top: auto; padding-top: 18px; }
 .shop-profile-history h3 { display: flex; align-items: center; gap: 5px; margin: 0 0 8px; padding-bottom: 5px; border-bottom: 1px solid #c6c9c1; color: #8e998f; font: 12px/1.5 Consolas, Dotum, monospace; letter-spacing: .5px; }
@@ -213,13 +201,136 @@ body[data-home="shop"] .shop-profile-history { display: block; min-width: 0; mar
 .shop-profile-person { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 9px; margin: 0 0 13px; color: #6b726c; font: 13px/1.7 "Noto Sans KR", sans-serif; }
 .shop-profile-person b { color: #63858b; font-size: 15px; }
 .shop-profile-person time { color: #9c7b5e; font: 12px/1.7 Consolas, monospace; white-space: nowrap; }
-.shop-profile-picker { padding: 0 6px 6px; border: 1px solid #c2c9c2; border-radius: 3px; background: #f1f2eb; }
-body[data-home="shop"] .shop-profile-shortcuts { position: static; display: flex; flex-direction: row; align-items: end; gap: 0; width: auto; margin: -1px -6px 6px; padding: 0; border: 0; border-bottom: 1px solid #c2c9c2; }
-body[data-home="shop"] .shop-profile-shortcuts > :is(span, button) { display: grid; place-items: center; flex: none; width: auto; min-width: 44px; min-height: 31px; margin: 0 0 -1px; padding: 4px 9px; border: 0; border-right: 1px solid #c2c9c2; border-bottom: 1px solid #c2c9c2; border-radius: 0; background: #e7ebe4; color: #7b8980; font: 13px/1.5 "Noto Sans KR", sans-serif; box-shadow: none; }
-body[data-home="shop"] .shop-profile-shortcuts > [aria-current] { border-bottom-color: #fffffc; background: #fffffc; color: #627a73; }
-body[data-home="shop"] .shop-profile-shortcuts > button:hover { background: #fffdf6; color: #4e8792; }
-body[data-home="shop"] .shop-profile-pals { display: block; width: 100%; min-width: 0; height: 27px; padding: 2px 3px; border: 1px solid #9bb2b6; border-radius: 1px; background: #dbe9e9; color: #627d84; opacity: 1; font: 12px/1.5 Dotum, "돋움", sans-serif; -webkit-text-fill-color: #627d84; }
 @media (max-width: 960px) {
   body[data-home="shop"] .shop-profile-history { grid-column: 1 / -1; margin-top: 4px; padding-top: 8px; }
 }
 
+/* 메인뷰: 패널 전체가 방울이의 상점 한 칸이다. 벽과 바닥은 버튼 뒤까지 이어지고, 읽을 숫자는 밝은 종이에, 버튼은 비치지 않는 색으로 바닥 위에 놓는다.
+   --u는 상점 그림의 한 칸이고 그림, 벽 모서리, 방울이가 모두 이 값으로 함께 커지고 작아진다. */
+body[data-home="shop"] #view-gacha .quest { container-type: inline-size; overflow: hidden; padding: 0; border-bottom: 1px solid var(--shell-line); border-radius: 5px; background: #fbeedb; }
+.quest-welcome { --u: 1.5px; position: relative; min-height: calc(180 * var(--u)); padding: 24px 22px; }
+.quest-room svg { display: block; width: 100%; height: 100%; overflow: visible; }
+:is(.quest-room, .quest-scene) { position: absolute; right: 0; bottom: 0; width: calc(380 * var(--u)); height: calc(185 * var(--u)); pointer-events: none; }
+body[data-home="shop"] .quest-welcome h2 { position: relative; padding: 0; font-size: 27px; }
+body[data-home="shop"] #view-gacha .quest-welcome .quest-line { position: relative; display: block; width: max-content; max-width: min(20em, 100%); margin: 6px 0 0; word-break: keep-all; }
+body[data-home="shop"] #view-gacha .quest-welcome .quest-lead { color: #79583f; }
+body[data-home="shop"] #view-gacha .quest-welcome #tickets { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 14px; color: #79583f; text-align: left; }
+body[data-home="shop"] #view-gacha .quest-welcome #tickets[hidden] { display: none; }
+body[data-home="shop"] #view-gacha .quest-welcome #ticket-count { color: #a04f28; font-size: 21px; }
+body[data-home="shop"] #view-gacha .quest-mascot { position: absolute; right: calc(116 * var(--u)); bottom: calc(14 * var(--u)); width: calc(62 * var(--u)); margin: 0; }
+.quest-status { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 22px; position: relative; margin: 10px 22px 0; padding: 9px 16px 13px; border: 1px solid #b98a6a; border-radius: 5px; background: #fffaf0; box-shadow: 0 2px #a9795a; }
+body[data-home="shop"] #view-gacha .quest-status .quest-count { justify-content: flex-start; gap: 2px 22px; margin: 0; font-size: 14px; white-space: nowrap; }
+body[data-home="shop"] .quest-status .quest-count b { margin-left: 4px; color: #a04f28; font-size: 20px; }
+body[data-home="shop"] .quest-status #sound-toggle { grid-column: auto; padding: 4px 0; border: 0; background: none; }
+.quest-status progress { grid-column: 1 / -1; margin: 0; }
+body[data-home="shop"] #view-gacha .home-main .actions { position: relative; padding: 12px 22px 22px; border: 0; background: none; box-shadow: none; }
+/* 누를 수 없을 때도 바닥이 비치지 않게 색으로만 흐리게 한다 */
+body[data-home="shop"] #view-gacha .home-main .actions .primary:disabled { border-color: #c9a98e; background: #f6eadb; color: #96755f; box-shadow: 0 2px 0 #b98a6a; opacity: 1; }
+body[data-home="shop"] .home-main .actions #random-play, body[data-home="shop"] .home-main .actions #pull { border-color: #a87a61; background: #fffdf8; color: #7d4a35; box-shadow: 0 3px 0 #a9795a; }
+body[data-home="shop"] .home-main .actions #random-play:hover:not(:disabled) { background: #fff3e4; }
+@container (max-width: 700px) {
+  .quest-welcome { --u: 1.1px; min-height: 246px; }
+  .quest-status { column-gap: 10px; }
+  body[data-home="shop"] #view-gacha .quest-status .quest-count { column-gap: 14px; }
+}
+@container (max-width: 520px) {
+  .quest-welcome { --u: 1px; min-height: 0; padding: 14px 14px 160px; }
+  body[data-home="shop"] .quest-welcome h2 { font-size: 22px; }
+  body[data-home="shop"] #view-gacha .quest-welcome #tickets { margin-top: 4px; }
+  body[data-home="shop"] #view-gacha .quest-welcome .quest-line { margin-top: 2px; }
+  body[data-home="shop"] #view-gacha .quest-welcome .quest-lead { line-height: 1.5; }
+  .quest-status { gap: 0 10px; margin: 6px 10px 0; padding: 4px 10px 6px; }
+  body[data-home="shop"] #view-gacha .quest-status .quest-count { font-size: 13px; }
+  .quest-count span + span { display: none; } /* 숨겨진 곡 수는 앞의 두 숫자로 알 수 있다. 좁을 때는 한 줄로 줄여 뽑기 버튼을 첫 화면에 올린다 */
+  body[data-home="shop"] .quest-status .quest-count b { font-size: 17px; }
+  body[data-home="shop"] .quest-status #sound-toggle { grid-area: 2 / 2; gap: 6px; min-height: 0; padding: 0; font-size: 0; }
+  .quest-status .quest-count { grid-column: 1 / -1; }
+  .quest-status progress { grid-area: 2 / 1; } /* 좁을 때는 그림과 스위치만 보인다 */
+}
+@container (max-width: 300px) {
+  body[data-home="shop"] #view-gacha .quest-status .quest-count { font-size: 12px; }
+  body[data-home="shop"] .quest-status .quest-count b { font-size: 15px; }
+}
+
+body[data-home="shop"] #view-gacha .home-main .room-desk { order: 5; }
+@media (max-width: 760px) {
+  body[data-home="shop"] #view-gacha .home-main .actions { padding: 8px 10px 12px; }
+}
+.scrawl-near { display: none; }
+@container (max-width: 520px) { .scrawl-far { display: none; } .scrawl-near { display: inline; } } /* 좁으면 왼쪽 벽이 잘리므로 창문 위에 하나만 적는다 */
+@container (max-width: 315px) { .scrawl-near { display: none; } }
+.quest-room text { font-family: "Nanum Pen Script", "Noto Sans KR", sans-serif; }
+
+/* 그 시절 동네 음반가게: 머리글 맨 위에 차양 하나를 끝까지 두르고, 로고 자리에는 옛 미니홈피처럼 방문 수를 액자 바로 위에 놓는다. */
+body[data-home="shop"] header { padding-top: 38px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24'%3E%3Cpath d='M0 0h24v13a12 10 0 0 1-24 0z' fill='%23c4713f'/%3E%3Cpath d='M24 0h24v13a12 10 0 0 1-24 0z' fill='%23fbe6c8'/%3E%3Cpath d='M0 13a12 10 0 0 0 24 0 12 10 0 0 0 24 0' fill='none' stroke='%239c5a38' stroke-width='1.4'/%3E%3Cpath d='M0 0h48v3H0z' fill='%236a4535' opacity='.18'/%3E%3C/svg%3E") 0 0 / 48px 24px repeat-x, #fffbf4; }
+body[data-home="shop"] header::before { top: 24px; }
+body[data-home="shop"] header > h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* 화면에는 없고 읽어 주는 이름으로만 남는다 */
+body[data-home="shop"] header > .profile-visits { grid-area: 1 / 1; align-self: end; display: flex; flex-wrap: wrap; justify-content: center; gap: 0; min-width: 0; margin: 0 0 -5px; padding: 0; border: 0; color: #6d6258; font: 700 11px/1.5 Verdana, "Noto Sans KR", sans-serif; letter-spacing: -.2px; text-transform: uppercase; white-space: nowrap; }
+body[data-home="shop"] header > .profile-visits span + span { margin-left: 8px; padding-left: 9px; background: linear-gradient(#c9b5a2, #c9b5a2) 0 50% / 1px 10px no-repeat; }
+body[data-home="shop"] header > .profile-visits b { margin-left: 2px; color: #e2691c; font-weight: 700; }
+body[data-home="shop"] header .home-identity { align-items: center; gap: 4px 10px; }
+body[data-home="shop"] header .home-owner { color: var(--bark); font: 700 28px/1.25 "Noto Sans KR", sans-serif; letter-spacing: -1.4px; }
+/* 가게 이름 옆의 인증 표시 */
+body[data-home="shop"] header .home-owner::after { content: ''; display: inline-block; width: 22px; height: 22px; margin-left: 6px; vertical-align: -2px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.5 2.7Q12.0 -1.0 14.5 2.7Q18.5 0.7 18.8 5.2Q23.3 5.5 21.3 9.5Q25.0 12.0 21.3 14.5Q23.3 18.5 18.8 18.8Q18.5 23.3 14.5 21.3Q12.0 25.0 9.5 21.3Q5.5 23.3 5.2 18.8Q0.7 18.5 2.7 14.5Q-1.0 12.0 2.7 9.5Q0.7 5.5 5.2 5.2Q5.5 0.7 9.5 2.7z' fill='%233897f0'/%3E%3Cpath d='m7.6 12.3 3 3 5.8-6.2' fill='none' stroke='%23fff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+body[data-home="shop"] header .home-role { padding: 3px 9px; border: 1px solid #a9cda3; border-radius: 4px; background: var(--leaf-pale); color: var(--leaf); font-size: 12px; font-weight: 700; }
+body[data-home="shop"] header .home-description { color: #79583f; font-size: 14px; word-break: keep-all; }
+@media (max-width: 1100px) { body[data-home="shop"] header .home-description { min-height: 3.2em; } } /* 문구가 바뀌어도 아래가 밀리지 않게 두 줄을 비워 둔다 */
+body[data-home="shop"] header > .home-controls { border-bottom-color: var(--shell-line); }
+body[data-home="shop"] header .home-tools { gap: 8px; }
+body[data-home="shop"] header .home-tools :is(button, #restart) { min-height: 40px; padding: 7px 14px; border: 1px solid #a87a61; border-radius: 4px; background: #fffdf8; box-shadow: 0 2px 0 #b98a6a; color: #7d4a35; font-size: 14px; font-weight: 700; text-decoration: none; }
+body[data-home="shop"] header .home-tools :is(button, #restart):hover:not(:disabled) { background: #fff3e4; }
+body[data-home="shop"] header .home-tools :is(button, #restart):active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+@media (max-width: 760px) {
+  body[data-home="shop"] header .home-owner { font-size: 25px; }
+}
+@media (max-width: 960px) {
+  body[data-home="shop"] header > .profile-visits { justify-content: start; margin: 0; }
+}
+
+/* 휴대폰: 모든 칸이 같은 폭, 같은 테두리로 메인뷰 → 새 소식 → 프로필 순서로 쌓인다. */
+@media (max-width: 760px) {
+  body[data-home="shop"] { width: 100%; min-height: 100dvh; margin: 0; padding: 6px; border: 0; border-radius: 0; box-shadow: none; }
+  body[data-home="shop"]::before { content: none; }
+  body[data-home="shop"] header { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 32px 12px 0; }
+  body[data-home="shop"] header :is(.home-controls, .home-identity, .home-tools) { display: contents; }
+  body[data-home="shop"] header > .profile-visits { grid-area: 1 / 1; align-self: center; justify-content: start; margin: 0; }
+  body[data-home="shop"] header .home-role { grid-area: 1 / 2; justify-self: end; padding: 2px 8px; font-size: 11px; }
+  body[data-home="shop"] header .home-owner { grid-area: 2 / 1; font-size: clamp(21px, 6.6vw, 27px); white-space: nowrap; }
+  body[data-home="shop"] header .home-owner::after { width: 20px; height: 20px; margin-left: 5px; }
+  body[data-home="shop"] header .home-tools button { grid-row: 2; grid-column: 2; justify-self: end; min-height: 40px; padding: 6px 11px; }
+  body[data-home="shop"] header .home-description { grid-area: 3 / 1 / 4 / 3; min-height: 3em; font-size: 14px; line-height: 1.5; text-wrap: balance; }
+  body[data-home="shop"] header .home-message { grid-area: 5 / 1 / 6 / 3; }
+  body[data-home="shop"] header .home-message:empty { display: none; }
+  body[data-home="shop"] header > nav { grid-area: 4 / 1 / 5 / 3; gap: 0; margin: 4px 0 0; overflow: hidden; border: 1px solid #553629; border-radius: 5px; }
+  body[data-home="shop"] header > nav button { min-height: 44px; padding: 6px 4px; border: 0; border-radius: 0; box-shadow: none; font-size: 15px; }
+  body[data-home="shop"] header > nav button + button { border-left: 1px solid #553629; }
+  body[data-home="shop"] header > nav #progress { display: none; } /* 찾은 곡 수는 바로 아래 메인뷰와 앨범에 있다 */
+  body[data-home="shop"] #view-gacha { gap: 12px; padding: 10px 12px 18px; }
+  body[data-home="shop"] #view-gacha .home-main { order: 1; }
+  body[data-home="shop"] #view-gacha #recent.music-news { order: 2; margin: 0; padding: 12px 14px; border: 1px solid var(--shell-line); border-radius: 5px; background: #fff9ee; }
+  body[data-home="shop"] #view-gacha .home-profile { order: 3; }
+  body[data-home="shop"] .music-news .news-feed { height: auto; max-height: 84px; }
+  body[data-home="shop"] .home-profile .profile-paper { padding: 14px; border-color: var(--shell-line); background: #fff9ee; box-shadow: none; }
+  body[data-home="shop"] .profile-paper .cover-note { font-size: 11.5px; letter-spacing: -.6px; white-space: nowrap; }
+  body[data-home="shop"] .shop-profile-history { position: relative; }
+  body[data-home="shop"] .shop-profile-person { min-height: 40px; align-items: center; margin: 0; }
+  body[data-home="shop"] .shop-profile-history #restart { position: absolute; right: 0; bottom: 0; min-height: 40px; padding: 6px 11px; border: 1px solid #a87a61; border-radius: 4px; background: #fffdf8; box-shadow: 0 2px 0 #b98a6a; color: #7d4a35; font-size: 13px; font-weight: 700; text-decoration: none; }
+  body[data-home="shop"] :is(#view-dex, #view-wish) { padding-inline: 12px; }
+  body[data-home="shop"] footer { padding: 14px 12px; }
+}
+
+/* 넓은 화면: 옛 미니홈피처럼 머리글은 한 줄이고, 그 아래 왼쪽 종이와 오른쪽 종이가 같은 높이에서 시작해 같은 높이에서 끝난다. */
+@media (min-width: 961px) {
+  body[data-home="shop"] header { align-items: end; padding: 34px var(--spread-edge) 7px; }
+  body[data-home="shop"] header::before, body[data-home="shop"] #view-gacha::before { content: none; }
+  body[data-home="shop"] header > .profile-visits { margin: 0 0 6px; }
+  body[data-home="shop"] header > .home-controls { align-items: end; padding: 0; border: 0; }
+  body[data-home="shop"] header .home-controls .home-tools { align-self: end; }
+  body[data-home="shop"] header .home-tools :is(button, #restart) { min-height: 34px; padding: 4px 12px; font-size: 13px; }
+  body[data-home="shop"] #view-gacha, body[data-home="shop"] #view-gacha:not(.recent-open) { grid-template-rows: auto auto auto; gap: 0 var(--spread-gap); padding-top: 0; }
+  body[data-home="shop"] #view-gacha::after { content: ''; grid-area: 1 / 2 / 4 / 3; border: 1px solid #d5bda7; border-radius: 5px; background: #fffffc; box-shadow: inset 0 0 0 4px #f8f1e6, 0 2px #778b7a0d; }
+  body[data-home="shop"] #view-gacha > .home-description { grid-area: 1 / 2; z-index: 1; margin: 0; padding: 14px 18px 0; color: #79583f; font-size: 14px; line-height: 1.6; word-break: keep-all; }
+  body[data-home="shop"] #view-gacha #recent.music-news { grid-area: 2 / 2; z-index: 1; margin: 0 18px; padding: 8px 0 10px; border: 0; }
+  body[data-home="shop"] #view-gacha .home-main { grid-area: 3 / 2; z-index: 1; padding: 0 14px 14px; }
+  body[data-home="shop"] #view-gacha .home-profile { grid-area: 1 / 1 / 4 / 2; z-index: 2; }
+}
