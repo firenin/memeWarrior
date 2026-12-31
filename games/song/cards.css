@@ -230,7 +230,7 @@ dialog.song-card-dialog[open]:has(.ten) {
 @media (max-width: 1100px) and (min-width: 900px) {
   .music-host .song-player { grid-template-columns: 300px minmax(0, 1fr); gap: 8px 12px; }
   .music-host .song-side { column-gap: 8px; }
-  .amp-source { display: none; }
+  .amp-source { font-size: 10px; }
   .amp-readout { gap: 7px; padding-inline: 5px; }
   .amp-time { font-size: 30px; }
   .music-host .song-transport { gap: 3px; }
@@ -355,7 +355,7 @@ dialog.song-card-dialog[open]:has(.stage) { inset: 12px 0 auto; width: min(710px
   .song-card-dialog:has(.single) #dialog-body > .amp-titlebar { margin-bottom: 10px; }
   .song-card-dialog .single .card { padding: 14px; }
   .song-card-dialog .stage:has(.deck-scene) .deck-caption { left: 12px; right: 12px; }
-  .song-card-dialog .stage:has(.deck-scene) .deck-caption b { display: none; }
+  .song-card-dialog .stage:has(.deck-scene) .deck-caption b { font-size: 12px; overflow-wrap: anywhere; }
   .song-card-dialog .stage:has(.deck-scene) .deck-card.has-cover { width: 175px; height: 235px; padding: 10px; }
 }
 

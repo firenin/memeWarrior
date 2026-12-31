@@ -17,11 +17,9 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   if (buddy) { seat.type = 'button'; seat.setAttribute('aria-label', moods.mascot.name); seat.append(buddy.canvas); seat.onclick = () => buddy.act('shed', 4000); $('.quest').prepend(seat); }
   const steps = $('.quest > ol');
   if (steps) {
-    const guide = node('details', '', 'quest-guide'), title = node('summary', '노래 모으는 방법'), wide = matchMedia('(min-width: 961px)');
-    let chosen = false;
-    guide.open = wide.matches; title.onclick = () => { chosen = true; };
+    const guide = node('details', '', 'quest-guide'), title = node('summary', '노래 모으는 방법');
+    guide.open = true;
     steps.before(guide); guide.append(title, steps);
-    wide.addEventListener('change', () => { if (!chosen) guide.open = wide.matches; });
   }
   // 솔방울 뽑기: 뽑기권 아래에 둔다
   const { goods } = moods, purse = node('div', '', 'cones'), count = node('b'), spins = [];
@@ -92,11 +90,10 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   // 친구 목록에서 누르면 그 친구 홈으로 가지 않고 내 홈에 머문다
   const settleFriend = async (button, body) => { button.disabled = true; try { await call('', body); render(await call()); } catch { message.textContent = FAILED; button.disabled = false; } };
   ($('#random-play') ?? $('#pull')).before($('#sound-toggle')); // 뽑기 버튼 아래에는 뽑기권만 둔다
-  const invite = node('p', `새로운 노래${moods.spins ? '와 꾸미기 아이템은' : '는'} 관리자 홈에서 만나요.`, 'home-shop-invite');
-  $('.actions').prepend(invite);
   const context = (kind) => {
     const own = kind === 'own', store = kind === 'shop';
     const main = $('.home-main');
+    $('.actions').hidden = !store;
     const sections = store
       ? ['.quest', '.actions', '.room-desk', '#error', '.intro', '#envelope', '.home-guests', '.home-room-footer', '.home-edit', '.home-social']
       : ['.intro', '#envelope', '.home-guests', '.home-room-footer', '.home-edit', '.home-social', '.quest', '.room-desk', '.actions', '#error'];

@@ -13,7 +13,7 @@ const group = (title, cls = 'deco-row') => { const box = node('div', '', 'deco-g
 function frame(title, save, body) {
   const dialog = node('dialog', '', 'home-editor'), head = node('div', '', 'deco-head'), main = node('div', '', 'deco-main'), stage = node('div', '', 'deco-stage'), side = node('div', '', 'deco-side');
   const tabs = node('div', '', 'deco-tabs'), panel = node('div', '', 'deco-panel'), cancel = node('button', '취소'), done = node('button', '저장하기', 'primary'), status = node('p', '', 'deco-status'), shop = node('div', '', 'deco-shop');
-  const ui = { dialog, stage, tabs, panel, status, shop, dirty: false }; shop.hidden = true;
+  const ui = { dialog, stage, tabs, panel, status, shop, saveButton: done, dirty: false }; shop.hidden = true;
   dialog.setAttribute('aria-label', title); status.setAttribute('role', 'status');
   tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', '종류');
   head.append(node('h2', title), cancel, done); side.append(tabs, panel, shop); main.append(stage, side); dialog.append(head, status, main);
@@ -46,7 +46,7 @@ const field = (ui, target, title, key, max, tag = 'input') => {
   return wrap;
 };
 
-// 아직 없는 물건은 뒤쪽에 값과 함께 보이고, 누르면 솔방울로 살 수 있다. 사면 바로 입거나 놓는다
+// 아직 없는 물건도 가격을 보고, 캐릭터 아이템은 구매 전 미리 입어 볼 수 있다.
 const locker = ({ goods }, home, ui, buy) => {
   const locked = (id) => !goods.free(id) && !home.goods?.includes(id), bar = ui.shop;
   const cone = (text, cls = '') => { const n = node('span', '', cls); n.innerHTML = goods.ICON; n.append(text); return n; };
@@ -68,10 +68,10 @@ const locker = ({ goods }, home, ui, buy) => {
   return {
     locked,
     sort: (key, items) => Object.entries(items).sort(([a], [b]) => locked(`${key}:${a}`) - locked(`${key}:${b}`)),
-    wire(button, id, use) {
+    wire(button, id, use, preview = false) {
       if (!locked(id)) { button.onclick = use; return; }
       button.classList.add('locked'); button.append(cone(goods.priceOf(id), 'deco-price'));
-      button.onclick = () => { for (const b of ui.panel.querySelectorAll('.wanted')) b.classList.remove('wanted'); button.classList.add('wanted'); offer(id, use); };
+      button.onclick = () => { for (const b of ui.panel.querySelectorAll('.wanted')) b.classList.remove('wanted'); button.classList.add('wanted'); offer(id, use); if (preview) use(); };
     },
   };
 };
@@ -246,6 +246,9 @@ export function minimi({ home, moods, save, buy }) {
   const colorOf = (key) => `${key}Color`;
   function draw() {
     void actor.set(me, dancing); void drawLooks();
+    const trying = Object.keys(PARTS).some(key => locks.locked(`${key}:${me[key]}`));
+    ui.saveButton.disabled = trying;
+    ui.status.textContent = trying ? '미리 입어보는 중이에요. 구매한 아이템만 저장할 수 있어요.' : '';
     undo.disabled = !past.length;
     for (const b of ui.panel.querySelectorAll('[data-key]')) b.setAttribute('aria-pressed', String(String(me[b.dataset.key]) === b.dataset.value));
     for (const own of ui.panel.querySelectorAll('.deco-own')) own.sync();
@@ -296,7 +299,7 @@ export function minimi({ home, moods, save, buy }) {
   };
   const looks = (key) => {
     const { name, items } = PARTS[key], { box, row } = group(name, 'deco-goods');
-    for (const [id, item] of locks.sort(key, items)) { const b = node('button', '', 'deco-item deco-look'); b.dataset.key = key; b.dataset.value = id; b.append(node('canvas'), node('span', item.name)); locks.wire(b, `${key}:${id}`, () => { ui.status.textContent = ''; change({ [key]: id }); }); row.append(b); }
+    for (const [id, item] of locks.sort(key, items)) { const b = node('button', '', 'deco-item deco-look'); b.dataset.key = key; b.dataset.value = id; b.append(node('canvas'), node('span', item.name)); locks.wire(b, `${key}:${id}`, () => { ui.status.textContent = ''; change({ [key]: id }); }, true); row.append(b); }
     return box;
   };
   const tab = (key) => [PARTS[key].name, () => [...(PARTS[key].colors ? [colorsOf(`${PARTS[key].name} 색`, colorOf(key), COLORS[PARTS[key].colors])] : []), looks(key)]];

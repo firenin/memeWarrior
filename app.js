@@ -917,15 +917,12 @@ function renderRecent() {
   $('recent').hidden = false;
   const title = document.querySelector('.recent-title');
   if (!GAME.expandRecent || title.querySelector('button')) return;
-  // 큰 화면에서는 새 노래를 펼쳐 두고, 휴대폰에서는 필요할 때 연다.
+  // 솔솔노래는 화면 폭에 관계없이 같은 목록을 펼쳐 둔다.
   const fold = el('button', 'recent-fold', GAME.moods ? '새로 담은 노래' : 'NEW PLAYLIST');
   const set = (open) => { fold.setAttribute('aria-expanded', String(open)); $('view-gacha').classList.toggle('recent-open', open); };
-  const wide = matchMedia('(min-width: 1280px)');
-  let chosen = false;
-  fold.onclick = () => { chosen = true; set(fold.getAttribute('aria-expanded') !== 'true'); };
-  if (GAME.moods) wide.addEventListener('change', () => { if (!chosen) set(wide.matches); });
+  fold.onclick = () => set(fold.getAttribute('aria-expanded') !== 'true');
   title.append(fold);
-  set(Boolean(GAME.moods && wide.matches));
+  set(Boolean(GAME.moods));
 }
 
 function visited() { try { return localStorage.getItem(VISITED); } catch { return null; } }

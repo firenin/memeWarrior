@@ -1,0 +1,119 @@
+name: 솔솔노래 배포
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # 직접 실행하거나 배포를 요청한 커밋만 반영한다.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[deploy song]')
+    # 기존 카드 업데이트의 배포와 겹치지 않게 한다.
+    concurrency:
+      group: update
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: main 브랜치 확인
+        env:
+          DEPLOY_REF: ${{ github.ref }}
+        run: |
+          if [ "$DEPLOY_REF" != refs/heads/main ]; then
+            echo 'main 브랜치를 선택해서 실행해 주세요.' >&2
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: 테스트
+        run: npm test
+      - name: 솔솔노래 빌드
+        run: |
+          node games/build.mjs song
+          node --input-type=module <<'JS'
+          import { writeFileSync } from 'node:fs';
+          writeFileSync('out/song/dist/deployment.json', JSON.stringify({
+            commit: process.env.GITHUB_SHA,
+            run: process.env.GITHUB_RUN_ID,
+            attempt: process.env.GITHUB_RUN_ATTEMPT,
+          }));
+          JS
+      - name: 기존 Cloudflare 인증 확인
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo 'CLOUDFLARE_API_TOKEN Secret이 없습니다.' >&2; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo 'CLOUDFLARE_ACCOUNT_ID Variable이 없습니다.' >&2; exit 1; }
+      - name: 운영 DB 마이그레이션 확인 (조회만)
+        working-directory: out/song
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 d1 execute songwarrior-stats --remote --json \
+            --command 'SELECT name FROM d1_migrations ORDER BY id' > "$RUNNER_TEMP/song-migrations.json"
+          node --input-type=module <<'JS'
+          import { readFileSync, readdirSync } from 'node:fs';
+          import { join } from 'node:path';
+          const response = JSON.parse(readFileSync(join(process.env.RUNNER_TEMP, 'song-migrations.json'), 'utf8'));
+          if (!Array.isArray(response) || response.length !== 1 || response[0].success !== true || !Array.isArray(response[0].results)) {
+            throw new Error('운영 DB의 마이그레이션 조회 결과를 확인할 수 없습니다.');
+          }
+          const applied = new Set(response[0].results.map(row => row.name));
+          const pending = readdirSync('migrations').filter(name => name.endsWith('.sql') && !applied.has(name)).sort();
+          if (pending.length) {
+            console.error('아직 적용하지 않은 DB 변경: ' + pending.join(', '));
+            console.error('운영 DB를 비공개로 백업하고 마이그레이션을 적용한 뒤 다시 실행해 주세요. DB는 변경하지 않았습니다.');
+            process.exit(1);
+          }
+          console.log('운영 DB에 필요한 마이그레이션이 모두 적용되어 있습니다.');
+          JS
+      - name: 솔솔노래 배포
+        working-directory: out/song
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 pages deploy --project-name songwarrior90 --branch main
+      - name: 실제 사이트 파일 비교
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync, readdirSync, appendFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          const root = 'out/song/dist';
+          // 영상과 효과음을 재생하거나 내려받지 않고 화면·코드·데이터 파일을 비교한다.
+          const files = readdirSync(root, { recursive: true }).filter(name => /\.(html|css|js|json|svg)$/.test(name));
+          const version = `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`;
+          const site = 'https://songwarrior90.pages.dev/';
+          for (let attempt = 1; attempt <= 12; attempt++) {
+            const failures = (await Promise.all(files.map(async name => {
+              try {
+                const url = new URL(name, site);
+                url.searchParams.set('deploy', version);
+                const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+                if (!response.ok) return name;
+                const actual = Buffer.from(await response.arrayBuffer());
+                return actual.equals(readFileSync(join(root, name))) ? null : name;
+              } catch { return name; }
+            }))).filter(Boolean);
+            if (!failures.length) {
+              const summary = `솔솔노래 배포 확인 완료: ${process.env.GITHUB_SHA}\n\n${site}\n\n화면·코드·데이터 ${files.length}개가 빌드 결과와 일치합니다.\n`;
+              console.log(summary);
+              appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+              process.exit(0);
+            }
+            console.log(`사이트 반영 대기 (${attempt}/12): ${failures.join(', ')}`);
+            if (attempt < 12) await new Promise(resolve => setTimeout(resolve, 5000));
+          }
+          throw new Error('배포 후 실제 사이트 파일이 빌드 결과와 일치하지 않습니다.');
+          JS

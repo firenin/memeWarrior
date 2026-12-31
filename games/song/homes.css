@@ -125,8 +125,8 @@ body[data-home="shop"] .recent-meta { color: #a2a98e; font-size: 13px; }
 }
 @media (max-width: 960px) {
   body[data-home] #view-gacha .pull-box { display: flex; flex-direction: column; gap: 24px; }
-  body[data-home] #view-gacha .home-main { order: 0; }
-  body[data-home] #view-gacha .home-profile { order: 1; width: 100%; }
+  body[data-home] #view-gacha .home-main { order: 1; }
+  body[data-home] #view-gacha .home-profile { order: 0; width: 100%; }
   body[data-home] .home-profile .profile-paper { display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: start; gap: 10px 16px; padding: 16px; }
   body[data-home] .profile-paper::before, body[data-home] .profile-paper::after { content: none; }
   body[data-home] .profile-paper .profile-art { grid-column: 1; grid-row: 1 / 5; width: 100%; min-height: 150px; padding: 10px 8px; }
@@ -140,7 +140,6 @@ body[data-home="shop"] .recent-meta { color: #a2a98e; font-size: 13px; }
   body[data-home] { width: calc(100% - 16px); padding: 11px; }
   body[data-home] header { padding: 18px 14px 14px; gap: 15px; }
   body[data-home] h1 { font-size: 25px; }
-  body[data-home] .sound-note { display: none; }
   body[data-home] nav { gap: 6px; }
   body[data-home] nav button { min-width: 0; min-height: 48px; padding: 8px 6px; font-size: 15px; }
   body[data-home] #progress { display: block; margin: 3px 0 0; font-size: 12px; }
@@ -169,11 +168,8 @@ body[data-home="shop"] .recent-meta { color: #a2a98e; font-size: 13px; }
   .home-shop-invite { font-size: 15px; }
   body[data-home] .home-profile .profile-paper { grid-template-columns: 108px minmax(0, 1fr); gap: 10px 12px; padding: 14px; }
   body[data-home] .profile-paper .profile-art { min-height: 142px; }
-  body[data-home="shop"] .home-controls .home-role { margin-bottom: 12px; }
-  body[data-home="shop"] .home-controls .home-tools { position: absolute; top: 0; right: 0; }
   body[data-home="shop"] #view-gacha .quest { padding: 18px 14px 14px; }
   body[data-home="shop"] .quest h2 { font-size: 22px; }
-  body[data-home="shop"] .quest-lead { display: none; }
   body[data-home="shop"] .quest-mascot { width: 86px; margin: 0 -4px 0 8px; }
   body[data-home="shop"] .quest ol { grid-template-columns: 1fr; gap: 10px; }
   body[data-home="shop"] .quest-count { font-size: 14px; }
@@ -199,21 +195,21 @@ body[data-home="shop"] header { grid-template-columns: 190px minmax(0, 1fr) 268p
 body[data-home] #view-gacha .home-main { align-content: start; }
 @media (min-width: 961px) and (max-width: 1279px) {
   body[data-home] header { grid-template-columns: 190px minmax(0, 1fr); gap: 20px; }
-  body[data-home] header > .sound-note { display: none; }
+  body[data-home] header > .sound-note { grid-area: 2 / 1 / auto / -1; }
 }
 @media (max-width: 960px) {
   body[data-home] header { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   body[data-home] header > h1 { grid-area: auto; }
   body[data-home] header .brand-word em { display: inline; margin: 0 0 0 5px; }
   body[data-home] header > .home-controls { grid-area: auto; }
-  body[data-home] header > .sound-note { display: none; }
+  body[data-home] header > .sound-note { grid-area: auto; }
 }
 @media (max-width: 760px) {
   body[data-home] header { gap: 16px; padding: 18px 14px 14px; }
   body[data-home] header > h1 { font-size: clamp(21px, 6vw, 25px); }
   body[data-home] header > .home-controls { position: relative; grid-template-columns: minmax(0, 1fr); }
-  body[data-home] header .home-controls .home-role { margin-bottom: 20px; }
-  body[data-home] header .home-controls .home-tools { position: absolute; grid-area: auto; top: 0; right: 0; }
+  body[data-home] header .home-controls .home-role { margin-bottom: 6px; }
+  body[data-home] header .home-controls .home-tools { position: static; grid-area: auto; grid-row: 2; justify-content: start; }
   body[data-home] header .home-owner { font-size: 22px; }
   body[data-home] header .home-description { font-size: 14px; }
   body[data-home] header > nav { position: static; grid-area: auto; order: 3; width: 100%; }
@@ -230,8 +226,9 @@ body[data-home="shop"] .room-desk .who { justify-content: flex-end; }
 body[data-home="own"] #envelope:has(+ .home-guests[hidden]), body[data-home="own"] .home-guests { border-bottom: 1px solid #c6d7c9; border-radius: 0 0 9px 9px; }
 body[data-home="own"] #envelope:has(+ .home-guests[hidden]) { border-radius: 9px; }
 @media (max-width: 760px) { body[data-home="own"] #envelope, body[data-home="own"] .home-guests { border-radius: 0 !important; } }
-@media (max-width: 960px) { body[data-home="own"] header > nav { display: none; } }
-@media (max-width: 365px) { body[data-home="own"] .home-role { visibility: hidden; } } /* 좁은 휴대폰에서 새로 시작하기와 겹치지 않게 */
+@media (min-width: 761px) and (max-width: 960px) {
+  body[data-home] header > nav { position: static; grid-area: auto; order: 3; flex-direction: row; width: 100%; }
+}
 
 /* 내 방 위 양쪽: 솔방울과 뽑으러 가는 버튼 */
 .room-cones { position: absolute; z-index: 2; top: 16px; left: 16px; display: flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 6px 14px; border: 1px solid #dccbb6; border-radius: 22px; background: #fffdf6; color: #7a5a42; font-size: 15px; line-height: 1.4; }
@@ -239,12 +236,12 @@ body[data-home="own"] #envelope:has(+ .home-guests[hidden]) { border-radius: 9px
 body[data-home] .room-pull { position: absolute; z-index: 2; top: 16px; right: 16px; min-height: 48px; padding: 9px 16px; border: 1px solid #c38049; border-radius: 6px; background: linear-gradient(#e9a05e, #d98847); color: #fff; font-size: 16px; font-weight: 700; line-height: 1.4; box-shadow: 0 2px 0 #b8743f; }
 body[data-home] .room-pull:hover { background: linear-gradient(#efaa6b, #e09250); }
 @media (max-width: 760px) {
-  body[data-home="own"] .home-main .envelope { padding-top: 58px; }
-  .room-cones { top: 10px; left: 12px; padding: 4px 11px; font-size: 14px; }
+  body[data-home="own"] .home-main .envelope { grid-template-columns: minmax(0, 1fr) auto; gap: 12px 6px; padding: 10px 12px; }
+  body[data-home="own"] .home-main .room-dots { grid-column: 1 / -1; }
+  .room-cones { position: static; grid-area: 1 / 1; justify-self: start; flex-wrap: wrap; min-width: 0; padding: 4px 8px; font-size: 14px; }
   .room-cones b { font-size: 16px; }
-  body[data-home] .room-pull { top: 10px; right: 12px; min-height: 44px; padding: 7px 12px; font-size: 15px; }
+  body[data-home] .room-pull { position: static; grid-area: 1 / 2; min-width: 0; min-height: 44px; padding: 7px 9px; font-size: 14px; }
 }
-@media (max-width: 380px) { .room-cones span { display: none; } }
 
 /* 관리자 홈: 뽑기권은 방울이 옆, 요청하기와 새로 시작하기는 뽑기 버튼 아래 */
 .quest-line { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; margin: 7px 0 14px; }
@@ -257,8 +254,9 @@ body[data-home="shop"] .room-desk:has(#restart[hidden]) { display: none; }
 .room-desk .ask-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 body[data-home="shop"] .room-desk .who { margin-left: auto; padding: 0; border: 0; }
 @media (max-width: 760px) {
-  .quest-line { margin: 6px 0 12px; }
-  body[data-home] .quest-line #tickets { display: flex; align-items: baseline; gap: 6px; text-align: left; }
+  .quest-line { flex-wrap: wrap; margin: 6px 0 12px; }
+  .quest-line .quest-lead { flex-basis: 100%; }
+  body[data-home] .quest-line #tickets { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; text-align: left; }
   body[data-home] .quest-line #tickets[hidden] { display: none; }
   body[data-home="shop"] .room-desk { padding: 8px 14px; }
   .room-desk .ask-box:has(#ask:not([hidden])) { width: 100%; }
