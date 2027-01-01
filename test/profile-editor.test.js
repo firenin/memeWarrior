@@ -65,3 +65,18 @@ for (const field of ['intro', 'sign']) test(`${field} 바로가기는 해당 입
   dialog.querySelectorAll('button').find((button) => button.textContent === '취소').onclick();
   assert.equal(document.body.querySelector('dialog'), null);
 });
+
+test('대표곡과 추억도 프로필 편집 안에서 고르고 탭을 바꿔도 함께 저장된다', async (t) => {
+  const document = page(t); let saved;
+  profile({ home: { ...home, music: { card: 'a', memory: '원래 추억' } }, moods: GAME.moods, getSongs: () => [{ id: 'a', name: '노래 A', by: '가수' }, { id: 'b', name: '노래 B', by: '가수' }], save: async (body) => { saved = body; } });
+  const dialog = document.body.querySelector('dialog'), tabs = dialog.querySelector('.deco-tabs').children;
+  const openMusic = () => tabs.find((button) => button.dataset.tab === 'music').onclick();
+  openMusic();
+  const select = dialog.querySelector('select'); select.value = 'b'; select.onchange();
+  const memory = dialog.querySelector('[name="memory"]'); memory.value = '수학여행에서 같이 부르던 노래'; memory.oninput();
+  tabs.find((button) => button.dataset.tab === 'words').onclick(); openMusic();
+  assert.equal(dialog.querySelector('[name="memory"]').value, memory.value);
+  await dialog.querySelectorAll('button').find((button) => button.textContent === '저장하기').onclick();
+  assert.deepEqual(saved.music, { card: 'b', memory: memory.value });
+  assert.equal(saved.profile.intro, home.intro);
+});

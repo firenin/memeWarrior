@@ -92,7 +92,7 @@ test('좋아요는 중복되지 않고 투표와 독립적으로 남으며 본�
   assert.equal((await send(game, env, 'POST', { id: a, body: { like: 'missing', liked: true } })).status, 400);
 });
 
-test('친구가 되어야 캐릭터를 두고 올 수 있고, 방 주인은 자리·춤·숨기기만 정한다', async () => {
+test('친구가 되어야 캐릭터를 두고 올 수 있고, 방 주인은 자리·숨기기만 정한다', async () => {
   const env = setup(), [host, a, b] = [await join(env, 'host'), await join(env, 'gua'), await join(env, 'gub')], post = (id, body) => send(home, env, 'POST', { id, body }), see = async (id) => (await send(home, env, 'GET', { id, query: `?home=${at}` })).home;
   const pub = async (id) => (await send(home, env, 'GET', { id })).home.public_id, at = await pub(host), pa = await pub(a), pb = await pub(b);
   assert.equal((await post(a, { leave: at })).status, 403);
@@ -109,10 +109,12 @@ test('친구가 되어야 캐릭터를 두고 올 수 있고, 방 주인은 자�
   // 모습은 그 사람의 지금 캐릭터를 따른다
   await grant(env, a); await post(a, { minimi });
   assert.deepEqual((await see(host)).guests[0].minimi, minimi);
-  const put = { home: pa, at: [30, 90], dance: '', hidden: false };
-  assert.equal((await post(host, { guests: [{ ...put, dance: 'horse' }] })).status, SONG.moods.goods.free('dance:horse') ? 200 : 403); // 주인이 가진 춤만
+  const put = { home: pa, at: [30, 90], hidden: false };
+  assert.equal((await post(host, { guests: [{ ...put, dance: 'horse' }] })).status, 400); // 주인이 가진 춤만
   await grant(env, host);
-  const set = (await post(host, { guests: [{ ...put, dance: 'horse', minimi: { hat: 'none' } }] })).home.guests[0];
+  assert.equal((await post(host, { guests: [{ ...put, minimi: { hat: 'none' } }] })).status, 400);
+  await post(a, { leave: at, guest: { dance: 'horse', card: '', start: 0 } });
+  const set = (await post(host, { guests: [put] })).home.guests[0];
   assert.deepEqual([set.at, set.dance, set.minimi], [[30, 90], 'horse', minimi]); // 옷은 바뀌지 않는다
   for (const bad of [{ at: [999, 1] }, { at: [1.5, 20] }, { dance: 'nope' }, { hidden: 1 }]) assert.equal((await post(host, { guests: [{ ...put, ...bad }] })).status, 400);
   await post(b, { guests: [{ ...put, at: [60, 60] }] });
@@ -126,4 +128,23 @@ test('친구가 되어야 캐릭터를 두고 올 수 있고, 방 주인은 자�
   await post(b, { leave: at });
   assert.equal((await send(game, env, 'POST', { id: b, body: { restart: 'fresh' } })).status, 200);
   assert.deepEqual([(await see(host)).guests.length, (await see(host)).friends.length], [0, 0]); // 새로 시작하면 관계도 처음으로 돌아간다
+});
+
+test('솔메이트의 설정은 방문자 소유 곡과 춤만 허용하며 하이라이트에는 쓰지 않는다', async () => {
+  const env = setup(), host = await join(env, 'host2'), guest = await join(env, 'guest2');
+  const get = async (id) => (await send(home, env, 'GET', { id })).home;
+  const target = (await get(host)).public_id, guestHome = (await get(guest)).public_id;
+  const post = (id, body) => send(home, env, 'POST', { id, body });
+  await post(guest, { friend: target }); await post(host, { friend: guestHome });
+  const card = data.cards[0].id;
+  await env.DB.prepare('INSERT INTO owned (player, card, count) VALUES (?, ?, 1)').bind(guest, card).run();
+  const setting = { dance: '', card, start: 72 };
+  const saved = await post(guest, { leave: target, guest: setting });
+  assert.equal(saved.status, 200); assert.equal(saved.home.guests[0].start, 72); assert.equal(saved.home.guests[0].card, card);
+  for (const start of [-1, 7201, 1.5, '72']) assert.equal((await post(guest, { leave: target, guest: { ...setting, start } })).status, 400);
+  assert.equal((await post(guest, { leave: target, guest: { ...setting, card: data.cards[1].id } })).status, 403);
+  assert.equal((await post(host, { guests: [{ home: guestHome, at: null, hidden: false, card, start: 12 }] })).status, 400);
+  const highlight = await env.DB.prepare('SELECT COUNT(*) AS n FROM highlights').first(); assert.equal(highlight.n, 0);
+  await post(guest, { leave: target, guest: { ...setting, start: 0 } });
+  assert.equal((await get(host)).guests.length, 1); assert.equal((await get(host)).guests[0].start, 0);
 });

@@ -1,3 +1,46 @@
+/* 대표곡과 음악 방명록: 기존 방 아래에 붙는 작은 종이 메모. */
+body[data-home] .home-music { order: 5; padding: 17px 18px; border: 1px solid #c6d7c9; border-top: 1px dashed #d4dfcd; border-radius: 0 0 4px 4px; background: #fffffc; color: #63766b; }
+.home-music[hidden] { display: none !important; }
+.home-feature-song { display: grid; gap: 6px; }
+.home-music-label { color: #9c927b; font: 12px/1.6 Consolas, monospace; letter-spacing: 2px; }
+.song-featured-count { display: inline-block; color: #829078; font: 13px/1.7 "Noto Sans KR", sans-serif; font-weight: 400; }
+.home-discover-entry > .song-featured-count { grid-column: 2; }
+body[data-home] .home-song-link { display: block; width: fit-content; max-width: 100%; min-height: 40px; padding: 4px 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--home-accent, #54939d); font: 700 16px/1.7 "Noto Sans KR", sans-serif; text-align: left; overflow-wrap: anywhere; }
+body[data-home] .home-song-link:hover:not(:disabled) { color: #46664c; text-decoration: underline; }
+.home-song-memory, .home-note-message { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.9; }
+.home-music-empty, .home-note-status { margin: 0; color: #9a9c89; font-size: 14px; line-height: 1.8; }
+.home-notebook { margin-top: 12px; border-top: 1px dotted #d3dcd2; }
+.home-notebook > summary, .home-discover > summary { min-height: 44px; padding: 10px 0; color: #748974; font-size: 14px; line-height: 1.7; cursor: pointer; }
+.home-note-list { list-style: none; padding: 0; margin: 0; }
+.home-note-list > li { padding: 12px 0; border-bottom: 1px dotted #d3dcd2; }
+.home-note-head, .home-note-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; }
+.home-note-head time { margin-left: auto; color: #a39f8c; font: 12px/1.8 Consolas, monospace; }
+body[data-home] .home-author-link { min-height: 36px; padding: 2px 0; border: 0; background: transparent; box-shadow: none; color: #758b75; font: 700 14px/1.7 "Noto Sans KR", sans-serif; }
+body[data-home] .home-author-link:hover { text-decoration: underline; }
+.home-note-reply-tag { color: #b18e61; font-size: 12px; }
+body[data-home] .home-note-actions button { min-height: 36px; margin-top: 5px; padding: 4px 0; border: 0; background: transparent; box-shadow: none; color: #979681; font-size: 13px; }
+.home-note-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; padding-top: 16px; }
+.home-note-form > b, .home-note-form > label, .home-note-form > .home-song-choice, .home-note-form > .home-note-status { grid-column: 1 / -1; }
+.home-note-form > b { color: #7b8c75; font-size: 14px; }
+.home-song-choice { display: grid; grid-template-columns: minmax(100px, .8fr) minmax(0, 1.2fr); gap: 10px; }
+body[data-home] .home-note-form label, .home-editor .home-song-choice label { display: grid; gap: 5px; min-width: 0; color: #939480; font-size: 13px; }
+body[data-home] .home-note-form :is(input, select, textarea), .home-editor .home-song-choice :is(input, select) { box-sizing: border-box; min-width: 0; width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid #d5dcd0; border-radius: 3px; background: #fff; color: #63766b; font: 16px/1.6 "Noto Sans KR", sans-serif; }
+.home-note-form textarea { resize: vertical; }
+body[data-home] .home-note-form > button, body[data-home] .home-note-join, body[data-home] .home-note-more { min-height: 44px; padding: 8px 14px; border: 1px solid #c8d3c8; border-radius: 3px; background: #f3f7f0; color: #688064; box-shadow: none; font-size: 14px; }
+.home-note-more { margin-top: 10px; }
+.home-discover { order: 8; margin-top: 16px; border-top: 1px dotted #d3dcd2; }
+.home-discover-list { display: grid; gap: 0; }
+body[data-home] .home-discover-entry { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 3px 14px; width: 100%; min-height: 66px; padding: 12px 2px; border: 0; border-bottom: 1px dotted #d3dcd2; border-radius: 0; background: transparent; color: #63766b; box-shadow: none; text-align: left; }
+.home-discover-entry b { grid-row: span 2; align-self: center; color: #7d8e78; font-size: 14px; overflow-wrap: anywhere; }
+.home-discover-entry span { color: #69939a; font-size: 14px; overflow-wrap: anywhere; }
+.home-discover-entry small { color: #a09c89; font-size: 13px; overflow-wrap: anywhere; }
+body[data-home] .home-discover-entry:hover { background: #f5f7f0; }
+@media (max-width: 760px) {
+  body[data-home] .home-music { padding: 14px 12px; }
+  .home-song-choice { grid-template-columns: minmax(0, 1fr); }
+  body[data-home] .home-discover-entry { grid-template-columns: 78px minmax(0, 1fr); }
+}
+
 /* 내 홈은 꾸미고 감상하는 공간, 관리자 홈은 음악과 아이템을 만나는 공간. */
 body[data-home] { width: min(1480px, calc(100% - 40px)); }
 body[data-home] #view-gacha { grid-template-columns: minmax(0, 1fr); align-items: start; padding: 24px; gap: 24px; }
@@ -433,3 +476,8 @@ body[data-home] #view-wish #wish-list .none::before { content: '♬'; color: #b0
   body[data-home] .home-edit button small { line-height: 1.5; }
   body[data-home] .recent-entry summary::after { line-height: 1.5; }
 }
+
+.guest-setting { width: min(620px, calc(100vw - 28px)); max-height: 90dvh; overflow: auto; padding: 20px; border: 1px solid #c6d7c9; background: #fffffc; color: #63766b; }
+.guest-setting > div { position: relative; } .guest-setting canvas { width: 100%; height: auto; }
+.guest-setting label { display: block; margin: 10px 0; } .guest-setting select { width: 100%; min-height: 44px; } .guest-setting input { width: 80px; min-height: 44px; } .guest-setting button, .guest-listen, .guest-take { min-height: 44px; margin: 3px; }
+.room-tag.playing { background: #287d7d; color: #fff3c5; outline: 2px solid #e1c181; }

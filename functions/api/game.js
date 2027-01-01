@@ -21,7 +21,9 @@ const RANKS_SQL = 'SELECT card, rank, date, time, up, down FROM ranks ORDER BY h
 const stateQueries = (db, id) => [
   db.prepare(`SELECT nick, tickets, shards, pity, gifted, ${GAME.moods ? 'cones, cone_gifts, ' : ''}${GAME.accounts ? 'EXISTS (SELECT 1 FROM accounts WHERE player = players.id) AS member, ' : ''}(SELECT status FROM requests WHERE player = players.id ORDER BY n DESC LIMIT 1) AS request FROM players WHERE id = ?`).bind(id),
   db.prepare('SELECT card, count FROM owned WHERE player = ?').bind(id),
-  db.prepare('SELECT id, pulls, owners, first_nick AS first FROM cards'),
+  db.prepare(GAME.moods?.musicHomes
+    ? 'SELECT c.id, c.pulls, c.owners, c.first_nick AS first, COALESCE(m.featured, 0) AS featured FROM cards c LEFT JOIN (SELECT card, COUNT(*) AS featured FROM home_music GROUP BY card) m ON m.card = c.id'
+    : 'SELECT id, pulls, owners, first_nick AS first FROM cards'),
   db.prepare('SELECT COUNT(*) AS players FROM players'),
   db.prepare('SELECT n, nick, card FROM feed ORDER BY n DESC LIMIT 5'),
   db.prepare('SELECT nick FROM players WHERE seen >= ? ORDER BY came DESC, rowid DESC LIMIT 50').bind(seconds() - ONLINE),
@@ -123,6 +125,10 @@ async function restart(db, id, value) {
     ...(GAME.freshTickets ? [db.prepare('UPDATE players SET tickets = MAX(tickets, ?3), shards = 0, pity = 0 WHERE id = ?1 AND nick = ?2').bind(id, nick, TICKETS.join)] : []),
     // 솔방울과 뽑은 물건도 지우고, 그 물건으로 꾸민 방과 캐릭터를 처음 모습으로 돌린다
     ...(GAME.moods ? [db.prepare(`DELETE FROM goods WHERE player = ?1 AND ${renamed}`).bind(id, nick), db.prepare(`UPDATE homes SET decor = '', minimi = '' WHERE player = ?1 AND ${renamed}`).bind(id, nick), db.prepare('UPDATE players SET cones = 0 WHERE id = ?1 AND nick = ?2').bind(id, nick), db.prepare(`DELETE FROM guests WHERE ?1 IN (host, player) AND ${renamed}`).bind(id, nick), db.prepare(`DELETE FROM friends WHERE ?1 IN (player, friend) AND ${renamed}`).bind(id, nick)] : []),
+    ...(GAME.moods?.musicHomes ? [
+      db.prepare(`DELETE FROM home_music WHERE player = ?1 AND ${renamed}`).bind(id, nick),
+      db.prepare(`DELETE FROM home_notes WHERE (author = ?1 OR home IN (SELECT public_id FROM homes WHERE player = ?1)) AND ${renamed}`).bind(id, nick),
+    ] : []),
     charge(db, id),
     ...stateQueries(db, id),
   ]));

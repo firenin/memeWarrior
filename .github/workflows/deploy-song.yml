@@ -55,6 +55,12 @@ jobs:
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" || { echo 'CLOUDFLARE_API_TOKEN Secret이 없습니다.' >&2; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo 'CLOUDFLARE_ACCOUNT_ID Variable이 없습니다.' >&2; exit 1; }
+      - name: 승인된 DB 변경 전 복구 지점 확인 및 migration 적용
+        if: contains(github.event.head_commit.message, '[migrate song]')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: node tools/migrate-song.mjs 0015_home_music.sql 0016_soulmate_music.sql
       - name: 운영 DB 마이그레이션 확인 (조회만)
         working-directory: out/song
         env:

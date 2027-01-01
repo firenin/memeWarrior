@@ -1,9 +1,12 @@
+import { guestSetting } from './guest-setting.js';
 import { dayOf } from './core.js';
 import { dots, mascotView, roomView } from './pixel.js';
+import { createHomeMusic } from './home-music.js';
 
 // 내 홈과 남의 홈은 저장된 값을 보여 주고, 뽑기를 하는 관리자 홈(shop)은 들어갈 때마다 문구가 바뀐다.
-export function createHome({ moods, getPlayer, getState, onChange, renderShop, onCones, onAccount }) {
+export function createHome({ moods, getPlayer, getState, onChange, renderShop, onCones, onAccount, getSongs = () => [], onPlay, onJoin, playGuest, position, getGuestSongs = getSongs }) {
   if (!moods) return null;
+  let activeGuest = null, activeSong = null;
   let current = null, shop = false, serial = 0;
   document.body.dataset.home = 'own';
   const $ = (q) => document.querySelector(q);
@@ -55,7 +58,7 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   }
   const controls = node('section', '', 'home-controls'), owner = node('b', '', 'home-owner'), edit = node('div', '', 'home-edit'), mine = node('button', '내 홈으로'), share = node('button', '주소 복사'), report = node('button', '사진 신고'), member = node('button');
   const identity = node('div', '', 'home-identity'), role = node('span', '', 'home-role'), description = node('p', '', 'home-description'), tools = node('div', '', 'home-tools');
-  const social = node('details', '', 'home-social'), socialTitle = node('summary', '친구 홈 방문');
+  const social = node('details', '', 'home-social'), socialTitle = node('summary', '솔메이트 홈 방문');
   const visitForm = node('form', '', 'home-find'), nick = node('input'), visit = node('button', '홈 방문'), message = node('p', '', 'home-message');
   nick.placeholder = '방문할 닉네임'; nick.maxLength = 10; nick.setAttribute('aria-label', '방문할 닉네임'); message.setAttribute('role', 'status');
   visitForm.append(nick, visit); const friendList = node('div', '', 'home-friends'); social.append(socialTitle, friendList, visitForm);
@@ -75,13 +78,23 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
     person.append(node('b', moods.mascot.name), birthday);
     history.append(heading, person); $('.profile-paper').append(history);
   }
-  const roomFooter = node('div', '', 'home-room-footer'), roomHint = node('p', '친구가 뽑은 노래도 함께 둘러보세요.', 'home-room-hint'), album = node('button', '', 'home-album-link');
+  const roomFooter = node('div', '', 'home-room-footer'), roomHint = node('p', '솔메이트가 뽑은 노래도 함께 둘러보세요.', 'home-room-hint'), album = node('button', '', 'home-album-link');
   album.type = 'button'; album.onclick = () => $('#tab-dex').click();
   roomFooter.append(roomHint, album); $('#envelope').after(roomFooter);
   roomFooter.after(edit, social);
-  // 놀러 온 친구: 친구 방에는 내 캐릭터를 두고 오고, 내 방에서는 자리와 춤을 정한다
-  const crowd = node('section', '', 'home-guests'), crowdTitle = node('b', '놀러 온 친구'), crowdList = node('div', '', 'home-guest-list'), stay = node('button', '', 'home-stay');
-  stay.type = 'button'; crowd.setAttribute('aria-label', '놀러 온 친구'); crowd.append(crowdTitle, crowdList, stay); roomFooter.before(crowd);
+  const musicHomes = moods.musicHomes ? createHomeMusic({
+    host: $('.home-main'), getHome: () => current, getPlayer, getSongs, onPlay, onJoin,
+    onVisit: (publicId) => load({ publicId }), onReload: () => load({ publicId: current?.public_id }),
+  }) : null;
+  // 놀러 온 솔메이트: 솔메이트 방에는 내 캐릭터를 두고 오고, 내 방에서는 자리와 춤을 정한다
+  const crowd = node('section', '', 'home-guests'), crowdTitle = node('b', '놀러 온 솔메이트'), crowdList = node('div', '', 'home-guest-list'), stay = node('button', '', 'home-stay');
+  stay.type = 'button'; crowd.setAttribute('aria-label', '놀러 온 솔메이트'); crowd.append(crowdTitle, crowdList, stay); roomFooter.before(crowd);
+  const markActor = (card) => { activeSong = card; const visible = current?.guests.filter((g) => !g.hidden) ?? []; const selected = visible.find((g) => g.home === activeGuest); if (!card || card !== selected?.card) activeGuest = null; for (const label of view.tags.querySelectorAll('[data-actor]')) label.classList.toggle('playing', visible[Number(label.dataset.actor.slice(5))]?.home === activeGuest && Boolean(activeGuest)); };
+  if (globalThis.MutationObserver) new MutationObserver(() => markActor(activeSong)).observe(view.tags, { childList: true });
+  const playActor = (guest) => { const song = getGuestSongs().find((c) => c.id === guest?.card); if (!song) return; playGuest(song, guest.start); activeGuest = guest.home; markActor(song.id); };
+  const actorAt = (event) => { const hit = view.hit(view.point(event)); return typeof hit === 'string' && hit.startsWith('guest') ? current?.guests.filter((g) => !g.hidden)[Number(hit.slice(5))] : null; };
+  view.canvas.onclick = (event) => playActor(actorAt(event));
+  view.canvas.onpointermove = (event) => { const g = actorAt(event), song = getGuestSongs().find((c) => c.id === g?.card); view.canvas.style.cursor = song ? 'pointer' : ''; view.canvas.title = song ? `♪ ${g.nick} · ${song.name}` : ''; };
   const FAILED = '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
   const tie = async (button, body) => {
     button.disabled = true; message.textContent = '';
@@ -92,24 +105,26 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   };
   const drawCrowd = ({ guests, friends, mine: own, public_id: at, nick: host }) => {
     crowd.hidden = !moods.friends || own && !guests.length; crowdTitle.hidden = !guests.length;
-    crowdList.replaceChildren(...guests.map((g) => { const go = node('button', g.hidden ? `${g.nick} · 숨겨 둠` : g.nick, 'home-guest'); go.type = 'button'; go.onclick = () => load(g.mine ? { own: true } : { nickname: g.nick }); return go; }));
-    const state = friends[0]?.state, [label, body] = own ? ['친구 배치하기'] : guests.some((g) => g.mine) ? ['내 캐릭터 데려가기', { take: at }] : state === 'friend' ? ['내 캐릭터 두고 가기', { leave: at }] : state === 'asked' ? ['친구 신청 취소', { unfriend: at }] : state === 'asking' ? [`${host}님의 친구 신청 받기`, { friend: at }] : ['친구 신청', { friend: at }];
+    crowdList.replaceChildren(...guests.map((g) => { const go = node('button', g.hidden ? `${g.nick} · 숨겨 둠` : g.nick, 'home-guest'); go.type = 'button'; go.onclick = () => load(g.mine ? { own: true } : { nickname: g.nick }); const row = node('span'); row.append(go); if (g.card) { const listen = node('button', '♪ 듣기', 'guest-listen'); listen.type = 'button'; listen.onclick = () => playActor(g); row.append(listen); } return row; }));
+    const state = friends[0]?.state, [label, body] = own ? ['솔메이트 배치하기'] : guests.some((g) => g.mine) ? ['행동·노래 바꾸기', null] : state === 'friend' ? ['내 캐릭터 두고 가기', { leave: at }] : state === 'asked' ? ['솔메이트 신청 취소', { unfriend: at }] : state === 'asking' ? ['솔메이트 수락', { friend: at }] : ['솔메이트 신청', { friend: at }];
     stay.textContent = label;
-    stay.onclick = () => { if (own) { openTab = 'pals'; edit.querySelector('[data-editor="room"]').click(); } else if (!getPlayer()) message.textContent = '닉네임을 정하면 친구를 신청할 수 있어요.'; else void tie(stay, body); };
+    const oldTake = crowd.querySelector('.guest-take'); oldTake?.remove();
+    if (!own && guests.some((g) => g.mine)) { const take = node('button', '데려가기', 'guest-take'); take.type = 'button'; take.onclick = () => tie(take, { take: at }); crowd.append(take); }
+    stay.onclick = () => { if (own) { openTab = 'pals'; edit.querySelector('[data-editor="room"]').click(); } else if (!getPlayer()) message.textContent = '닉네임을 정하면 솔메이트를 신청할 수 있어요.'; else if (state === 'friend' && (!body || body.leave)) { const target = at; call().then((ownHome) => guestSetting({ moods, own: ownHome, songs: getGuestSongs(), previous: guests.find((g) => g.mine), play: playGuest, position, save: async (guest) => render(await call('', { leave: target, guest })) })).catch(() => { message.textContent = FAILED; }); } else void tie(stay, body); };
   };
   const drawFriends = ({ friends, mine: own }) => {
     const asking = own ? friends.filter((f) => f.state === 'asking') : [];
-    socialTitle.textContent = asking.length ? `친구 · 새 신청 ${asking.length}` : own ? '친구' : '친구 홈 방문'; if (asking.length) social.open = true;
+    socialTitle.textContent = asking.length ? `솔메이트 · 새 신청 ${asking.length}` : own ? '솔메이트' : '솔메이트 홈 방문'; if (asking.length) social.open = true;
     friendList.replaceChildren(...(own ? friends : []).map((f) => {
       const row = node('div', '', 'home-friend'), go = node('button', f.nick, 'home-guest'); go.type = 'button'; go.onclick = () => load({ nickname: f.nick }); row.append(go);
-      if (f.state !== 'friend') row.append(node('span', f.state === 'asked' ? '신청함' : '친구 신청'));
-      if (f.state === 'asking') { const yes = node('button', '수락'); yes.type = 'button'; yes.onclick = () => settleFriend(yes, { friend: f.home }); row.append(yes); }
-      const no = node('button', { friend: '친구 끊기', asked: '신청 취소', asking: '거절' }[f.state]); no.type = 'button';
-      no.onclick = () => { if (f.state !== 'friend' || confirm(`${f.nick}님과 친구를 끊을까요? 서로의 방에 둔 캐릭터도 돌아와요.`)) void settleFriend(no, { unfriend: f.home }); };
+      if (f.state !== 'friend') row.append(node('span', f.state === 'asked' ? '신청함' : '솔메이트 신청'));
+      if (f.state === 'asking') { const yes = node('button', '솔메이트 수락'); yes.type = 'button'; yes.onclick = () => settleFriend(yes, { friend: f.home }); row.append(yes); }
+      const no = node('button', { friend: '솔메이트 끊기', asked: '신청 취소', asking: '거절' }[f.state]); no.type = 'button';
+      no.onclick = () => { if (f.state !== 'friend' || confirm(`${f.nick}님과 솔메이트를 끊을까요? 서로의 방에 둔 캐릭터도 돌아와요.`)) void settleFriend(no, { unfriend: f.home }); };
       row.append(no); return row;
     }));
   };
-  // 친구 목록에서 누르면 그 친구 홈으로 가지 않고 내 홈에 머문다
+  // 솔메이트 목록에서 누르면 그 솔메이트 홈으로 가지 않고 내 홈에 머문다
   const settleFriend = async (button, body) => { button.disabled = true; try { await call('', body); render(await call()); } catch { message.textContent = FAILED; button.disabled = false; } };
   if (!buddy) ($('#random-play') ?? $('#pull')).before($('#sound-toggle')); // 뽑기 버튼 아래에는 뽑기권만 둔다
   const narrow = matchMedia('(max-width: 760px)');
@@ -129,11 +144,12 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
       : ['.intro', '#envelope', '.home-guests', '.home-room-footer', '.home-edit', '.home-social', '.quest', '.room-desk', '.actions', '#error']; // 뒤의 뽑기는 관리자 홈에서만 보인다
     // 화면 순서와 키보드·스크린리더가 만나는 순서를 함께 맞춘다.
     for (const selector of sections) { const section = main.querySelector(selector); if (section?.parentElement === main) main.append(section); }
-    role.textContent = store ? '관리자 미니홈피' : own ? '나의 미니홈피' : '친구의 미니홈피';
-    description.textContent = store ? '' : own ? '내 방과 캐릭터를 꾸미는 곳.' : '친구의 방과 뽑은 노래를 구경해 보세요.';
+    if (musicHomes) { roomFooter.before(musicHomes.section); main.append(musicHomes.discover); }
+    role.textContent = store ? '관리자 미니홈피' : own ? '나의 미니홈피' : '솔메이트의 미니홈피';
+    description.textContent = store ? '' : own ? '내 방과 캐릭터를 꾸미는 곳.' : '솔메이트의 방과 뽑은 노래를 구경해 보세요.';
     lines('.sound-note b', store ? '♫ 우리 모두의 앨범' : own ? '작은 방, 나만의 취향' : '반가워요, 어서 오세요');
-    lines('.sound-note > span', store ? '뽑은 노래는 우리의 음악앨범에 담겨요.' : own ? '뽑은 노래는 관리자 홈에 있는 우리의 음악앨범에 담겨요.' : '친구가 뽑은 노래도 들어 보세요.');
-    $('#envelope').setAttribute('aria-label', own ? '내 방' : '친구의 방'); $('#envelope').setAttribute('role', 'group');
+    lines('.sound-note > span', store ? '뽑은 노래는 우리의 음악앨범에 담겨요.' : own ? '뽑은 노래는 관리자 홈에 있는 우리의 음악앨범에 담겨요.' : '솔메이트가 뽑은 노래도 들어 보세요.');
+    $('#envelope').setAttribute('aria-label', own ? '내 방' : '솔메이트의 방'); $('#envelope').setAttribute('role', 'group');
     if (store && narrow.matches) $('.shop-profile-history').append($('#restart')); // 휴대폰의 관리자 홈에서는 자주 쓰지 않는 버튼을 프로필 맨 아래로 내린다
     else if (own || store) tools.append($('#restart')); else $('.room-desk .who').append($('#restart')); // 새로 시작하기는 내 홈과 관리자 홈의 머리글에 있다
     $('#tab-gacha').textContent = store ? '관리자 홈' : '내 홈';
@@ -146,7 +162,7 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
   const roomSummary = () => {
     drawMember();
     if (!current || shop || current.mine) return;
-    album.textContent = `친구가 뽑은 노래 · ${Object.keys(current.owned ?? {}).length}곡`;
+    album.textContent = `솔메이트가 뽑은 노래 · ${Object.keys(current.owned ?? {}).length}곡`;
   };
   async function call(query = '', body) {
     const response = await fetch(`/api/home${query}`, { method: body ? 'POST' : 'GET', headers: { ...(getPlayer() && { 'X-Player': getPlayer() }) }, ...(body && { body: JSON.stringify(body) }) });
@@ -190,7 +206,7 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
     $('.cover-art').innerHTML = `<svg viewBox="0 0 200 224" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${cover.art}</svg>`;
     if (home.photo) { const image = node('img'); image.alt = ''; image.src = `/api/photo?home=${home.public_id}&v=${home.photo}`; $('.cover-art').replaceChildren(image); }
     report.hidden = home.mine || !home.photo;
-    resetRoom(); if (home.mine) $('#envelope').append(wallet, goPull); drawPurse(); show({ room: decor, me: home.minimi, nick: home.guests.some((g) => !g.hidden) ? home.nick : '', guests: home.guests.filter((g) => !g.hidden).map((g) => ({ me: { ...g.minimi, dance: g.dance || g.minimi.dance }, at: g.at, nick: g.nick })) }); drawCrowd(home); drawFriends(home);
+    resetRoom(); if (home.mine) $('#envelope').append(wallet, goPull); drawPurse(); show({ room: decor, me: home.minimi, nick: home.guests.some((g) => !g.hidden) ? home.nick : '', guests: home.guests.filter((g) => !g.hidden).map((g) => ({ me: { ...g.minimi, dance: g.dance || g.minimi.dance }, at: g.at, nick: `${g.card ? '♪ ' : ''}${g.nick}` })) }); drawCrowd(home); drawFriends(home); musicHomes?.render(home);
     document.documentElement.style.setProperty('--home-accent', home.accent);
     owner.textContent = home.mine ? `${home.nick}님의 미니홈피` : `${home.nick}님의 미니홈피 방문 중`;
     edit.hidden = !home.mine; mine.hidden = home.mine; share.hidden = share.disabled = false;
@@ -198,9 +214,9 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
     roomSummary();
     onChange(home);
   }
-  async function load({ own = false, nickname = null } = {}) {
+  async function load({ own = false, nickname = null, publicId: requested = null } = {}) {
     const ticket = ++serial;
-    const publicId = own || nickname ? null : new URL(location.href).searchParams.get('home');
+    const publicId = own || nickname ? null : requested ?? new URL(location.href).searchParams.get('home');
     if (!publicId && !nickname && !getPlayer()) { render(EMPTY); current = null; owner.textContent = '닉네임을 정하면 내 미니홈피가 생겨요'; edit.hidden = true; share.disabled = true; return; }
     try {
       let home = await call(nickname ? `?nick=${encodeURIComponent(nickname)}` : publicId ? `?home=${encodeURIComponent(publicId)}` : '');
@@ -235,11 +251,11 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
       if (ticket !== serial) return;
       try { const home = await call(); if (ticket !== serial) return; render(home); } catch { /* 다른 창에서 뽑은 물건은 다음에 열 때 보인다 */ }
       if (ticket !== serial || !current?.mine) return;
-      if (!document.querySelector('.home-editor')) editors[kind]({ home: current, moods, sendPhoto, tab, save: async (body) => render(await call('', body)), buy: async (item) => { const { home } = await call('', { buy: item }); onCones(home.cones); return home; } });
+      if (!document.querySelector('.home-editor')) editors[kind]({ home: current, moods, sendPhoto, tab, getSongs, save: async (body) => render(await call('', body)), buy: async (item) => { const { home } = await call('', { buy: item }); onCones(home.cones); return home; } });
       openTab = '';
     } catch { message.textContent = '편집창을 열지 못했어요. 잠시 뒤 다시 눌러 주세요.'; }
   }
-  for (const [kind, name, hint, symbol] of [['room', '내 방 꾸미기', '가구 · 벽지 · 바닥', '⌂'], ['minimi', '캐릭터 꾸미기', '옷 · 헤어 · 표정', '☺'], ['profile', '프로필 편집', '자기소개 · 인사말 · 사진', '✎']]) {
+  for (const [kind, name, hint, symbol] of [['room', '내 방 꾸미기', '가구 · 벽지 · 바닥', '⌂'], ['minimi', '캐릭터 꾸미기', '옷 · 헤어 · 표정', '☺'], ['profile', '프로필 편집', moods.musicHomes ? '소개 · 사진 · 대표곡' : '자기소개 · 인사말 · 사진', '✎']]) {
     const button = node('button');
     button.type = 'button'; button.dataset.symbol = symbol; button.dataset.editor = kind;
     button.append(node('b', name), node('small', hint));
@@ -253,6 +269,7 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
     enterShop() {
       if (shop) return;
       serial++; current = null; shop = true;
+      musicHomes?.enterShop();
       document.body.dataset.home = 'shop';
       context('shop'); drawScene();
       document.documentElement.style.removeProperty('--home-accent');
@@ -270,6 +287,7 @@ export function createHome({ moods, getPlayer, getState, onChange, renderShop, o
     get shop() { return shop; },
     // 노래가 나오는 동안 관리자 홈의 방울이가 춤춘다. 방의 캐릭터는 늘 고른 춤을 춘다
     dance(on) { if (on === dancing) return; dancing = on; settle(); },
+    markSong: markActor,
     get current() { return current; },
     update() { settle(); drawPurse(); if (current?.mine) { current.nick = getState().nick; current.owned = getState().owned; owner.textContent = `${current.nick}님의 미니홈피`; } roomSummary(); },
   };

@@ -4,6 +4,7 @@ import { checkNick } from './nickname.js';
 import { createSoundPlayer } from './sound.js';
 import { createSongPlayer } from './song-player.js';
 import { createHome } from './home.js';
+import { featuredText } from './home-music.js';
 import { mascotView } from './pixel.js';
 
 const KEY = 'memewarrior-player'; // 이 브라우저가 누구인지 증명하는 비밀 값
@@ -20,8 +21,8 @@ const sounds = createSoundPlayer();
 const musicHost = GAME.song ? el('div', 'music-host') : null;
 if (musicHost) { musicHost.hidden = true; document.querySelector('header').after(musicHost); }
 const library = () => cards.filter((c) => recordOf(c)); // 누구든 한 번이라도 뽑은 노래
-const music = GAME.song ? createSongPlayer({ host: musicHost, getLibrary: library, reactions: (card) => voteNode(card), onSong: () => markPlaying(), onSound: (on) => home?.dance(on), details: (card) => songDetails(card), onPick: pickHighlight, pickNote: '하이라이트라고 생각할 때 눌러 주세요. 여러 사람이 고른 시간이 모이면, 모두가 듣는 이 노래의 하이라이트가 정해져요.' }) : null;
-const home = createHome({ moods: GAME.moods, getPlayer: () => player, getState: () => state, renderShop: renderMoods, onAccount: GAME.accounts ? () => openAccount() : null, onCones: (cones) => { turn++; state.cones = cones; home.update(); render(); }, onChange: (at) => { drawnDex = ''; if (at?.mine && $('view-gacha').hidden) show('gacha'); render(); } });
+const music = GAME.song ? createSongPlayer({ host: musicHost, getLibrary: library, reactions: (card) => voteNode(card), onSong: () => { markPlaying(); home?.markSong(music?.playing); }, onSound: (on) => home?.dance(on), details: (card) => songDetails(card), onPick: pickHighlight, pickNote: '하이라이트라고 생각할 때 눌러 주세요. 여러 사람이 고른 시간이 모이면, 모두가 듣는 이 노래의 하이라이트가 정해져요.' }) : null;
+const home = createHome({ moods: GAME.moods, getPlayer: () => player, getState: () => state, renderShop: renderMoods, onAccount: GAME.accounts ? () => openAccount() : null, onCones: (cones) => { turn++; state.cones = cones; home.update(); render(); }, getSongs: library, getGuestSongs: () => cards, playGuest: (card, at) => music?.play([card], card, { ordered: true, startAt: at }), position: (id) => music?.playing === id ? music.position() : null, onPlay: (song) => playSong([song]), onJoin: () => askNick(), onChange: (at) => { if (at?.musicCounts) { turn++; for (const record of state.cards) record.featured = at.musicCounts[record.id] ?? 0; } drawnDex = ''; if (at && $('view-gacha').hidden) show('gacha'); render(); } });
 const albumOwned = () => home?.current && !home.current.mine ? home.current.owned : state.owned;
 const shared = () => Boolean(home) && (!home.current || home.current.mine); // 음악앨범은 모두가 함께 채운다. 친구 홈에서만 그 친구가 뽑은 노래를 센다
 const inAlbum = (card) => Boolean(shared() ? recordOf(card) : albumOwned()[card.id]);
@@ -252,7 +253,11 @@ const shareOf = ({ owners }) => {
   return percent > 0 && percent < 1 ? '1% 미만' : `${Math.min(100, Math.round(percent))}%`;
 };
 // 콜렉션 카드의 보유자 줄. 앨범 게임은 닉네임을 굵게, 보유 비율을 아랫줄에 쓴다
-const ownerLines = (record) => (GAME.votes ? ['최초 ', el('strong', '', record.first), el('br'), `${shareOf(record)} 보유 중`] : [ownersOf(record)]);
+const featuredNode = (card, count = 0) => { const n = el('small', 'song-featured-count', featuredText(count)); n.dataset.featuredSong = card; return n; };
+const ownerLines = (record) => [
+  ...(GAME.votes ? ['최초 ', el('strong', '', record.first), el('br'), `${shareOf(record)} 보유 중`] : [ownersOf(record)]),
+  ...(GAME.moods?.musicHomes ? [el('br'), featuredNode(record.id, record.featured)] : []),
+];
 const tagOf = ({ isNew, isFirst }) => (isFirst ? '최초 보유' : isNew ? (GAME.song ? '처음 뽑음' : '새 카드') : '중복');
 
 async function share(card, button) {
@@ -287,7 +292,7 @@ function tierNode(card) {
 function songDetails(card) {
   const record = recordOf(card), owner = el('p');
   if (record?.first) owner.append('최초 보유자 ', el('strong', '', record.first), ` (${shareOf(record)} 보유 중)`);
-  return [el('p', 'song-year', `${card.year}년 발매`), el('p', '', card.about), ...(record?.first ? [owner] : [])];
+  return [...(GAME.moods?.musicHomes ? [featuredNode(card.id, record?.featured)] : []), el('p', 'song-year', `${card.year}년 발매`), el('p', '', card.about), ...(record?.first ? [owner] : [])];
 }
 
 const reactionViews = new Set(); // 같은 곡이 카드 창과 플레이어에 함께 보일 수 있어 모두 같이 갱신한다
@@ -388,7 +393,7 @@ function showOne(card, { tag = '', caption = '', before = [], reveal = true, ssr
     box.querySelector('.pic').after(...voteNode(card));
     const owner = el('p', 'owner');
     if (record?.first) owner.append('최초 보유자 ', el('b', '', record.first), ` (${shareOf(record)} 보유 중)`);
-    box.querySelector('.text').append(tierNode(card), ...(record?.first ? [owner] : []), ...(caption ? [el('p', 'caption', caption)] : []), source);
+    box.querySelector('.text').append(...(GAME.moods?.musicHomes ? [featuredNode(card.id, record?.featured)] : []), tierNode(card), ...(record?.first ? [owner] : []), ...(caption ? [el('p', 'caption', caption)] : []), source);
     below = [];
   }
   if (GAME.moods && !box.querySelector('.song-card-info')) {
@@ -654,7 +659,7 @@ function askNick(message = '') {
       try { localStorage.setItem(KEY, id); } catch { $('error').textContent = '이 브라우저에는 저장할 수 없어서 창을 닫으면 닉네임과 카드를 잃어요.'; }
       apply(next);
       $('dialog').close();
-      if (home && !home.shop) await home.load({ own: true });
+      if (home && !home.shop) await home.load(home.current && !home.current.mine ? { publicId: home.current.public_id } : { own: true });
     } catch (failure) {
       error.textContent = NICK_ERRORS[failure.message] ?? '등록하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
       input.focus();
@@ -884,6 +889,10 @@ function renderTickets() {
 
 let drawnDex = '', shownDex = [];
 function render() {
+  if (GAME.moods?.musicHomes) {
+    const counts = new Map(state.cards.map((record) => [record.id, record.featured ?? 0]));
+    for (const label of document.querySelectorAll('[data-featured-song]')) label.textContent = featuredText(counts.get(label.dataset.featuredSong) ?? 0);
+  }
   for (const view of reactionViews) { if (view.box.isConnected) view.draw(); else reactionViews.delete(view); }
   music?.refresh();
   if ($('random-play')) $('random-play').disabled = !library().some((c) => c.video);

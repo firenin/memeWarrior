@@ -14,7 +14,8 @@ export function createQueue(found, rng = Math.random) {
     .map((card) => [rng(), card]).sort((a, b) => a[0] - b[0]).map(([, card]) => card);
 }
 
-export function startSeconds(card, mode, duration = 0) {
+export function startSeconds(card, mode, duration = 0, forced = null) {
+  if (Number.isInteger(forced) && forced >= 0 && forced <= 7200) return forced;
   if (mode === 'full') return 0;
   return Math.max(0, Number.isFinite(card.start) ? card.start : duration / 3);
 }
@@ -36,7 +37,7 @@ export function createSongPlayer({ host, getLibrary, reactions = () => [], detai
     document.documentElement.style.setProperty('--song-player-height', '0px');
     if (before) { onSong(); onSound(false); }
   }
-  async function play(found, first = null, { ordered = false } = {}) {
+  async function play(found, first = null, { ordered = false, startAt = null } = {}) {
     const queue = createQueue(found, ordered ? () => 0 : undefined);
     if (!queue.length) return;
     if (first) { const at = queue.findIndex((c) => c.id === first.id); if (at > 0) queue.unshift(...queue.splice(at, 1)); }
@@ -142,6 +143,8 @@ export function createSongPlayer({ host, getLibrary, reactions = () => [], detai
     const top = host.getBoundingClientRect().top;
     if (top > 0) globalThis.scrollBy?.(0, top);
     resize();
+    let forced = startAt;
+    const startOf = (duration = 0) => startSeconds(current(), mine.mode, duration, forced);
     const current = () => mine.queue[mine.at % mine.queue.length];
     // 듣는 동안 티어가 바뀔 수 있어 지금 목록에서 다시 찾는다
     mine.fill = () => {
@@ -152,8 +155,8 @@ export function createSongPlayer({ host, getLibrary, reactions = () => [], detai
     const show = () => { mine.id = current().id; votes.replaceChildren(...reactions(current())); mine.fill(); onSong(); };
     const load = () => {
       if (active !== mine || !mine.ready) return;
-      mine.jumped = false; mine.mode = mode; mine.captionsUntil = 0; status.textContent = ''; here.disabled = true; shut(); show();
-      mine.player.loadVideoById({ videoId: current().video, startSeconds: startSeconds(current(), mine.mode) });
+      forced = null; mine.jumped = false; mine.mode = mode; mine.captionsUntil = 0; status.textContent = ''; here.disabled = true; shut(); show();
+      mine.player.loadVideoById({ videoId: current().video, startSeconds: startOf() });
     };
     // 자막은 꺼진 채로 시작한다. 곡이 시작된 뒤 잠깐만 끄므로 듣는 사람이 CC로 켠 자막은 그대로 둔다
     const hideCaptions = (target) => {
@@ -172,7 +175,7 @@ export function createSongPlayer({ host, getLibrary, reactions = () => [], detai
     previous.onclick = () => { if (!mine.ready) return; mine.failed = 0; mine.at = (mine.at - 1 + mine.queue.length) % mine.queue.length; load(); };
     next.onclick = mine.advance;
     // 정지는 노래만 멈추고 처음 위치로 돌린다. 플레이어가 사라지면 아래 목록이 올라와 다른 곡이 눌린다
-    off.onclick = () => { if (!mine.ready) return; mine.player.pauseVideo(); mine.player.seekTo(startSeconds(current(), mine.mode, mine.player.getDuration()), true); setTimeout(tick, 200); };
+    off.onclick = () => { if (!mine.ready) return; mine.player.pauseVideo(); mine.player.seekTo(startOf(mine.player.getDuration()), true); setTimeout(tick, 200); };
     previous.disabled = pause.disabled = off.disabled = next.disabled = true;
     show();
     try {
@@ -181,7 +184,7 @@ export function createSongPlayer({ host, getLibrary, reactions = () => [], detai
       const spot = node('div'); screen.append(spot);
       mine.player = new YT.Player(spot, {
         width: '100%', height: '100%', videoId: current().video,
-        playerVars: { autoplay: 1, start: startSeconds(current(), mine.mode), playsinline: 1, rel: 0 },
+        playerVars: { autoplay: 1, start: startOf(), playsinline: 1, rel: 0 },
         events: {
           onReady: ({ target }) => { if (active !== mine) return; mine.player = target; mine.ready = true; previous.disabled = pause.disabled = off.disabled = next.disabled = false; mine.clockTimer = setInterval(tick, 1000); target.playVideo(); tick(); },
           onStateChange: ({ data, target }) => {
@@ -195,7 +198,7 @@ export function createSongPlayer({ host, getLibrary, reactions = () => [], detai
               if (!mine.jumped) status.textContent = '';
               here.disabled = false;
               hideCaptions(target);
-              if (!mine.jumped && mine.mode === 'highlight' && !Number.isFinite(current().start) && target.getDuration() > 0) target.seekTo(startSeconds(current(), mine.mode, target.getDuration()), true);
+              if (!mine.jumped && forced === null && mine.mode === 'highlight' && !Number.isFinite(current().start) && target.getDuration() > 0) target.seekTo(startOf(target.getDuration()), true);
               mine.jumped = true;
             } else if (data === YT.PlayerState.ENDED && auto) { mine.failed = 0; advance(); }
           },
@@ -210,5 +213,5 @@ export function createSongPlayer({ host, getLibrary, reactions = () => [], detai
       });
     } catch { if (active === mine) status.textContent = '플레이어를 불러오지 못했어요. 다른 곡을 누르면 다시 시도해요.'; }
   }
-  return { play, stop, next: () => { if (active?.ready) active.advance(); }, refresh: () => active?.fill(), get playing() { return active?.id; } }; // refresh: 보유 비율이 바뀌면 설명만 다시 쓴다
+  return { position: () => active?.player?.getCurrentTime?.() ?? 0, play, stop, next: () => { if (active?.ready) active.advance(); }, refresh: () => active?.fill(), get playing() { return active?.id; } }; // refresh: 보유 비율이 바뀌면 설명만 다시 쓴다
 }

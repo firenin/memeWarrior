@@ -1,5 +1,6 @@
 import { withObject } from './core.js';
 import { DOT, dots, mascotView, performer, roomView, screen, sprite, BODY } from './pixel.js';
+import { songChoice } from './home-music.js';
 
 // 내 홈 꾸미기 화면 셋: 방, 캐릭터, 프로필. 따로 열고 따로 저장하며, 저장하기 전에는 홈이 바뀌지 않는다
 const SVG = 'http://www.w3.org/2000/svg';
@@ -114,12 +115,12 @@ export function room({ home, moods, save, buy, tab }) {
   const decor = moods.decor, { FLOOR, WALL } = decor, stageView = roomView({ decor, minimi: moods.minimi, cls: 'deco-room' }), view = stageView.canvas;
   const nameOf = (id) => (WALL[id] ?? FLOOR[id]).name;
   let room = structuredClone(home.decor), picked = null, drag = null;
-  // 놀러 온 친구: 자리, 춤, 숨기기만 바꾼다. 바꾼 친구만 저장한다
+  // 솔메이트: 자리와 숨기기만 바꾼다. 행동은 방문자가 정한다
   let pals = home.guests.map(({ home: id, nick, at, dance, hidden }) => ({ home: id, nick, at, dance, hidden }));
   const before = new Map(pals.map((g) => [g.home, JSON.stringify(g)])), looks = new Map(home.guests.map((g) => [g.home, g.minimi])), here = () => pals.filter((g) => !g.hidden);
   const palOf = (which) => (typeof which === 'string' && which !== 'me' ? here()[Number(which.slice(5))] : null);
   const snap = () => JSON.stringify([room, pals]);
-  const past = [], ui = frame('내 방 꾸미기', save, () => { const moved = pals.filter((g) => before.get(g.home) !== JSON.stringify(g)).map(({ nick, ...g }) => g); return { decor: room, ...(moved.length && { guests: moved }) }; }), { stage, panel, status } = ui;
+  const past = [], ui = frame('내 방 꾸미기', save, () => { const moved = pals.filter((g) => before.get(g.home) !== JSON.stringify(g)).map(({ home, at, hidden }) => ({ home, at, hidden })); return { decor: room, ...(moved.length && { guests: moved }) }; }), { stage, panel, status } = ui;
   const locks = locker(moods, home, ui, buy, 'decor', () => room);
   const undo = node('button', '되돌리기'), clear = node('button', '모두 치우기');
   ui.closed = () => stageView.stop();
@@ -211,15 +212,11 @@ export function room({ home, moods, save, buy, tab }) {
     return box;
   };
   const crowd = () => [Object.assign(node('div', '', 'deco-pals'), { role: 'list' })].map((box) => {
-    const own = Object.entries(moods.minimi.PARTS.dance.items).filter(([id]) => !locks.locked(`dance:${id}`));
     for (const { home: id, nick } of pals) {
-      const row = node('div', '', 'deco-pal'), pick = node('select'), hide = node('button'), wrap = node('label', '춤 '), find = () => pals.find((g) => g.home === id);
+      const row = node('div', '', 'deco-pal'), hide = node('button'), find = () => pals.find((g) => g.home === id);
       row.dataset.pal = id; row.role = 'listitem';
-      pick.append(new Option(`원래 춤 (${moods.minimi.PARTS.dance.items[looks.get(id).dance].name})`, ''), ...own.map(([key, { name }]) => new Option(name, key)));
-      pick.setAttribute('aria-label', `${nick}님의 캐릭터가 출 춤`); wrap.append(pick);
-      pick.onchange = () => { const { value } = pick; change(() => { find().dance = value; }); };
       hide.onclick = () => change(() => { find().hidden = !find().hidden; picked = null; });
-      row.append(node('b', nick), wrap, hide); box.append(row);
+      row.append(node('b', nick), hide); box.append(row);
     }
     return box;
   });
@@ -227,7 +224,7 @@ export function room({ home, moods, save, buy, tab }) {
     floor: ['가구', () => goods(FLOOR)],
     hang: ['벽 장식', () => goods(WALL)],
     base: ['벽지·바닥', () => [choices('벽지', 'wall', decor.COLORS.wall, swatch), choices('바닥', 'floor', decor.COLORS.floor, swatch), choices('커튼', 'curtain', decor.COLORS.curtain, swatch), choices('창밖', 'view', decor.VIEWS, word)]],
-    ...(pals.length && { pals: ['친구', crowd] }),
+    ...(pals.length && { pals: ['솔메이트', crowd] }),
   }, draw);
   if (tab && pals.length) panel.parentElement.querySelector(`[data-tab="${tab}"]`)?.click();
 }
@@ -323,7 +320,7 @@ export function minimi({ home, moods, save, buy }) {
 
 // 프로필 꾸미기: 왼쪽 틀의 그림과 글귀, 홈 제목
 const SHOT = [400, 448]; // 올리는 사진의 크기
-export function profile({ home, moods, save, sendPhoto, tab = 'words', field: focusField = '' }) {
+export function profile({ home, moods, save, sendPhoto, getSongs = () => [], tab = 'words', field: focusField = '' }) {
   // 사진: old 올려 둔 것, shot 새로 고른 것 { image, x, y }(x, y는 잘라 낼 자리 0~1), 없으면 그림
   let old = home.photo ? `/api/photo?home=${home.public_id}&v=${home.photo}` : null, shot = null;
   const paper = node('canvas', '', 'deco-shot'); [paper.width, paper.height] = SHOT;
@@ -339,7 +336,8 @@ export function profile({ home, moods, save, sendPhoto, tab = 'words', field: fo
   };
   const saveAll = async (body) => { if (shot) await sendPhoto(await packed()); else if (home.photo && !old) await sendPhoto(null); await save(body); };
   const values = Object.fromEntries(['title', 'subtitle', 'intro', 'sign', 'cover', 'note', 'mood', 'accent'].map((key) => [key, home[key]]));
-  const ui = frame('프로필 편집', saveAll, () => ({ profile: values }));
+  const music = { card: home.music?.card ?? '', memory: home.music?.memory ?? '' };
+  const ui = frame('프로필 편집', saveAll, () => ({ profile: values, ...(moods.musicHomes && { music }) }));
   const frameBox = node('div', '', 'deco-cover'), note = node('p'), draw = () => {
     const cover = moods.homeCovers[values.cover];
     const image = node('img'); if (old) { image.src = old; image.alt = '내 프로필 사진'; }
@@ -383,6 +381,13 @@ export function profile({ home, moods, save, sendPhoto, tab = 'words', field: fo
       return [photo.box, box, field(ui, values, '그림 위 글귀', 'note', 24, 'textarea'), field(ui, values, 'TODAY IS..', 'mood', 10), accent];
     }],
     words: ['글', () => [field(ui, values, '홈 제목', 'title', 30), field(ui, values, '서브타이틀', 'subtitle', 60), field(ui, values, '자기소개', 'intro', 100, 'textarea'), field(ui, values, '인사말', 'sign', 60, 'textarea')]],
+    ...(moods.musicHomes ? { music: ['대표곡', () => {
+      const picker = songChoice({ songs: getSongs(), value: music.card, label: '내 홈의 대표곡', empty: '대표곡 없음', onChange: (card) => { music.card = card; if (!card) music.memory = ''; ui.dirty = true; ui.refresh(); } });
+      const memory = field(ui, music, '이 노래에 얽힌 추억 한마디', 'memory', 100, 'textarea');
+      memory.querySelector('textarea').placeholder = '중3 수학여행 버스에서 계속 듣던 노래';
+      memory.querySelector('textarea').disabled = !music.card;
+      return [picker, memory];
+    }] } : {}),
   }, draw, tab || 'words');
   if (focusField === 'intro' || focusField === 'sign') ui.panel.querySelector(`[name="${focusField}"]`)?.focus();
 }

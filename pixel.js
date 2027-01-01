@@ -148,7 +148,7 @@ export function roomView({ decor, minimi, cls = 'room-dots' }) {
   const tags = el('div', 'room-tags'); let names = new Map();
   function label() {
     const w = canvas.offsetWidth, h = canvas.offsetHeight, by = Math.min(w / VIEW[2], h / VIEW[3]); if (!by) return;
-    tags.replaceChildren(...list.filter((o) => names.get(o.i)).map((o) => { const n = el('span', o.i === 'me' ? 'room-tag host' : 'room-tag'); n.textContent = names.get(o.i); n.style.left = `${canvas.offsetLeft + (w - VIEW[2] * by) / 2 + (o.x - VIEW[0]) * by}px`; n.style.top = `${canvas.offsetTop + (h - VIEW[3] * by) / 2 + (o.y - VIEW[1] + 3) * by}px`; return n; }));
+    tags.replaceChildren(...list.filter((o) => names.get(o.i)).map((o) => { const n = el('span', o.i === 'me' ? 'room-tag host' : 'room-tag'); n.dataset.actor = o.i; n.textContent = names.get(o.i); n.style.left = `${canvas.offsetLeft + (w - VIEW[2] * by) / 2 + (o.x - VIEW[0]) * by}px`; n.style.top = `${canvas.offsetTop + (h - VIEW[3] * by) / 2 + (o.y - VIEW[1] + 3) * by}px`; return n; }));
   }
   if (globalThis.ResizeObserver) new ResizeObserver(label).observe(canvas);
   const ask = () => { due ||= requestAnimationFrame(() => { due = 0; draw(); }); }; // 여럿이 움직여도 한 화면에 한 번만 그린다

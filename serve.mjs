@@ -9,6 +9,7 @@ import * as admin from './functions/api/admin.js';
 import * as game from './functions/api/game.js';
 import * as highlight from './functions/api/highlight.js';
 import * as home from './functions/api/home.js';
+import * as homeMusic from './functions/api/home-music.js';
 import * as photo from './functions/api/photo.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -30,6 +31,7 @@ async function serveApi(api, req, res) {
 
 createServer(async (req, res) => {
   try {
+    if (new URL(req.url, 'http://local').pathname === '/api/home-music') return await serveApi(homeMusic, req, res);
     if (new URL(req.url, 'http://local').pathname === '/api/home') return await serveApi(home, req, res);
     if (new URL(req.url, 'http://local').pathname === '/api/photo') return await serveApi(photo, req, res);
     if (req.url === '/api/account') return await serveApi(account, req, res);
